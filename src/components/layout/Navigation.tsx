@@ -26,9 +26,49 @@ export const Navigation = () => {
   return (
     <header className="border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 sticky top-0 z-40">
       <div className="container flex h-16 items-center justify-between">
-        <Link to="/" className="flex items-center space-x-2">
-          <h1 className="text-xl font-bold text-primary">Urembo Hub</h1>
-        </Link>
+        <div className="flex items-center space-x-6">
+          <Link to="/" className="flex items-center space-x-2">
+            <h1 className="text-xl font-bold text-primary">Urembo Hub</h1>
+          </Link>
+          
+          {user && profile && (
+            <nav className="hidden md:flex items-center space-x-4">
+              <Link to="/dashboard" className="text-sm font-medium hover:text-primary transition-colors">
+                Dashboard
+              </Link>
+              {profile.role === 'client' && (
+                <Link to="/browse" className="text-sm font-medium hover:text-primary transition-colors">
+                  Browse
+                </Link>
+              )}
+              {profile.role === 'vendor' && (
+                <Link to="/products" className="text-sm font-medium hover:text-primary transition-colors">
+                  Products
+                </Link>
+              )}
+              {profile.role === 'retailer' && (
+                <>
+                  <Link to="/inventory" className="text-sm font-medium hover:text-primary transition-colors">
+                    Inventory
+                  </Link>
+                  <Link to="/appointments" className="text-sm font-medium hover:text-primary transition-colors">
+                    Appointments
+                  </Link>
+                </>
+              )}
+              {profile.role === 'admin' && (
+                <>
+                  <Link to="/users" className="text-sm font-medium hover:text-primary transition-colors">
+                    Users
+                  </Link>
+                  <Link to="/analytics" className="text-sm font-medium hover:text-primary transition-colors">
+                    Analytics
+                  </Link>
+                </>
+              )}
+            </nav>
+          )}
+        </div>
 
         {user && profile ? (
           <div className="flex items-center space-x-4">
