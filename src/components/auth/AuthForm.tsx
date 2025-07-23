@@ -136,6 +136,7 @@ export const AuthForm = () => {
                       <SelectItem value="client">Client - Book services</SelectItem>
                       <SelectItem value="vendor">Vendor - Provide services</SelectItem>
                       <SelectItem value="retailer">Retailer - Sell products</SelectItem>
+                      <SelectItem value="manufacturer">Manufacturer - Produce products</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
