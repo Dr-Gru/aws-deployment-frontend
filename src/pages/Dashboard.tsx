@@ -1,8 +1,10 @@
+
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
 import { useAuth } from '@/hooks/useAuth';
 import ClientDashboard from './client/ClientDashboard';
 import VendorDashboard from './vendor/VendorDashboard';
 import RetailerDashboard from './retailer/RetailerDashboard';
+import ManufacturerDashboard from './manufacturer/ManufacturerDashboard';
 import AdminDashboard from './admin/AdminDashboard';
 
 const Dashboard = () => {
@@ -16,6 +18,8 @@ const Dashboard = () => {
         return <VendorDashboard />;
       case 'retailer':
         return <RetailerDashboard />;
+      case 'manufacturer':
+        return <ManufacturerDashboard />;
       case 'client':
         return <ClientDashboard />;
       default:

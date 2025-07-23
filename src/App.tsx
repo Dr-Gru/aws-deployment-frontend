@@ -1,3 +1,4 @@
+
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -10,6 +11,9 @@ import Auth from "./pages/Auth";
 import Dashboard from "./pages/Dashboard";
 import Browse from "./pages/client/Browse";
 import Products from "./pages/vendor/Products";
+import ManufacturerProducts from "./pages/manufacturer/ManufacturerProducts";
+import ManufacturerOrders from "./pages/manufacturer/ManufacturerOrders";
+import ManufacturerPayments from "./pages/manufacturer/ManufacturerPayments";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -30,6 +34,9 @@ const App = () => (
                 <Route path="/dashboard" element={<Dashboard />} />
                 <Route path="/browse" element={<Browse />} />
                 <Route path="/products" element={<Products />} />
+                <Route path="/manufacturer/products" element={<ManufacturerProducts />} />
+                <Route path="/manufacturer/orders" element={<ManufacturerOrders />} />
+                <Route path="/manufacturer/payments" element={<ManufacturerPayments />} />
                 {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
                 <Route path="*" element={<NotFound />} />
               </Routes>

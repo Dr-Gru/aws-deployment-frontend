@@ -3,7 +3,7 @@ import { User, Session } from '@supabase/supabase-js';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from '@/hooks/use-toast';
 
-export type UserRole = 'client' | 'vendor' | 'retailer' | 'admin';
+export type UserRole = 'client' | 'vendor' | 'retailer' | 'manufacturer' | 'admin';
 
 interface Profile {
   id: string;

@@ -1,3 +1,4 @@
+
 import { useAuth } from '@/hooks/useAuth';
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -14,6 +15,7 @@ export const Navigation = () => {
       case 'admin': return 'destructive';
       case 'vendor': return 'default';
       case 'retailer': return 'secondary';
+      case 'manufacturer': return 'outline';
       default: return 'outline';
     }
   };
@@ -45,6 +47,19 @@ export const Navigation = () => {
                 <Link to="/products" className="text-sm font-medium hover:text-primary transition-colors">
                   Products
                 </Link>
+              )}
+              {profile.role === 'manufacturer' && (
+                <>
+                  <Link to="/manufacturer/products" className="text-sm font-medium hover:text-primary transition-colors">
+                    Products
+                  </Link>
+                  <Link to="/manufacturer/orders" className="text-sm font-medium hover:text-primary transition-colors">
+                    Orders
+                  </Link>
+                  <Link to="/manufacturer/payments" className="text-sm font-medium hover:text-primary transition-colors">
+                    Payments
+                  </Link>
+                </>
               )}
               {profile.role === 'retailer' && (
                 <>
