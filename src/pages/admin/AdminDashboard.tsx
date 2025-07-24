@@ -5,16 +5,12 @@ import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Users, Shield, BarChart3, AlertTriangle, Settings, Eye, UserCheck, UserX, DollarSign } from 'lucide-react';
 import CommissionSettings from '@/components/admin/CommissionSettings';
+import UserManagement from '@/components/admin/UserManagement';
+import { useAdminStats } from '@/hooks/useAdminStats';
 
 const AdminDashboard = () => {
   const { userProfile } = useAuth();
-
-  const systemStats = {
-    totalUsers: 1247,
-    activeVendors: 89,
-    activeRetailers: 45,
-    totalRevenue: '$124,567.89',
-  };
+  const { stats, loading } = useAdminStats();
 
   const pendingVerifications = [
     { id: '1', business: 'Beauty Pro Studio', type: 'vendor', email: 'contact@beautypro.com', submitted: '2024-01-22' },
@@ -66,8 +62,8 @@ const AdminDashboard = () => {
             <Users className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{systemStats.totalUsers}</div>
-            <p className="text-xs text-muted-foreground">+47 this month</p>
+            <div className="text-2xl font-bold">{loading ? '...' : stats.totalUsers}</div>
+            <p className="text-xs text-muted-foreground">Active platform users</p>
           </CardContent>
         </Card>
 
@@ -77,8 +73,8 @@ const AdminDashboard = () => {
             <Shield className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{systemStats.activeVendors}</div>
-            <p className="text-xs text-muted-foreground">+8 new this month</p>
+            <div className="text-2xl font-bold">{loading ? '...' : stats.activeVendors}</div>
+            <p className="text-xs text-muted-foreground">Verified business vendors</p>
           </CardContent>
         </Card>
 
@@ -88,8 +84,8 @@ const AdminDashboard = () => {
             <Shield className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{systemStats.activeRetailers}</div>
-            <p className="text-xs text-muted-foreground">+3 new this month</p>
+            <div className="text-2xl font-bold">{loading ? '...' : stats.activeRetailers}</div>
+            <p className="text-xs text-muted-foreground">Verified business retailers</p>
           </CardContent>
         </Card>
 
@@ -99,8 +95,8 @@ const AdminDashboard = () => {
             <BarChart3 className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{systemStats.totalRevenue}</div>
-            <p className="text-xs text-muted-foreground">+22% from last month</p>
+            <div className="text-2xl font-bold">{loading ? '...' : stats.totalRevenue}</div>
+            <p className="text-xs text-muted-foreground">Commission earnings</p>
           </CardContent>
         </Card>
       </div>
@@ -287,15 +283,7 @@ const AdminDashboard = () => {
         </TabsContent>
 
         <TabsContent value="users" className="space-y-4">
-          <Card>
-            <CardHeader>
-              <CardTitle>User Management</CardTitle>
-              <CardDescription>Manage platform users and permissions</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <p className="text-muted-foreground">User management interface coming soon...</p>
-            </CardContent>
-          </Card>
+          <UserManagement />
         </TabsContent>
 
         <TabsContent value="analytics" className="space-y-4">
