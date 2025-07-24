@@ -1,8 +1,9 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Clock, DollarSign, User, Star } from "lucide-react";
+import { Clock, DollarSign, User } from "lucide-react";
 import { Service } from "@/hooks/useServices";
+import { ReviewSummary } from "@/components/reviews/ReviewSummary";
 
 interface ServiceCardProps {
   service: Service;
@@ -58,10 +59,7 @@ export const ServiceCard = ({ service, onBookNow, showBookButton = true }: Servi
             <User className="h-4 w-4" />
             Professional
           </div>
-          <div className="flex items-center gap-1">
-            <Star className="h-4 w-4 fill-current text-yellow-400" />
-            4.8
-          </div>
+          <ReviewSummary serviceId={service.id} />
         </div>
         
         {showBookButton && onBookNow && (
