@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { ArrowRight, Users, ShoppingBag, Calendar, Search, Video, TrendingUp } from "lucide-react";
 import { Link } from "react-router-dom";
-import { useAuth } from "@/hooks/useAuth";
+import { useAuth } from "@/contexts/AuthContext";
 import { RoleGuard } from "@/components/auth/ProtectedRoute";
 
 export default function Index() {

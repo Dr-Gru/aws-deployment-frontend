@@ -4,7 +4,9 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { useAuth, UserRole } from '@/hooks/useAuth';
+import { useAuth } from '@/contexts/AuthContext';
+
+type UserRole = 'client' | 'vendor' | 'retailer' | 'manufacturer' | 'admin';
 import { Loader2 } from 'lucide-react';
 
 export const SignUpForm = () => {

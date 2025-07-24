@@ -9,7 +9,7 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { StaffCard } from "./StaffCard";
 import { StaffForm } from "./StaffForm";
 import { useStaff, Staff } from "@/hooks/useStaff";
-import { useAuth } from "@/hooks/useAuth";
+import { useAuth } from "@/contexts/AuthContext";
 import { Search, Plus, Users } from "lucide-react";
 
 interface StaffListProps {

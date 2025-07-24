@@ -1,5 +1,5 @@
 
-import { useAuth } from '@/hooks/useAuth';
+import { useAuth } from '@/contexts/AuthContext';
 import { useCart } from '@/hooks/useCart';
 import { useNotifications } from '@/hooks/useNotifications';
 import { Button } from '@/components/ui/button';
@@ -12,7 +12,7 @@ import { useState, useEffect } from 'react';
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
 
 export const Navigation = () => {
-  const { user, profile, signOut } = useAuth();
+  const { user, userProfile, signOut } = useAuth();
   const { totalItems } = useCart();
   const { unreadCount } = useNotifications();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -47,7 +47,7 @@ export const Navigation = () => {
           </Link>
           
           {/* Desktop Navigation */}
-          {user && profile && (
+          {user && userProfile && (
             <nav className="hidden lg:flex items-center space-x-4">
               <Link to="/dashboard" className="text-sm font-medium hover:text-primary transition-colors">
                 Dashboard
@@ -62,7 +62,7 @@ export const Navigation = () => {
               </Link>
               
               {/* Role-Specific Navigation */}
-              {profile.role === 'client' && (
+              {userProfile.role === 'client' && (
                 <>
                   <Link to="/browse" className="text-sm font-medium hover:text-primary transition-colors">
                     Browse
@@ -76,7 +76,7 @@ export const Navigation = () => {
                 </>
               )}
               
-              {profile.role === 'vendor' && (
+              {userProfile.role === 'vendor' && (
                 <>
                   <Link to="/services" className="text-sm font-medium hover:text-primary transition-colors">
                     My Services
@@ -90,7 +90,7 @@ export const Navigation = () => {
                 </>
               )}
               
-              {profile.role === 'retailer' && (
+              {userProfile.role === 'retailer' && (
                 <>
                   <Link to="/products" className="text-sm font-medium hover:text-primary transition-colors">
                     My Products
@@ -101,7 +101,7 @@ export const Navigation = () => {
                 </>
               )}
               
-              {profile.role === 'manufacturer' && (
+              {userProfile.role === 'manufacturer' && (
                 <>
                   <Link to="/manufacturer/products" className="text-sm font-medium hover:text-primary transition-colors">
                     Products
@@ -115,7 +115,7 @@ export const Navigation = () => {
                 </>
               )}
               
-              {profile.role === 'admin' && (
+              {userProfile.role === 'admin' && (
                 <>
                   <Link to="/admin/users" className="text-sm font-medium hover:text-primary transition-colors">
                     Users
@@ -219,7 +219,7 @@ export const Navigation = () => {
                     Dashboard
                   </Link>
                   
-                  {profile?.role === 'client' && (
+                  {userProfile?.role === 'client' && (
                     <>
                       <Link to="/browse" className="text-sm font-medium hover:text-primary transition-colors p-2 hover:bg-muted rounded" onClick={() => setMobileMenuOpen(false)}>
                         Browse
@@ -233,7 +233,7 @@ export const Navigation = () => {
                     </>
                   )}
                   
-                  {profile?.role === 'vendor' && (
+                  {userProfile?.role === 'vendor' && (
                     <>
                       <Link to="/services" className="text-sm font-medium hover:text-primary transition-colors p-2 hover:bg-muted rounded" onClick={() => setMobileMenuOpen(false)}>
                         My Services
@@ -247,7 +247,7 @@ export const Navigation = () => {
                     </>
                   )}
                   
-                  {profile?.role === 'retailer' && (
+                  {userProfile?.role === 'retailer' && (
                     <>
                       <Link to="/products" className="text-sm font-medium hover:text-primary transition-colors p-2 hover:bg-muted rounded" onClick={() => setMobileMenuOpen(false)}>
                         My Products
@@ -263,26 +263,26 @@ export const Navigation = () => {
           )}
 
           {/* Auth Section */}
-          {user && profile ? (
+          {user && userProfile ? (
             <>
-              <Badge variant={getRoleBadgeVariant(profile.role)} className="capitalize">
-                {profile.role}
+              <Badge variant={getRoleBadgeVariant(userProfile.role)} className="capitalize">
+                {userProfile.role}
               </Badge>
               
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <Button variant="ghost" className="relative h-8 w-8 rounded-full">
                     <Avatar className="h-8 w-8">
-                      <AvatarImage src={profile.avatar_url} alt={profile.full_name} />
-                      <AvatarFallback>{getInitials(profile.full_name)}</AvatarFallback>
+                      <AvatarImage src={userProfile.avatar_url} alt={userProfile.full_name} />
+                      <AvatarFallback>{getInitials(userProfile.full_name)}</AvatarFallback>
                     </Avatar>
                   </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent className="w-56" align="end" forceMount>
                   <DropdownMenuLabel className="font-normal">
                     <div className="flex flex-col space-y-1">
-                      <p className="text-sm font-medium leading-none">{profile.full_name}</p>
-                      <p className="text-xs leading-none text-muted-foreground">{profile.email}</p>
+                      <p className="text-sm font-medium leading-none">{userProfile.full_name}</p>
+                      <p className="text-xs leading-none text-muted-foreground">{userProfile.email}</p>
                     </div>
                   </DropdownMenuLabel>
                   <DropdownMenuSeparator />

@@ -1,6 +1,6 @@
 import React from 'react';
 import { Navigate } from 'react-router-dom';
-import { useAuth } from '@/hooks/useAuth';
+import { useAuth } from '@/contexts/AuthContext';
 
 interface ProtectedRouteProps {
   children: React.ReactNode;
@@ -13,7 +13,7 @@ export const ProtectedRoute = ({
   requiredRole, 
   requireAuth = true 
 }: ProtectedRouteProps) => {
-  const { user, profile, loading } = useAuth();
+  const { user, userProfile, loading } = useAuth();
 
   // Show loading state while checking auth
   if (loading) {
@@ -30,9 +30,9 @@ export const ProtectedRoute = ({
   }
 
   // Check role-based access
-  if (requiredRole && profile) {
+  if (requiredRole && userProfile) {
     const allowedRoles = Array.isArray(requiredRole) ? requiredRole : [requiredRole];
-    if (!allowedRoles.includes(profile.role)) {
+    if (!allowedRoles.includes(userProfile.role)) {
       return <Navigate to="/dashboard" replace />;
     }
   }
@@ -47,15 +47,15 @@ interface RoleGuardProps {
 }
 
 export const RoleGuard = ({ children, allowedRoles, fallback }: RoleGuardProps) => {
-  const { profile } = useAuth();
+  const { userProfile } = useAuth();
 
-  if (!profile) {
+  if (!userProfile) {
     return fallback || null;
   }
 
   const roles = Array.isArray(allowedRoles) ? allowedRoles : [allowedRoles];
   
-  if (!roles.includes(profile.role)) {
+  if (!roles.includes(userProfile.role)) {
     return fallback || null;
   }
 

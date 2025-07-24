@@ -11,7 +11,7 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '
 import { PaymentProviderSelector } from './PaymentProviderSelector';
 import { useCart } from '@/hooks/useCart';
 import { usePayments, PaymentProvider } from '@/hooks/usePayments';
-import { useAuth } from '@/hooks/useAuth';
+import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from '@/hooks/use-toast';
 
@@ -31,7 +31,7 @@ export const CheckoutForm = () => {
   
   const { items, getCartSummary, clearCart } = useCart();
   const { processPayment, loading } = usePayments();
-  const { user, profile } = useAuth();
+  const { user, userProfile } = useAuth();
   
   const { totalAmount, currency } = getCartSummary();
 
@@ -39,8 +39,8 @@ export const CheckoutForm = () => {
     resolver: zodResolver(checkoutSchema),
     defaultValues: {
       email: user?.email || '',
-      phone: profile?.phone || '',
-      address: profile?.business_address || '',
+      phone: userProfile?.phone || '',
+      address: userProfile?.business_address || '',
       city: '',
       notes: '',
     },

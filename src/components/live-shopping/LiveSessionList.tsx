@@ -6,7 +6,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { LiveSessionCard } from './LiveSessionCard';
 import { LiveSessionForm } from './LiveSessionForm';
 import { useLiveShoppingSessions, CreateLiveSessionData, LiveShoppingSession } from '@/hooks/useLiveShoppingSessions';
-import { useAuth } from '@/hooks/useAuth';
+import { useAuth } from '@/contexts/AuthContext';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Plus, Video } from 'lucide-react';
 

@@ -1,5 +1,5 @@
 import { AppointmentList } from "@/components/appointments/AppointmentList";
-import { useAuth } from "@/hooks/useAuth";
+import { useAuth } from "@/contexts/AuthContext";
 
 const Appointments = () => {
   const { profile } = useAuth();

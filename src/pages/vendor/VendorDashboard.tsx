@@ -1,7 +1,7 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { useAuth } from "@/hooks/useAuth";
+import { useAuth } from "@/contexts/AuthContext";
 import { CalendarDays, Clock, DollarSign, Star, Users, Calendar, BarChart3, MessageSquare } from "lucide-react";
 
 const VendorDashboard = () => {

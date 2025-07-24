@@ -2,7 +2,7 @@
 import { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
-import { useAuth } from '@/hooks/useAuth';
+import { useAuth } from '@/contexts/AuthContext';
 import ClientDashboard from './client/ClientDashboard';
 import VendorDashboard from './vendor/VendorDashboard';
 import RetailerDashboard from './retailer/RetailerDashboard';

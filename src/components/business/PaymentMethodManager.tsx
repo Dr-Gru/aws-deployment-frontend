@@ -5,7 +5,7 @@ import { Badge } from '@/components/ui/badge';
 import { AlertCircle, CreditCard, Plus, Settings, Trash2 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/components/ui/use-toast';
-import { useAuth } from '@/hooks/useAuth';
+import { useAuth } from '@/contexts/AuthContext';
 
 interface PaymentMethod {
   id: string;
@@ -22,7 +22,7 @@ interface PaymentMethod {
 const PaymentMethodManager = () => {
   const [paymentMethods, setPaymentMethods] = useState<PaymentMethod[]>([]);
   const [loading, setLoading] = useState(true);
-  const { user, profile } = useAuth();
+  const { user, userProfile } = useAuth();
   const { toast } = useToast();
 
   useEffect(() => {
@@ -148,7 +148,7 @@ const PaymentMethodManager = () => {
               <div>
                 <p className="font-medium text-red-800">Payment Method Required</p>
                 <p className="text-sm text-red-600">
-                  As a {profile?.role}, you must have a default payment method for commission deductions. 
+                  As a {userProfile?.role}, you must have a default payment method for commission deductions. 
                   Your services/products cannot go live without a linked payment card.
                 </p>
               </div>
@@ -236,7 +236,7 @@ const PaymentMethodManager = () => {
           <div className="space-y-4">
             <div className="flex justify-between items-center p-3 bg-muted rounded-lg">
               <span className="font-medium">Your Role:</span>
-              <Badge variant="outline">{profile?.role}</Badge>
+              <Badge variant="outline">{userProfile?.role}</Badge>
             </div>
             
             <div className="space-y-2">
@@ -245,19 +245,19 @@ const PaymentMethodManager = () => {
                 immediately when transactions occur.
               </p>
               
-              {profile?.role === 'vendor' && (
+              {userProfile?.role === 'vendor' && (
                 <p className="text-sm text-muted-foreground">
                   • <strong>Service bookings:</strong> Commission deducted when clients book your services
                 </p>
               )}
               
-              {profile?.role === 'retailer' && (
+              {userProfile?.role === 'retailer' && (
                 <p className="text-sm text-muted-foreground">
                   • <strong>Product purchases:</strong> Commission deducted when clients purchase your products
                 </p>
               )}
               
-              {profile?.role === 'manufacturer' && (
+              {userProfile?.role === 'manufacturer' && (
                 <p className="text-sm text-muted-foreground">
                   • <strong>Restock orders:</strong> Commission deducted when retailers place orders
                 </p>

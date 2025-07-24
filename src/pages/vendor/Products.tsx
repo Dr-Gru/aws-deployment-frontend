@@ -12,7 +12,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { ProductForm } from '@/components/products/ProductForm';
 import { useProducts } from '@/hooks/useProducts';
-import { useAuth } from '@/hooks/useAuth';
+import { useAuth } from '@/contexts/AuthContext';
 
 const Products = () => {
   const [searchQuery, setSearchQuery] = useState('');

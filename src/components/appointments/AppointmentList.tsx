@@ -6,7 +6,7 @@ import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { AppointmentCard } from "./AppointmentCard";
 import { useAppointments, Appointment } from "@/hooks/useAppointments";
-import { useAuth } from "@/hooks/useAuth";
+import { useAuth } from "@/contexts/AuthContext";
 import { Search, Filter } from "lucide-react";
 
 interface AppointmentListProps {
@@ -20,7 +20,7 @@ export const AppointmentList = ({ userRole = 'client', showTitle = true }: Appoi
   const [filteredAppointments, setFilteredAppointments] = useState<Appointment[]>([]);
   
   const { appointments, loading, fetchAppointments, updateAppointmentStatus } = useAppointments();
-  const { user, profile } = useAuth();
+  const { user, userProfile } = useAuth();
 
   useEffect(() => {
     if (user) {

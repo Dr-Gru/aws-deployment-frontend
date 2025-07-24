@@ -1,7 +1,7 @@
 import { useState, useCallback } from 'react';
 import { Product } from '@/hooks/useProducts';
 import { Service } from '@/hooks/useServices';
-import { useAuth } from '@/hooks/useAuth';
+import { useAuth } from '@/contexts/AuthContext';
 
 interface RecommendationOptions {
   userId?: string;

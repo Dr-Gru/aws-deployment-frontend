@@ -1,5 +1,7 @@
 import { ReactNode } from 'react';
-import { useAuth, UserRole } from '@/hooks/useAuth';
+import { useAuth } from '@/contexts/AuthContext';
+
+type UserRole = 'client' | 'vendor' | 'retailer' | 'manufacturer' | 'admin';
 import { Button } from '@/components/ui/button';
 import { useNavigate } from 'react-router-dom';
 import { Shield, ArrowLeft } from 'lucide-react';
@@ -15,7 +17,7 @@ export const RoleGuard = ({
   allowedRoles, 
   fallbackMessage = "You don't have permission to access this page." 
 }: RoleGuardProps) => {
-  const { profile, loading } = useAuth();
+  const { userProfile, loading } = useAuth();
   const navigate = useNavigate();
 
   if (loading) {
@@ -29,7 +31,7 @@ export const RoleGuard = ({
     );
   }
 
-  if (!profile || !allowedRoles.includes(profile.role)) {
+  if (!userProfile || !allowedRoles.includes(userProfile.role)) {
     return (
       <div className="min-h-screen flex items-center justify-center p-4">
         <div className="text-center max-w-md">
@@ -38,7 +40,7 @@ export const RoleGuard = ({
           <p className="text-muted-foreground mb-6">{fallbackMessage}</p>
           <div className="space-y-2">
             <p className="text-sm text-muted-foreground">
-              Current role: <span className="font-medium">{profile?.role || 'Unknown'}</span>
+              Current role: <span className="font-medium">{userProfile?.role || 'Unknown'}</span>
             </p>
             <p className="text-sm text-muted-foreground">
               Required roles: <span className="font-medium">{allowedRoles.join(', ')}</span>
