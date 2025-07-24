@@ -8,6 +8,7 @@ import CommissionSettings from '@/components/admin/CommissionSettings';
 import UserManagement from '@/components/admin/UserManagement';
 import BusinessVerification from '@/components/admin/BusinessVerification';
 import AnalyticsDashboard from '@/components/admin/AnalyticsDashboard';
+import SystemManagement from '@/components/admin/SystemManagement';
 import { useAdminStats } from '@/hooks/useAdminStats';
 
 const AdminDashboard = () => {
@@ -160,6 +161,7 @@ const AdminDashboard = () => {
           <TabsTrigger value="verification">Business Verification</TabsTrigger>
           <TabsTrigger value="users">User Management</TabsTrigger>
           <TabsTrigger value="analytics">Analytics</TabsTrigger>
+          <TabsTrigger value="system">System Management</TabsTrigger>
         </TabsList>
 
         <TabsContent value="overview" className="space-y-4">
@@ -274,6 +276,10 @@ const AdminDashboard = () => {
 
         <TabsContent value="analytics" className="space-y-4">
           <AnalyticsDashboard />
+        </TabsContent>
+
+        <TabsContent value="system" className="space-y-4">
+          <SystemManagement />
         </TabsContent>
       </Tabs>
     </div>
