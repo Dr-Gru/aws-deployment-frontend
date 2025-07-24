@@ -2,7 +2,9 @@ import { useAuth } from '@/hooks/useAuth';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Users, Shield, BarChart3, AlertTriangle, Settings, Eye, UserCheck, UserX } from 'lucide-react';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Users, Shield, BarChart3, AlertTriangle, Settings, Eye, UserCheck, UserX, DollarSign } from 'lucide-react';
+import CommissionSettings from '@/components/admin/CommissionSettings';
 
 const AdminDashboard = () => {
   const { profile } = useAuth();
@@ -174,29 +176,140 @@ const AdminDashboard = () => {
         </Card>
       </div>
 
-      {/* Admin Actions */}
-      <Card>
-        <CardHeader>
-          <CardTitle>System Management</CardTitle>
-          <CardDescription>Administrative tools and controls</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <div className="grid gap-4 md:grid-cols-3">
-            <Button variant="outline" className="h-20 flex-col">
-              <Users className="h-6 w-6 mb-2" />
-              User Management
-            </Button>
-            <Button variant="outline" className="h-20 flex-col">
-              <Shield className="h-6 w-6 mb-2" />
-              Security Settings
-            </Button>
-            <Button variant="outline" className="h-20 flex-col">
-              <BarChart3 className="h-6 w-6 mb-2" />
-              Analytics & Reports
-            </Button>
+      <Tabs defaultValue="overview" className="space-y-4">
+        <TabsList>
+          <TabsTrigger value="overview">Overview</TabsTrigger>
+          <TabsTrigger value="commission">Revenue & Commission</TabsTrigger>
+          <TabsTrigger value="users">User Management</TabsTrigger>
+          <TabsTrigger value="analytics">Analytics</TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="overview" className="space-y-4">
+          {/* Existing overview content stays the same */}
+          <div className="grid gap-6 md:grid-cols-2">
+            {/* Pending Verifications */}
+            <Card>
+              <CardHeader>
+                <CardTitle>Pending Verifications</CardTitle>
+                <CardDescription>Business accounts awaiting approval</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-4">
+                  {pendingVerifications.map((business) => (
+                    <div key={business.id} className="flex items-center justify-between p-4 border rounded-lg">
+                      <div className="space-y-1">
+                        <p className="font-medium">{business.business}</p>
+                        <p className="text-sm text-muted-foreground">{business.email}</p>
+                        <div className="flex items-center space-x-2">
+                          <Badge variant={getTypeColor(business.type)} className="capitalize">
+                            {business.type}
+                          </Badge>
+                          <span className="text-sm text-muted-foreground">{business.submitted}</span>
+                        </div>
+                      </div>
+                      <div className="flex space-x-2">
+                        <Button size="sm" variant="outline">
+                          <Eye className="h-3 w-3" />
+                        </Button>
+                        <Button size="sm" variant="outline">
+                          <UserCheck className="h-3 w-3 text-green-600" />
+                        </Button>
+                        <Button size="sm" variant="outline">
+                          <UserX className="h-3 w-3 text-red-600" />
+                        </Button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+                <Button variant="outline" className="w-full mt-4">
+                  View All Pending
+                </Button>
+              </CardContent>
+            </Card>
+
+            {/* System Alerts */}
+            <Card>
+              <CardHeader>
+                <CardTitle>System Alerts</CardTitle>
+                <CardDescription>Important system notifications</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-4">
+                  {systemAlerts.map((alert) => (
+                    <div key={alert.id} className="flex items-start space-x-4 p-4 border rounded-lg">
+                      <AlertTriangle className="h-5 w-5 mt-0.5 text-muted-foreground" />
+                      <div className="flex-1 space-y-1">
+                        <p className="text-sm font-medium">{alert.message}</p>
+                        <div className="flex items-center space-x-2">
+                          <Badge variant={getSeverityColor(alert.severity)} className="text-xs">
+                            {alert.severity}
+                          </Badge>
+                          <span className="text-xs text-muted-foreground">{alert.time}</span>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+                <Button variant="outline" className="w-full mt-4">
+                  View All Alerts
+                </Button>
+              </CardContent>
+            </Card>
           </div>
-        </CardContent>
-      </Card>
+
+          {/* Admin Actions */}
+          <Card>
+            <CardHeader>
+              <CardTitle>System Management</CardTitle>
+              <CardDescription>Administrative tools and controls</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="grid gap-4 md:grid-cols-3">
+                <Button variant="outline" className="h-20 flex-col">
+                  <Users className="h-6 w-6 mb-2" />
+                  User Management
+                </Button>
+                <Button variant="outline" className="h-20 flex-col">
+                  <Shield className="h-6 w-6 mb-2" />
+                  Security Settings
+                </Button>
+                <Button variant="outline" className="h-20 flex-col">
+                  <BarChart3 className="h-6 w-6 mb-2" />
+                  Analytics & Reports
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="commission" className="space-y-4">
+          <CommissionSettings />
+        </TabsContent>
+
+        <TabsContent value="users" className="space-y-4">
+          <Card>
+            <CardHeader>
+              <CardTitle>User Management</CardTitle>
+              <CardDescription>Manage platform users and permissions</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <p className="text-muted-foreground">User management interface coming soon...</p>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="analytics" className="space-y-4">
+          <Card>
+            <CardHeader>
+              <CardTitle>Platform Analytics</CardTitle>
+              <CardDescription>Detailed analytics and insights</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <p className="text-muted-foreground">Analytics dashboard coming soon...</p>
+            </CardContent>
+          </Card>
+        </TabsContent>
+      </Tabs>
     </div>
   );
 };
