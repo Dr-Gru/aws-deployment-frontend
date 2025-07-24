@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -10,90 +10,60 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { ProductForm } from '@/components/products/ProductForm';
+import { useProducts } from '@/hooks/useProducts';
+import { useAuth } from '@/hooks/useAuth';
 
 const Products = () => {
   const [searchQuery, setSearchQuery] = useState('');
+  const [showForm, setShowForm] = useState(false);
+  const { products, loading, fetchProducts } = useProducts();
+  const { user } = useAuth();
 
-  const products = [
-    {
-      id: '1',
-      name: 'Hydrating Facial Serum',
-      category: 'Skincare',
-      price: 45.99,
-      stock: 23,
-      status: 'active',
-      sales: 87,
-      views: 1234,
-      created: '2024-01-15',
-    },
-    {
-      id: '2',
-      name: 'Anti-Aging Night Cream',
-      category: 'Skincare',
-      price: 67.50,
-      stock: 15,
-      status: 'active',
-      sales: 64,
-      views: 892,
-      created: '2024-01-10',
-    },
-    {
-      id: '3',
-      name: 'Professional Makeup Brush Set',
-      category: 'Tools',
-      price: 89.99,
-      stock: 5,
-      status: 'low_stock',
-      sales: 45,
-      views: 567,
-      created: '2024-01-05',
-    },
-    {
-      id: '4',
-      name: 'Vitamin C Face Cleanser',
-      category: 'Skincare',
-      price: 24.99,
-      stock: 0,
-      status: 'out_of_stock',
-      sales: 123,
-      views: 2341,
-      created: '2023-12-20',
-    },
-    {
-      id: '5',
-      name: 'Hair Treatment Mask',
-      category: 'Hair Care',
-      price: 34.50,
-      stock: 45,
-      status: 'active',
-      sales: 78,
-      views: 1567,
-      created: '2024-01-08',
-    },
-  ];
+  // Fetch vendor's products on component mount
+  useEffect(() => {
+    if (user) {
+      fetchProducts(user.id);
+    }
+  }, [user, fetchProducts]);
 
-  const getStatusColor = (status: string) => {
-    switch (status) {
-      case 'active': return 'default';
-      case 'low_stock': return 'secondary';
-      case 'out_of_stock': return 'destructive';
-      default: return 'outline';
+  const handleProductCreated = () => {
+    setShowForm(false);
+    if (user) {
+      fetchProducts(user.id); // Refresh vendor's products
     }
   };
 
-  const getStatusLabel = (status: string) => {
-    switch (status) {
-      case 'active': return 'Active';
-      case 'low_stock': return 'Low Stock';
-      case 'out_of_stock': return 'Out of Stock';
-      default: return status;
-    }
+  const getStatusColor = (stock: number) => {
+    if (stock === 0) return 'destructive';
+    if (stock < 10) return 'secondary';
+    return 'default';
+  };
+
+  const getStatusLabel = (stock: number) => {
+    if (stock === 0) return 'Out of Stock';
+    if (stock < 10) return 'Low Stock';
+    return 'In Stock';
   };
 
   const filteredProducts = products.filter(product =>
     product.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    product.category.toLowerCase().includes(searchQuery.toLowerCase())
+    (product.category && product.category.toLowerCase().includes(searchQuery.toLowerCase()))
   );
+
+  const activeProducts = products.filter(p => p.is_active && p.stock_quantity > 0);
+  const lowStockProducts = products.filter(p => p.stock_quantity < 10 && p.stock_quantity > 0);
+  const outOfStockProducts = products.filter(p => p.stock_quantity === 0);
+
+  if (loading) {
+    return (
+      <div className="space-y-6">
+        <div className="text-center py-12">
+          <p>Loading products...</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">
@@ -102,11 +72,16 @@ const Products = () => {
           <h1 className="text-3xl font-bold">Product Management</h1>
           <p className="text-muted-foreground">Manage your product catalog and inventory</p>
         </div>
-        <Button>
+        <Button onClick={() => setShowForm(!showForm)}>
           <Plus className="mr-2 h-4 w-4" />
-          Add Product
+          {showForm ? 'Cancel' : 'Add Product'}
         </Button>
       </div>
+
+      {/* Product Form */}
+      {showForm && (
+        <ProductForm onSuccess={handleProductCreated} />
+      )}
 
       {/* Stats Overview */}
       <div className="grid gap-4 md:grid-cols-4">
@@ -116,7 +91,7 @@ const Products = () => {
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">{products.length}</div>
-            <p className="text-xs text-muted-foreground">+3 this month</p>
+            <p className="text-xs text-muted-foreground">All products</p>
           </CardContent>
         </Card>
         <Card>
@@ -124,10 +99,8 @@ const Products = () => {
             <CardTitle className="text-sm font-medium">Active Products</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">
-              {products.filter(p => p.status === 'active').length}
-            </div>
-            <p className="text-xs text-muted-foreground">Currently selling</p>
+            <div className="text-2xl font-bold">{activeProducts.length}</div>
+            <p className="text-xs text-muted-foreground">In stock & selling</p>
           </CardContent>
         </Card>
         <Card>
@@ -135,21 +108,17 @@ const Products = () => {
             <CardTitle className="text-sm font-medium">Low Stock Items</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">
-              {products.filter(p => p.status === 'low_stock' || p.stock < 10).length}
-            </div>
-            <p className="text-xs text-muted-foreground">Need attention</p>
+            <div className="text-2xl font-bold">{lowStockProducts.length}</div>
+            <p className="text-xs text-muted-foreground">Need restocking</p>
           </CardContent>
         </Card>
         <Card>
           <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium">Total Sales</CardTitle>
+            <CardTitle className="text-sm font-medium">Out of Stock</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">
-              {products.reduce((sum, p) => sum + p.sales, 0)}
-            </div>
-            <p className="text-xs text-muted-foreground">All time</p>
+            <div className="text-2xl font-bold">{outOfStockProducts.length}</div>
+            <p className="text-xs text-muted-foreground">Unavailable</p>
           </CardContent>
         </Card>
       </div>
@@ -180,24 +149,31 @@ const Products = () => {
             {filteredProducts.map((product) => (
               <div key={product.id} className="flex items-center justify-between p-4 border rounded-lg">
                 <div className="flex items-center space-x-4">
-                  <div className="w-16 h-16 bg-muted rounded-lg flex items-center justify-center">
-                    <Package className="h-6 w-6 text-muted-foreground" />
+                  <div className="w-16 h-16 bg-muted rounded-lg flex items-center justify-center overflow-hidden">
+                    {product.image_url ? (
+                      <img 
+                        src={product.image_url} 
+                        alt={product.name}
+                        className="w-full h-full object-cover"
+                      />
+                    ) : (
+                      <Package className="h-6 w-6 text-muted-foreground" />
+                    )}
                   </div>
                   <div className="space-y-1">
                     <p className="font-medium">{product.name}</p>
-                    <p className="text-sm text-muted-foreground">{product.category}</p>
+                    <p className="text-sm text-muted-foreground">{product.category || 'Uncategorized'}</p>
                     <div className="flex items-center space-x-4 text-sm text-muted-foreground">
-                      <span>Stock: {product.stock}</span>
-                      <span>Sales: {product.sales}</span>
-                      <span>Views: {product.views}</span>
+                      <span>Stock: {product.stock_quantity}</span>
+                      <span>Created: {new Date(product.created_at).toLocaleDateString()}</span>
                     </div>
                   </div>
                 </div>
                 <div className="flex items-center space-x-4">
                   <div className="text-right">
-                    <p className="font-semibold">${product.price}</p>
-                    <Badge variant={getStatusColor(product.status)} className="text-xs">
-                      {getStatusLabel(product.status)}
+                    <p className="font-semibold">{product.currency} {product.price.toFixed(2)}</p>
+                    <Badge variant={getStatusColor(product.stock_quantity)} className="text-xs">
+                      {getStatusLabel(product.stock_quantity)}
                     </Badge>
                   </div>
                   <DropdownMenu>
@@ -229,11 +205,13 @@ const Products = () => {
           {filteredProducts.length === 0 && (
             <div className="text-center py-12">
               <Package className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
-              <h3 className="text-lg font-semibold mb-2">No products found</h3>
+              <h3 className="text-lg font-semibold mb-2">
+                {searchQuery ? 'No products found' : 'No products yet'}
+              </h3>
               <p className="text-muted-foreground mb-4">
                 {searchQuery ? 'Try adjusting your search' : 'Start by adding your first product'}
               </p>
-              <Button>
+              <Button onClick={() => setShowForm(true)}>
                 <Plus className="mr-2 h-4 w-4" />
                 Add Product
               </Button>

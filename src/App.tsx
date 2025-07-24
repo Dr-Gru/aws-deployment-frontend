@@ -11,6 +11,8 @@ import Index from "./pages/Index";
 import Auth from "./pages/Auth";
 import Dashboard from "./pages/Dashboard";
 import Browse from "./pages/client/Browse";
+import Shop from "./pages/Shop";
+import Checkout from "./pages/Checkout";
 import Products from "./pages/vendor/Products";
 import ManufacturerProducts from "./pages/manufacturer/ManufacturerProducts";
 import ManufacturerOrders from "./pages/manufacturer/ManufacturerOrders";
@@ -41,6 +43,8 @@ const App = () => (
                 <Route path="/manufacturer/*" element={<Dashboard />} />
                 <Route path="/client/*" element={<Dashboard />} />
                 <Route path="/browse" element={<Browse />} />
+                <Route path="/shop" element={<Shop />} />
+                <Route path="/checkout" element={<Checkout />} />
                 <Route path="/products" element={<Products />} />
                 <Route path="/manufacturer/products" element={<ManufacturerProducts />} />
                 <Route path="/manufacturer/orders" element={<ManufacturerOrders />} />
