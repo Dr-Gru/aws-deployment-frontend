@@ -104,13 +104,10 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
   }, []);
 
   const signUp = async (email: string, password: string, userData: { full_name: string; role: UserRole }) => {
-    const redirectUrl = `${window.location.origin}/`;
-    
     const { error } = await supabase.auth.signUp({
       email,
       password,
       options: {
-        emailRedirectTo: redirectUrl,
         data: userData
       }
     });
@@ -123,8 +120,8 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
       });
     } else {
       toast({
-        title: "Check your email",
-        description: "Please verify your email address to complete registration.",
+        title: "Account created successfully",
+        description: "You can now sign in to your account.",
       });
     }
 
@@ -156,6 +153,14 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
         description: error.message,
         variant: "destructive",
       });
+    } else {
+      // Clear local state
+      setUser(null);
+      setProfile(null);
+      setSession(null);
+      
+      // Redirect to auth page
+      window.location.href = '/auth';
     }
   };
 

@@ -1,4 +1,6 @@
 
+import { useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
 import { useAuth } from '@/hooks/useAuth';
 import ClientDashboard from './client/ClientDashboard';
@@ -8,10 +10,39 @@ import ManufacturerDashboard from './manufacturer/ManufacturerDashboard';
 import AdminDashboard from './admin/AdminDashboard';
 
 const Dashboard = () => {
-  const { profile } = useAuth();
+  const { profile, user } = useAuth();
+  const navigate = useNavigate();
+
+  useEffect(() => {
+    // If user is authenticated but has no profile, redirect to auth
+    if (user && !profile) {
+      navigate('/auth');
+      return;
+    }
+
+    // Role-based redirect logic
+    if (profile?.role) {
+      const currentPath = window.location.pathname;
+      const expectedPath = `/${profile.role}`;
+      
+      // If user is on /dashboard, redirect to their role-specific path
+      if (currentPath === '/dashboard') {
+        navigate(expectedPath);
+      }
+    }
+  }, [user, profile, navigate]);
 
   const renderRoleDashboard = () => {
-    switch (profile?.role) {
+    if (!profile) {
+      return (
+        <div className="text-center py-12">
+          <h2 className="text-2xl font-bold mb-4">Loading...</h2>
+          <p className="text-muted-foreground">Setting up your dashboard...</p>
+        </div>
+      );
+    }
+
+    switch (profile.role) {
       case 'admin':
         return <AdminDashboard />;
       case 'vendor':
@@ -26,7 +57,7 @@ const Dashboard = () => {
         return (
           <div className="text-center py-12">
             <h2 className="text-2xl font-bold mb-4">Welcome to Urembo Hub</h2>
-            <p className="text-muted-foreground">Loading your dashboard...</p>
+            <p className="text-muted-foreground">Your role is not recognized. Please contact support.</p>
           </div>
         );
     }
