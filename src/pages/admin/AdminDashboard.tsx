@@ -6,6 +6,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Users, Shield, BarChart3, AlertTriangle, Settings, Eye, UserCheck, UserX, DollarSign } from 'lucide-react';
 import CommissionSettings from '@/components/admin/CommissionSettings';
 import UserManagement from '@/components/admin/UserManagement';
+import BusinessVerification from '@/components/admin/BusinessVerification';
 import { useAdminStats } from '@/hooks/useAdminStats';
 
 const AdminDashboard = () => {
@@ -110,34 +111,13 @@ const AdminDashboard = () => {
           </CardHeader>
           <CardContent>
             <div className="space-y-4">
-              {pendingVerifications.map((business) => (
-                <div key={business.id} className="flex items-center justify-between p-4 border rounded-lg">
-                  <div className="space-y-1">
-                    <p className="font-medium">{business.business}</p>
-                    <p className="text-sm text-muted-foreground">{business.email}</p>
-                    <div className="flex items-center space-x-2">
-                      <Badge variant={getTypeColor(business.type)} className="capitalize">
-                        {business.type}
-                      </Badge>
-                      <span className="text-sm text-muted-foreground">{business.submitted}</span>
-                    </div>
-                  </div>
-                  <div className="flex space-x-2">
-                    <Button size="sm" variant="outline">
-                      <Eye className="h-3 w-3" />
-                    </Button>
-                    <Button size="sm" variant="outline">
-                      <UserCheck className="h-3 w-3 text-green-600" />
-                    </Button>
-                    <Button size="sm" variant="outline">
-                      <UserX className="h-3 w-3 text-red-600" />
-                    </Button>
-                  </div>
-                </div>
-              ))}
+              <div className="text-center py-8">
+                <div className="text-2xl font-bold text-orange-600">{loading ? '...' : stats.pendingVerifications}</div>
+                <p className="text-sm text-muted-foreground">Businesses awaiting verification</p>
+              </div>
             </div>
             <Button variant="outline" className="w-full mt-4">
-              View All Pending
+              Go to Verification Tab
             </Button>
           </CardContent>
         </Card>
@@ -176,6 +156,7 @@ const AdminDashboard = () => {
         <TabsList>
           <TabsTrigger value="overview">Overview</TabsTrigger>
           <TabsTrigger value="commission">Revenue & Commission</TabsTrigger>
+          <TabsTrigger value="verification">Business Verification</TabsTrigger>
           <TabsTrigger value="users">User Management</TabsTrigger>
           <TabsTrigger value="analytics">Analytics</TabsTrigger>
         </TabsList>
@@ -280,6 +261,10 @@ const AdminDashboard = () => {
 
         <TabsContent value="commission" className="space-y-4">
           <CommissionSettings />
+        </TabsContent>
+
+        <TabsContent value="verification" className="space-y-4">
+          <BusinessVerification />
         </TabsContent>
 
         <TabsContent value="users" className="space-y-4">

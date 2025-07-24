@@ -1,0 +1,573 @@
+import { useState, useEffect } from 'react';
+import { supabase } from '@/integrations/supabase/client';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Textarea } from '@/components/ui/textarea';
+import { Label } from '@/components/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Input } from '@/components/ui/input';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { 
+  Eye, 
+  UserCheck, 
+  UserX, 
+  Search, 
+  Filter, 
+  MessageSquare, 
+  Clock, 
+  CheckCircle, 
+  XCircle,
+  FileText,
+  Mail,
+  Phone,
+  MapPin,
+  Building
+} from 'lucide-react';
+import { toast } from 'sonner';
+
+interface BusinessProfile {
+  id: string;
+  email: string;
+  full_name: string | null;
+  business_name: string | null;
+  business_description: string | null;
+  business_address: string | null;
+  business_phone: string | null;
+  phone: string | null;
+  role: string;
+  is_verified: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+interface VerificationAction {
+  id: string;
+  business_id: string;
+  action_type: 'approved' | 'rejected' | 'requested_info';
+  reason: string;
+  admin_notes: string | null;
+  created_at: string;
+  admin_id: string;
+}
+
+const BusinessVerification = () => {
+  const [businesses, setBusinesses] = useState<BusinessProfile[]>([]);
+  const [filteredBusinesses, setFilteredBusinesses] = useState<BusinessProfile[]>([]);
+  const [verificationActions, setVerificationActions] = useState<VerificationAction[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [searchTerm, setSearchTerm] = useState('');
+  const [statusFilter, setStatusFilter] = useState<string>('pending');
+  const [roleFilter, setRoleFilter] = useState<string>('all');
+  
+  // Dialog states
+  const [selectedBusiness, setSelectedBusiness] = useState<BusinessProfile | null>(null);
+  const [reviewDialogOpen, setReviewDialogOpen] = useState(false);
+  const [historyDialogOpen, setHistoryDialogOpen] = useState(false);
+  
+  // Action states
+  const [actionType, setActionType] = useState<'approved' | 'rejected' | 'requested_info'>('approved');
+  const [reason, setReason] = useState('');
+  const [adminNotes, setAdminNotes] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+
+  useEffect(() => {
+    fetchBusinesses();
+    fetchVerificationActions();
+  }, []);
+
+  useEffect(() => {
+    filterBusinesses();
+  }, [businesses, searchTerm, statusFilter, roleFilter]);
+
+  const fetchBusinesses = async () => {
+    try {
+      const { data, error } = await supabase
+        .from('profiles')
+        .select('*')
+        .in('role', ['vendor', 'retailer', 'manufacturer'])
+        .order('created_at', { ascending: false });
+
+      if (error) throw error;
+      setBusinesses(data || []);
+    } catch (error) {
+      console.error('Error fetching businesses:', error);
+      toast.error('Failed to fetch business accounts');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const fetchVerificationActions = async () => {
+    try {
+      // This would be a separate table for verification actions
+      // For now, we'll use a placeholder until we create the table
+      setVerificationActions([]);
+    } catch (error) {
+      console.error('Error fetching verification actions:', error);
+    }
+  };
+
+  const filterBusinesses = () => {
+    let filtered = businesses;
+
+    // Search filter
+    if (searchTerm) {
+      filtered = filtered.filter(business =>
+        business.business_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        business.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        business.full_name?.toLowerCase().includes(searchTerm.toLowerCase())
+      );
+    }
+
+    // Status filter
+    if (statusFilter === 'pending') {
+      filtered = filtered.filter(business => !business.is_verified);
+    } else if (statusFilter === 'verified') {
+      filtered = filtered.filter(business => business.is_verified);
+    }
+
+    // Role filter
+    if (roleFilter !== 'all') {
+      filtered = filtered.filter(business => business.role === roleFilter);
+    }
+
+    setFilteredBusinesses(filtered);
+  };
+
+  const handleVerificationAction = async () => {
+    if (!selectedBusiness || !reason.trim()) {
+      toast.error('Please provide a reason for this action');
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      // Update business verification status
+      const isApproved = actionType === 'approved';
+      const { error: updateError } = await supabase
+        .from('profiles')
+        .update({ 
+          is_verified: isApproved,
+          updated_at: new Date().toISOString()
+        })
+        .eq('id', selectedBusiness.id);
+
+      if (updateError) throw updateError;
+
+      // TODO: Record verification action in a separate verification_actions table
+      // TODO: Send notification email to business owner
+
+      toast.success(
+        actionType === 'approved' 
+          ? 'Business verified successfully' 
+          : actionType === 'rejected' 
+            ? 'Business verification rejected' 
+            : 'Information requested from business'
+      );
+      
+      setReviewDialogOpen(false);
+      setSelectedBusiness(null);
+      setReason('');
+      setAdminNotes('');
+      fetchBusinesses();
+      
+    } catch (error) {
+      console.error('Error updating verification status:', error);
+      toast.error('Failed to update verification status');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleReviewBusiness = (business: BusinessProfile) => {
+    setSelectedBusiness(business);
+    setReviewDialogOpen(true);
+  };
+
+  const handleViewHistory = (business: BusinessProfile) => {
+    setSelectedBusiness(business);
+    setHistoryDialogOpen(true);
+  };
+
+  const getRoleColor = (role: string) => {
+    switch (role) {
+      case 'vendor': return 'default';
+      case 'retailer': return 'secondary';
+      case 'manufacturer': return 'outline';
+      default: return 'secondary';
+    }
+  };
+
+  const getStatusColor = (isVerified: boolean) => {
+    return isVerified ? 'default' : 'destructive';
+  };
+
+  if (loading) {
+    return (
+      <Card>
+        <CardContent className="p-6">
+          <div className="flex justify-center">Loading business verifications...</div>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  const pendingCount = businesses.filter(b => !b.is_verified).length;
+  const verifiedCount = businesses.filter(b => b.is_verified).length;
+
+  return (
+    <div className="space-y-6">
+      {/* Header */}
+      <div>
+        <h2 className="text-2xl font-bold">Business Verification</h2>
+        <p className="text-muted-foreground">Review and manage business account verifications</p>
+      </div>
+
+      {/* Stats Cards */}
+      <div className="grid gap-4 md:grid-cols-4">
+        <Card>
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm font-medium">Pending Verification</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold text-orange-600">{pendingCount}</div>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm font-medium">Verified Businesses</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold text-green-600">{verifiedCount}</div>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm font-medium">Total Applications</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">{businesses.length}</div>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm font-medium">Approval Rate</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">
+              {businesses.length > 0 ? Math.round((verifiedCount / businesses.length) * 100) : 0}%
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Filters */}
+      <Card>
+        <CardHeader>
+          <CardTitle>Filters</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="flex gap-4 flex-wrap">
+            <div className="flex-1 min-w-[200px]">
+              <Label htmlFor="search">Search Businesses</Label>
+              <div className="relative">
+                <Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+                <Input
+                  id="search"
+                  placeholder="Search by business name, email..."
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                  className="pl-10"
+                />
+              </div>
+            </div>
+            <div>
+              <Label htmlFor="status-filter">Status</Label>
+              <Select value={statusFilter} onValueChange={setStatusFilter}>
+                <SelectTrigger id="status-filter" className="w-[150px]">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Status</SelectItem>
+                  <SelectItem value="pending">Pending</SelectItem>
+                  <SelectItem value="verified">Verified</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div>
+              <Label htmlFor="role-filter">Business Type</Label>
+              <Select value={roleFilter} onValueChange={setRoleFilter}>
+                <SelectTrigger id="role-filter" className="w-[150px]">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Types</SelectItem>
+                  <SelectItem value="vendor">Vendor</SelectItem>
+                  <SelectItem value="retailer">Retailer</SelectItem>
+                  <SelectItem value="manufacturer">Manufacturer</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Business Applications Table */}
+      <Card>
+        <CardHeader>
+          <CardTitle>Business Applications ({filteredBusinesses.length})</CardTitle>
+          <CardDescription>Review and manage business verification requests</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="rounded-md border">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Business</TableHead>
+                  <TableHead>Type</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead>Applied</TableHead>
+                  <TableHead>Contact</TableHead>
+                  <TableHead className="text-right">Actions</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {filteredBusinesses.map((business) => (
+                  <TableRow key={business.id}>
+                    <TableCell>
+                      <div>
+                        <div className="font-medium">{business.business_name || 'No business name'}</div>
+                        <div className="text-sm text-muted-foreground">{business.full_name || business.email}</div>
+                      </div>
+                    </TableCell>
+                    <TableCell>
+                      <Badge variant={getRoleColor(business.role)} className="capitalize">
+                        {business.role}
+                      </Badge>
+                    </TableCell>
+                    <TableCell>
+                      <Badge variant={getStatusColor(business.is_verified)}>
+                        {business.is_verified ? 'Verified' : 'Pending'}
+                      </Badge>
+                    </TableCell>
+                    <TableCell>
+                      {new Date(business.created_at).toLocaleDateString()}
+                    </TableCell>
+                    <TableCell>
+                      <div className="text-sm">
+                        <div>{business.email}</div>
+                        {business.business_phone && (
+                          <div className="text-muted-foreground">{business.business_phone}</div>
+                        )}
+                      </div>
+                    </TableCell>
+                    <TableCell className="text-right">
+                      <div className="flex justify-end space-x-2">
+                        <Button 
+                          size="sm" 
+                          variant="outline"
+                          onClick={() => handleReviewBusiness(business)}
+                        >
+                          <Eye className="h-3 w-3 mr-1" />
+                          Review
+                        </Button>
+                        <Button 
+                          size="sm" 
+                          variant="outline"
+                          onClick={() => handleViewHistory(business)}
+                        >
+                          <MessageSquare className="h-3 w-3 mr-1" />
+                          History
+                        </Button>
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Business Review Dialog */}
+      <Dialog open={reviewDialogOpen} onOpenChange={setReviewDialogOpen}>
+        <DialogContent className="max-w-4xl">
+          <DialogHeader>
+            <DialogTitle>Review Business Application</DialogTitle>
+            <DialogDescription>
+              Review the business details and make a verification decision
+            </DialogDescription>
+          </DialogHeader>
+          {selectedBusiness && (
+            <div className="space-y-6">
+              {/* Business Information */}
+              <div className="grid gap-6 md:grid-cols-2">
+                <Card>
+                  <CardHeader>
+                    <CardTitle className="text-lg">Business Details</CardTitle>
+                  </CardHeader>
+                  <CardContent className="space-y-4">
+                    <div className="flex items-center space-x-2">
+                      <Building className="h-4 w-4 text-muted-foreground" />
+                      <div>
+                        <div className="font-medium">{selectedBusiness.business_name || 'No business name'}</div>
+                        <div className="text-sm text-muted-foreground">
+                          {selectedBusiness.role.charAt(0).toUpperCase() + selectedBusiness.role.slice(1)}
+                        </div>
+                      </div>
+                    </div>
+                    
+                    {selectedBusiness.business_description && (
+                      <div>
+                        <Label>Description</Label>
+                        <p className="text-sm text-muted-foreground mt-1">
+                          {selectedBusiness.business_description}
+                        </p>
+                      </div>
+                    )}
+                    
+                    {selectedBusiness.business_address && (
+                      <div className="flex items-start space-x-2">
+                        <MapPin className="h-4 w-4 text-muted-foreground mt-1" />
+                        <div>
+                          <Label>Address</Label>
+                          <p className="text-sm text-muted-foreground">
+                            {selectedBusiness.business_address}
+                          </p>
+                        </div>
+                      </div>
+                    )}
+                  </CardContent>
+                </Card>
+
+                <Card>
+                  <CardHeader>
+                    <CardTitle className="text-lg">Contact Information</CardTitle>
+                  </CardHeader>
+                  <CardContent className="space-y-4">
+                    <div className="flex items-center space-x-2">
+                      <Mail className="h-4 w-4 text-muted-foreground" />
+                      <div>
+                        <Label>Email</Label>
+                        <p className="text-sm text-muted-foreground">{selectedBusiness.email}</p>
+                      </div>
+                    </div>
+                    
+                    <div className="flex items-center space-x-2">
+                      <Phone className="h-4 w-4 text-muted-foreground" />
+                      <div>
+                        <Label>Business Phone</Label>
+                        <p className="text-sm text-muted-foreground">
+                          {selectedBusiness.business_phone || 'Not provided'}
+                        </p>
+                      </div>
+                    </div>
+                    
+                    <div>
+                      <Label>Contact Person</Label>
+                      <p className="text-sm text-muted-foreground">
+                        {selectedBusiness.full_name || 'Not provided'}
+                      </p>
+                    </div>
+                    
+                    <div>
+                      <Label>Personal Phone</Label>
+                      <p className="text-sm text-muted-foreground">
+                        {selectedBusiness.phone || 'Not provided'}
+                      </p>
+                    </div>
+                  </CardContent>
+                </Card>
+              </div>
+
+              {/* Verification Action */}
+              <Card>
+                <CardHeader>
+                  <CardTitle>Verification Decision</CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <div>
+                    <Label htmlFor="action-type">Action</Label>
+                    <Select value={actionType} onValueChange={(value) => setActionType(value as typeof actionType)}>
+                      <SelectTrigger id="action-type">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="approved">✅ Approve Verification</SelectItem>
+                        <SelectItem value="rejected">❌ Reject Application</SelectItem>
+                        <SelectItem value="requested_info">📝 Request More Information</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  <div>
+                    <Label htmlFor="reason">Reason *</Label>
+                    <Textarea
+                      id="reason"
+                      placeholder={
+                        actionType === 'approved' 
+                          ? 'Business meets all verification requirements...'
+                          : actionType === 'rejected'
+                            ? 'Please provide specific reasons for rejection...'
+                            : 'Please specify what additional information is needed...'
+                      }
+                      value={reason}
+                      onChange={(e) => setReason(e.target.value)}
+                      rows={3}
+                    />
+                  </div>
+
+                  <div>
+                    <Label htmlFor="admin-notes">Internal Notes (Optional)</Label>
+                    <Textarea
+                      id="admin-notes"
+                      placeholder="Internal notes for admin reference..."
+                      value={adminNotes}
+                      onChange={(e) => setAdminNotes(e.target.value)}
+                      rows={2}
+                    />
+                  </div>
+
+                  <div className="flex justify-end space-x-2">
+                    <Button variant="outline" onClick={() => setReviewDialogOpen(false)}>
+                      Cancel
+                    </Button>
+                    <Button 
+                      onClick={handleVerificationAction}
+                      disabled={submitting || !reason.trim()}
+                    >
+                      {submitting ? 'Processing...' : 'Submit Decision'}
+                    </Button>
+                  </div>
+                </CardContent>
+              </Card>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
+
+      {/* Verification History Dialog */}
+      <Dialog open={historyDialogOpen} onOpenChange={setHistoryDialogOpen}>
+        <DialogContent className="max-w-2xl">
+          <DialogHeader>
+            <DialogTitle>Verification History</DialogTitle>
+            <DialogDescription>
+              Complete verification history for {selectedBusiness?.business_name}
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div className="text-center text-muted-foreground py-8">
+              <FileText className="h-12 w-12 mx-auto mb-4 opacity-50" />
+              <p>Verification history tracking will be available once the verification_actions table is created.</p>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+};
+
+export default BusinessVerification;
