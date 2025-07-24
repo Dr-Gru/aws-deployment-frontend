@@ -1,5 +1,6 @@
 import { useState, useEffect, createContext, useContext, ReactNode } from 'react';
 import { User, Session } from '@supabase/supabase-js';
+import { useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from '@/hooks/use-toast';
 
@@ -83,12 +84,6 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
           setTimeout(async () => {
             const profileData = await fetchProfile(session.user.id);
             setProfile(profileData);
-            
-            // Redirect based on role after successful login
-            if (event === 'SIGNED_IN' && profileData?.role) {
-              const roleBasedPath = `/${profileData.role}`;
-              window.location.href = roleBasedPath;
-            }
           }, 0);
         } else {
           setProfile(null);
@@ -167,9 +162,6 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
       setUser(null);
       setProfile(null);
       setSession(null);
-      
-      // Redirect to auth page
-      window.location.href = '/auth';
     }
   };
 
