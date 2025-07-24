@@ -8,6 +8,7 @@ import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { AuthProvider } from "@/hooks/useAuth";
 import { CartProvider } from "@/hooks/useCart";
 import { Navigation } from "@/components/layout/Navigation";
+import { ProtectedRoute } from "@/components/auth/ProtectedRoute";
 import Index from "./pages/Index";
 import Auth from "./pages/Auth";
 import Dashboard from "./pages/Dashboard";
@@ -22,6 +23,8 @@ import NotFound from "./pages/NotFound";
 import Services from "./pages/Services";
 import Appointments from "./pages/Appointments";
 import Staff from "./pages/Staff";
+import Search from "./pages/Search";
+import LiveShopping from "./pages/LiveShopping";
 
 const queryClient = new QueryClient();
 
@@ -39,23 +42,91 @@ const App = () => (
               <Routes>
                 <Route path="/" element={<Index />} />
                 <Route path="/auth" element={<Auth />} />
-                <Route path="/dashboard" element={<Dashboard />} />
-                {/* Role-specific dashboard routes */}
-                <Route path="/admin/*" element={<Dashboard />} />
-                <Route path="/vendor/*" element={<Dashboard />} />
-                <Route path="/retailer/*" element={<Dashboard />} />
-                <Route path="/manufacturer/*" element={<Dashboard />} />
-                <Route path="/client/*" element={<Dashboard />} />
+                
+                {/* Public Routes */}
                 <Route path="/browse" element={<Browse />} />
                 <Route path="/shop" element={<Shop />} />
-                <Route path="/checkout" element={<Checkout />} />
-                <Route path="/products" element={<Products />} />
-                <Route path="/manufacturer/products" element={<ManufacturerProducts />} />
-                <Route path="/manufacturer/orders" element={<ManufacturerOrders />} />
-                <Route path="/manufacturer/payments" element={<ManufacturerPayments />} />
-                <Route path="/services" element={<Services />} />
-                <Route path="/appointments" element={<Appointments />} />
-                <Route path="/staff" element={<Staff />} />
+                <Route path="/search" element={<Search />} />
+                <Route path="/live-shopping" element={<LiveShopping />} />
+                
+                {/* Protected Routes - Require Authentication */}
+                <Route path="/dashboard" element={
+                  <ProtectedRoute>
+                    <Dashboard />
+                  </ProtectedRoute>
+                } />
+                <Route path="/checkout" element={
+                  <ProtectedRoute>
+                    <Checkout />
+                  </ProtectedRoute>
+                } />
+                <Route path="/appointments" element={
+                  <ProtectedRoute>
+                    <Appointments />
+                  </ProtectedRoute>
+                } />
+                
+                {/* Role-Specific Protected Routes */}
+                <Route path="/admin/*" element={
+                  <ProtectedRoute requiredRole="admin">
+                    <Dashboard />
+                  </ProtectedRoute>
+                } />
+                
+                <Route path="/vendor/*" element={
+                  <ProtectedRoute requiredRole="vendor">
+                    <Dashboard />
+                  </ProtectedRoute>
+                } />
+                <Route path="/services" element={
+                  <ProtectedRoute requiredRole={["vendor", "client", "admin"]}>
+                    <Services />
+                  </ProtectedRoute>
+                } />
+                <Route path="/staff" element={
+                  <ProtectedRoute requiredRole="vendor">
+                    <Staff />
+                  </ProtectedRoute>
+                } />
+                
+                <Route path="/retailer/*" element={
+                  <ProtectedRoute requiredRole="retailer">
+                    <Dashboard />
+                  </ProtectedRoute>
+                } />
+                <Route path="/products" element={
+                  <ProtectedRoute requiredRole="retailer">
+                    <Products />
+                  </ProtectedRoute>
+                } />
+                
+                <Route path="/manufacturer/*" element={
+                  <ProtectedRoute requiredRole="manufacturer">
+                    <Dashboard />
+                  </ProtectedRoute>
+                } />
+                <Route path="/manufacturer/products" element={
+                  <ProtectedRoute requiredRole="manufacturer">
+                    <ManufacturerProducts />
+                  </ProtectedRoute>
+                } />
+                <Route path="/manufacturer/orders" element={
+                  <ProtectedRoute requiredRole="manufacturer">
+                    <ManufacturerOrders />
+                  </ProtectedRoute>
+                } />
+                <Route path="/manufacturer/payments" element={
+                  <ProtectedRoute requiredRole="manufacturer">
+                    <ManufacturerPayments />
+                  </ProtectedRoute>
+                } />
+                
+                <Route path="/client/*" element={
+                  <ProtectedRoute requiredRole="client">
+                    <Dashboard />
+                  </ProtectedRoute>
+                } />
+                
                 {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
                 <Route path="*" element={<NotFound />} />
               </Routes>
