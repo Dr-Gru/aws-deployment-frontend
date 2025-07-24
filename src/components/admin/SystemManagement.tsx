@@ -11,6 +11,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Badge } from '@/components/ui/badge';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { WORLD_CURRENCIES, getCurrencyByCode } from '@/data/currencies';
 import { 
   Settings, 
   Shield, 
@@ -382,12 +383,30 @@ const SystemManagement = () => {
                     })}
                   >
                     <SelectTrigger>
-                      <SelectValue />
+                      <SelectValue>
+                        {(() => {
+                          const currency = getCurrencyByCode(systemSettings.default_currency);
+                          return currency ? (
+                            <div className="flex items-center space-x-2">
+                              <span>{currency.flag}</span>
+                              <span>{currency.code} ({currency.symbol})</span>
+                              <span className="text-muted-foreground">- {currency.name}</span>
+                            </div>
+                          ) : systemSettings.default_currency;
+                        })()}
+                      </SelectValue>
                     </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="USD">USD ($)</SelectItem>
-                      <SelectItem value="EUR">EUR (€)</SelectItem>
-                      <SelectItem value="GBP">GBP (£)</SelectItem>
+                    <SelectContent className="max-h-60 bg-background">
+                      {WORLD_CURRENCIES.map((currency) => (
+                        <SelectItem key={currency.code} value={currency.code}>
+                          <div className="flex items-center space-x-2">
+                            <span>{currency.flag}</span>
+                            <span className="font-medium">{currency.code}</span>
+                            <span className="text-muted-foreground">({currency.symbol})</span>
+                            <span className="text-sm text-muted-foreground">- {currency.name}</span>
+                          </div>
+                        </SelectItem>
+                      ))}
                     </SelectContent>
                   </Select>
                 </div>
