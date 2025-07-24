@@ -41,14 +41,30 @@ export const Navigation = () => {
                 Dashboard
               </Link>
               {profile.role === 'client' && (
-                <Link to="/browse" className="text-sm font-medium hover:text-primary transition-colors">
-                  Browse
-                </Link>
+                <>
+                  <Link to="/browse" className="text-sm font-medium hover:text-primary transition-colors">
+                    Browse
+                  </Link>
+                  <Link to="/services" className="text-sm font-medium hover:text-primary transition-colors">
+                    Services
+                  </Link>
+                  <Link to="/appointments" className="text-sm font-medium hover:text-primary transition-colors">
+                    My Appointments
+                  </Link>
+                </>
               )}
               {profile.role === 'vendor' && (
-                <Link to="/products" className="text-sm font-medium hover:text-primary transition-colors">
-                  Products
-                </Link>
+                <>
+                  <Link to="/services" className="text-sm font-medium hover:text-primary transition-colors">
+                    Services
+                  </Link>
+                  <Link to="/appointments" className="text-sm font-medium hover:text-primary transition-colors">
+                    Appointments
+                  </Link>
+                  <Link to="/payments" className="text-sm font-medium hover:text-primary transition-colors">
+                    Payments
+                  </Link>
+                </>
               )}
               {profile.role === 'manufacturer' && (
                 <>
@@ -65,11 +81,14 @@ export const Navigation = () => {
               )}
               {profile.role === 'retailer' && (
                 <>
-                  <Link to="/inventory" className="text-sm font-medium hover:text-primary transition-colors">
-                    Inventory
+                  <Link to="/products" className="text-sm font-medium hover:text-primary transition-colors">
+                    Products
                   </Link>
-                  <Link to="/appointments" className="text-sm font-medium hover:text-primary transition-colors">
-                    Appointments
+                  <Link to="/orders" className="text-sm font-medium hover:text-primary transition-colors">
+                    Orders
+                  </Link>
+                  <Link to="/payments" className="text-sm font-medium hover:text-primary transition-colors">
+                    Payments
                   </Link>
                 </>
               )}
