@@ -6,7 +6,7 @@ import { ShoppingBag, Heart, Clock, Star, Search, Filter } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 
 const ClientDashboard = () => {
-  const { profile } = useAuth();
+  const { userProfile } = useAuth();
 
   const recentOrders = [
     { id: '1', product: 'Luxury Facial Cream', vendor: 'Beauty Co', status: 'delivered', amount: '$89.99', date: '2024-01-15' },
@@ -32,7 +32,7 @@ const ClientDashboard = () => {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-3xl font-bold">Welcome back, {profile?.full_name}!</h1>
+        <h1 className="text-3xl font-bold">Welcome back, {userProfile?.full_name}!</h1>
         <p className="text-muted-foreground">Discover amazing beauty products and services</p>
       </div>
 

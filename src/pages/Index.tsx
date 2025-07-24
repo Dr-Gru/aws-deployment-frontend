@@ -8,7 +8,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { RoleGuard } from "@/components/auth/ProtectedRoute";
 
 export default function Index() {
-  const { user, profile } = useAuth();
+  const { user, userProfile } = useAuth();
 
   const features = [
     {
@@ -216,7 +216,7 @@ export default function Index() {
       </section>
 
       {/* Role-Specific Quick Actions */}
-      {user && profile && (
+      {user && userProfile && (
         <section className="space-y-6">
           <h2 className="text-2xl font-bold text-center">Quick Actions</h2>
           

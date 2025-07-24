@@ -5,7 +5,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { CalendarDays, Clock, DollarSign, Star, Users, Calendar, BarChart3, MessageSquare } from "lucide-react";
 
 const VendorDashboard = () => {
-  const { profile } = useAuth();
+  const { userProfile } = useAuth();
 
   // Mock data for vendor services dashboard
   const serviceData = {
@@ -84,7 +84,7 @@ const VendorDashboard = () => {
       {/* Welcome Section */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold">Welcome back, {profile?.full_name || 'Vendor'}!</h1>
+          <h1 className="text-3xl font-bold">Welcome back, {userProfile?.full_name || 'Vendor'}!</h1>
           <p className="text-muted-foreground mt-2">Manage your services, appointments, and grow your business.</p>
         </div>
         <div className="flex gap-3">

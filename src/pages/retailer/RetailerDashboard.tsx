@@ -16,7 +16,7 @@ import {
 } from "lucide-react";
 
 const RetailerDashboard = () => {
-  const { profile } = useAuth();
+  const { userProfile } = useAuth();
 
   // Mock data for retailer dashboard
   const storeData = {
@@ -99,7 +99,7 @@ const RetailerDashboard = () => {
       {/* Welcome Section */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold">Welcome back, {profile?.full_name || 'Retailer'}!</h1>
+          <h1 className="text-3xl font-bold">Welcome back, {userProfile?.full_name || 'Retailer'}!</h1>
           <p className="text-muted-foreground mt-2">Manage your store, products, and grow your online business.</p>
         </div>
         <div className="flex gap-3">

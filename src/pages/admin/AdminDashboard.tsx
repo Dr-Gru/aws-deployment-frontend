@@ -7,7 +7,7 @@ import { Users, Shield, BarChart3, AlertTriangle, Settings, Eye, UserCheck, User
 import CommissionSettings from '@/components/admin/CommissionSettings';
 
 const AdminDashboard = () => {
-  const { profile } = useAuth();
+  const { userProfile } = useAuth();
 
   const systemStats = {
     totalUsers: 1247,

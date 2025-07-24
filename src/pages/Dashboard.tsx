@@ -18,30 +18,30 @@ const Dashboard = () => {
 };
 
 const DashboardContent = () => {
-  const { profile, user } = useAuth();
+  const { userProfile, user } = useAuth();
   const navigate = useNavigate();
 
   useEffect(() => {
     // If user is authenticated but has no profile, redirect to auth
-    if (user && !profile) {
+    if (user && !userProfile) {
       navigate('/auth');
       return;
     }
 
     // Role-based redirect logic
-    if (profile?.role) {
+    if (userProfile?.role) {
       const currentPath = window.location.pathname;
-      const expectedPath = `/${profile.role}`;
+      const expectedPath = `/${userProfile.role}`;
       
       // If user is on /dashboard, redirect to their role-specific path
       if (currentPath === '/dashboard') {
         navigate(expectedPath);
       }
     }
-  }, [user, profile, navigate]);
+  }, [user, userProfile, navigate]);
 
   const renderRoleDashboard = () => {
-    if (!profile) {
+    if (!userProfile) {
       return (
         <div className="text-center py-12">
           <h2 className="text-2xl font-bold mb-4">Loading...</h2>
@@ -50,7 +50,7 @@ const DashboardContent = () => {
       );
     }
 
-    switch (profile.role) {
+    switch (userProfile.role) {
       case 'admin':
         return <AdminDashboard />;
       case 'vendor':
