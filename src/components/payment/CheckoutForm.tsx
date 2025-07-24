@@ -1,0 +1,305 @@
+import { useState } from 'react';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import * as z from 'zod';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
+import { PaymentProviderSelector } from './PaymentProviderSelector';
+import { useCart } from '@/hooks/useCart';
+import { usePayments, PaymentProvider } from '@/hooks/usePayments';
+import { useAuth } from '@/hooks/useAuth';
+import { supabase } from '@/integrations/supabase/client';
+import { toast } from '@/hooks/use-toast';
+
+const checkoutSchema = z.object({
+  email: z.string().email('Please enter a valid email address'),
+  phone: z.string().optional(),
+  address: z.string().min(10, 'Please enter a complete address'),
+  city: z.string().min(2, 'Please enter your city'),
+  notes: z.string().optional(),
+});
+
+type CheckoutFormData = z.infer<typeof checkoutSchema>;
+
+export const CheckoutForm = () => {
+  const [selectedProvider, setSelectedProvider] = useState<PaymentProvider>();
+  const [processing, setProcessing] = useState(false);
+  
+  const { items, getCartSummary, clearCart } = useCart();
+  const { processPayment, loading } = usePayments();
+  const { user, profile } = useAuth();
+  
+  const { totalAmount, currency } = getCartSummary();
+
+  const form = useForm<CheckoutFormData>({
+    resolver: zodResolver(checkoutSchema),
+    defaultValues: {
+      email: user?.email || '',
+      phone: profile?.phone || '',
+      address: profile?.business_address || '',
+      city: '',
+      notes: '',
+    },
+  });
+
+  const onSubmit = async (data: CheckoutFormData) => {
+    if (!selectedProvider) {
+      toast({
+        title: "Payment method required",
+        description: "Please select a payment method",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    if (items.length === 0) {
+      toast({
+        title: "Cart is empty",
+        description: "Please add items to your cart before checkout",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    setProcessing(true);
+
+    try {
+      // Create order in database
+      const orderData = {
+        user_id: user?.id || null,
+        total_amount: totalAmount,
+        currency: currency,
+        customer_email: data.email,
+        customer_phone: data.phone,
+        shipping_address: {
+          address: data.address,
+          city: data.city,
+        },
+        notes: data.notes,
+      };
+
+      const { data: order, error: orderError } = await supabase
+        .from('orders')
+        .insert(orderData)
+        .select()
+        .single();
+
+      if (orderError) {
+        throw new Error(`Failed to create order: ${orderError.message}`);
+      }
+
+      // Create order items
+      const orderItems = items.map(item => ({
+        order_id: order.id,
+        product_id: item.id,
+        quantity: item.quantity,
+        unit_price: item.price,
+        total_price: item.price * item.quantity,
+      }));
+
+      const { error: itemsError } = await supabase
+        .from('order_items')
+        .insert(orderItems);
+
+      if (itemsError) {
+        throw new Error(`Failed to create order items: ${itemsError.message}`);
+      }
+
+      // Process payment
+      const paymentResult = await processPayment({
+        orderId: order.id,
+        paymentProvider: selectedProvider,
+        customerEmail: data.email,
+        customerPhone: data.phone,
+      });
+
+      if (paymentResult.success) {
+        // Clear cart after successful payment initiation
+        clearCart();
+        
+        toast({
+          title: "Order created successfully",
+          description: "Your order has been created and payment is being processed",
+        });
+
+        // For MPesa, we don't redirect since payment is done via phone
+        if (selectedProvider !== 'mpesa') {
+          // Payment URL will be opened in new tab by usePayments hook
+        }
+      }
+
+    } catch (error) {
+      console.error('Checkout error:', error);
+      toast({
+        title: "Checkout failed",
+        description: error instanceof Error ? error.message : "An error occurred during checkout",
+        variant: "destructive",
+      });
+    } finally {
+      setProcessing(false);
+    }
+  };
+
+  if (items.length === 0) {
+    return (
+      <Card>
+        <CardHeader>
+          <CardTitle>Your cart is empty</CardTitle>
+          <CardDescription>
+            Add some products to your cart to proceed with checkout
+          </CardDescription>
+        </CardHeader>
+      </Card>
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      {/* Order Summary */}
+      <Card>
+        <CardHeader>
+          <CardTitle>Order Summary</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="space-y-2">
+            {items.map((item) => (
+              <div key={item.id} className="flex justify-between">
+                <span>{item.name} x {item.quantity}</span>
+                <span>{currency} {(item.price * item.quantity).toFixed(2)}</span>
+              </div>
+            ))}
+            <div className="border-t pt-2 font-semibold">
+              <div className="flex justify-between">
+                <span>Total</span>
+                <span>{currency} {totalAmount.toFixed(2)}</span>
+              </div>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Payment Provider Selection */}
+      <PaymentProviderSelector
+        currency={currency}
+        onProviderSelect={setSelectedProvider}
+        selectedProvider={selectedProvider}
+      />
+
+      {/* Checkout Form */}
+      <Card>
+        <CardHeader>
+          <CardTitle>Checkout Details</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <Form {...form}>
+            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+              <FormField
+                control={form.control}
+                name="email"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Email Address</FormLabel>
+                    <FormControl>
+                      <Input placeholder="your@email.com" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={form.control}
+                name="phone"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>
+                      Phone Number {selectedProvider === 'mpesa' && <span className="text-red-500">*</span>}
+                    </FormLabel>
+                    <FormControl>
+                      <Input 
+                        placeholder="+254 700 000 000" 
+                        {...field} 
+                        required={selectedProvider === 'mpesa'}
+                      />
+                    </FormControl>
+                    <FormMessage />
+                    {selectedProvider === 'mpesa' && (
+                      <p className="text-sm text-muted-foreground">
+                        Required for M-Pesa payments
+                      </p>
+                    )}
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={form.control}
+                name="address"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Shipping Address</FormLabel>
+                    <FormControl>
+                      <Textarea 
+                        placeholder="Enter your full address" 
+                        {...field} 
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={form.control}
+                name="city"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>City</FormLabel>
+                    <FormControl>
+                      <Input placeholder="Your city" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={form.control}
+                name="notes"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Order Notes (Optional)</FormLabel>
+                    <FormControl>
+                      <Textarea 
+                        placeholder="Any special instructions..." 
+                        {...field} 
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <Button 
+                type="submit" 
+                className="w-full" 
+                size="lg"
+                disabled={processing || loading || !selectedProvider}
+              >
+                {processing || loading ? (
+                  "Processing..."
+                ) : (
+                  `Pay ${currency} ${totalAmount.toFixed(2)}`
+                )}
+              </Button>
+            </form>
+          </Form>
+        </CardContent>
+      </Card>
+    </div>
+  );
+};
