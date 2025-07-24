@@ -10,7 +10,7 @@ import { useAdminStats } from '@/hooks/useAdminStats';
 
 const AdminDashboard = () => {
   const { userProfile } = useAuth();
-  const { stats, loading } = useAdminStats();
+  const { stats, loading } = useAdminStats(); // Real-time admin statistics
 
   const pendingVerifications = [
     { id: '1', business: 'Beauty Pro Studio', type: 'vendor', email: 'contact@beautypro.com', submitted: '2024-01-22' },
