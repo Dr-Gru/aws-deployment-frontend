@@ -7,6 +7,7 @@ import { Users, Shield, BarChart3, AlertTriangle, Settings, Eye, UserCheck, User
 import CommissionSettings from '@/components/admin/CommissionSettings';
 import UserManagement from '@/components/admin/UserManagement';
 import BusinessVerification from '@/components/admin/BusinessVerification';
+import AnalyticsDashboard from '@/components/admin/AnalyticsDashboard';
 import { useAdminStats } from '@/hooks/useAdminStats';
 
 const AdminDashboard = () => {
@@ -272,15 +273,7 @@ const AdminDashboard = () => {
         </TabsContent>
 
         <TabsContent value="analytics" className="space-y-4">
-          <Card>
-            <CardHeader>
-              <CardTitle>Platform Analytics</CardTitle>
-              <CardDescription>Detailed analytics and insights</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <p className="text-muted-foreground">Analytics dashboard coming soon...</p>
-            </CardContent>
-          </Card>
+          <AnalyticsDashboard />
         </TabsContent>
       </Tabs>
     </div>
