@@ -20,7 +20,7 @@ export const ProductCard = ({ product, showAddToCart = true }: ProductCardProps)
       price: product.price,
       currency: product.currency,
       image_url: product.image_url,
-      vendor_id: product.vendor_id,
+      retailer_id: product.retailer_id,
     });
   };
 

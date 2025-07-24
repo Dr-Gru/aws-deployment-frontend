@@ -5,7 +5,7 @@ import { toast } from '@/hooks/use-toast';
 
 export interface Product {
   id: string;
-  vendor_id: string;
+  retailer_id: string;
   name: string;
   description?: string;
   price: number;
@@ -33,7 +33,7 @@ export const useProducts = () => {
   const [loading, setLoading] = useState(false);
   const { user } = useAuth();
 
-  const fetchProducts = useCallback(async (vendorId?: string) => {
+  const fetchProducts = useCallback(async (retailerId?: string) => {
     setLoading(true);
     try {
       let query = supabase
@@ -42,8 +42,8 @@ export const useProducts = () => {
         .eq('is_active', true)
         .order('created_at', { ascending: false });
 
-      if (vendorId) {
-        query = query.eq('vendor_id', vendorId);
+      if (retailerId) {
+        query = query.eq('retailer_id', retailerId);
       }
 
       const { data, error } = await query;
@@ -80,7 +80,7 @@ export const useProducts = () => {
         .from('products')
         .insert({
           ...productData,
-          vendor_id: user.id,
+          retailer_id: user.id,
         })
         .select()
         .single();
@@ -114,7 +114,8 @@ export const useProducts = () => {
       const { error } = await supabase
         .from('products')
         .update(updates)
-        .eq('id', productId);
+        .eq('id', productId)
+        .eq('retailer_id', user?.id);
 
       if (error) {
         throw new Error(error.message);
@@ -147,7 +148,8 @@ export const useProducts = () => {
       const { error } = await supabase
         .from('products')
         .update({ is_active: false })
-        .eq('id', productId);
+        .eq('id', productId)
+        .eq('retailer_id', user?.id);
 
       if (error) {
         throw new Error(error.message);

@@ -128,7 +128,7 @@ export const ProductForm = ({ onSuccess }: ProductFormProps) => {
         currency: data.currency,
         category: data.category,
         stock_quantity: data.stock_quantity,
-        vendor_id: user.id,
+        retailer_id: user.id,
         image_url: imageUrl || null,
       };
 

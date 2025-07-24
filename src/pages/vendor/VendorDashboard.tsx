@@ -1,167 +1,214 @@
-import { useAuth } from '@/hooks/useAuth';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
-import { Package, TrendingUp, Users, DollarSign, Plus, Eye, Edit } from 'lucide-react';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { useAuth } from "@/hooks/useAuth";
+import { CalendarDays, Clock, DollarSign, Star, Users, Calendar, BarChart3, MessageSquare } from "lucide-react";
 
 const VendorDashboard = () => {
   const { profile } = useAuth();
 
-  const salesData = {
-    totalRevenue: '$12,547.89',
-    totalOrders: 156,
-    totalProducts: 28,
-    totalCustomers: 89,
+  // Mock data for vendor services dashboard
+  const serviceData = {
+    totalRevenue: 5420.00,
+    totalAppointments: 48,
+    activeServices: 12,
+    avgRating: 4.8,
   };
 
-  const recentOrders = [
-    { id: '1', customer: 'Sarah Johnson', product: 'Luxury Facial Cream', amount: '$89.99', status: 'pending', date: '2024-01-22' },
-    { id: '2', customer: 'Mike Chen', product: 'Hair Treatment Set', amount: '$156.50', status: 'shipped', date: '2024-01-21' },
-    { id: '3', customer: 'Emma Davis', product: 'Skincare Bundle', amount: '$234.75', date: '2024-01-20', status: 'delivered' },
+  const recentAppointments = [
+    {
+      id: "1",
+      clientName: "Sarah Johnson",
+      service: "Hair Cut & Style",
+      date: "2024-01-15",
+      time: "10:00 AM",
+      status: "confirmed",
+      amount: 65.00,
+    },
+    {
+      id: "2", 
+      clientName: "Michael Chen",
+      service: "Beard Trim",
+      date: "2024-01-15",
+      time: "2:30 PM",
+      status: "pending",
+      amount: 25.00,
+    },
+    {
+      id: "3",
+      clientName: "Emma Davis",
+      service: "Color Treatment",
+      date: "2024-01-16",
+      time: "9:00 AM", 
+      status: "confirmed",
+      amount: 120.00,
+    },
   ];
 
-  const topProducts = [
-    { id: '1', name: 'Hydrating Serum', sales: 45, revenue: '$1,899.55', stock: 23 },
-    { id: '2', name: 'Anti-Aging Cream', sales: 38, revenue: '$1,567.22', stock: 15 },
-    { id: '3', name: 'Vitamin C Cleanser', sales: 32, revenue: '$896.00', stock: 8 },
+  const topServices = [
+    {
+      id: "1",
+      name: "Hair Cut & Style",
+      bookings: 156,
+      revenue: 10140.00,
+      rating: 4.9,
+    },
+    {
+      id: "2",
+      name: "Color Treatment",
+      bookings: 89,
+      revenue: 10680.00,
+      rating: 4.8,
+    },
+    {
+      id: "3",
+      name: "Beard Trim",
+      bookings: 203,
+      revenue: 5075.00,
+      rating: 4.7,
+    },
   ];
 
   const getStatusColor = (status: string) => {
     switch (status) {
-      case 'delivered': return 'default';
-      case 'shipped': return 'secondary';
-      case 'pending': return 'outline';
-      default: return 'outline';
+      case "confirmed": return "default";
+      case "pending": return "secondary";
+      case "completed": return "outline";
+      case "cancelled": return "destructive";
+      default: return "secondary";
     }
-  };
-
-  const getStockColor = (stock: number) => {
-    if (stock < 10) return 'destructive';
-    if (stock < 20) return 'secondary';
-    return 'default';
   };
 
   return (
     <div className="space-y-6">
-      <div className="flex justify-between items-start">
+      {/* Welcome Section */}
+      <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold">Vendor Dashboard</h1>
-          <p className="text-muted-foreground">Welcome back, {profile?.business_name || profile?.full_name}</p>
+          <h1 className="text-3xl font-bold">Welcome back, {profile?.full_name || 'Vendor'}!</h1>
+          <p className="text-muted-foreground mt-2">Manage your services, appointments, and grow your business.</p>
         </div>
-        <Button>
-          <Plus className="mr-2 h-4 w-4" />
-          Add Product
-        </Button>
+        <div className="flex gap-3">
+          <Button variant="outline">
+            <Calendar className="h-4 w-4 mr-2" />
+            View Calendar
+          </Button>
+          <Button>
+            <CalendarDays className="h-4 w-4 mr-2" />
+            New Appointment
+          </Button>
+        </div>
       </div>
 
       {/* Key Metrics */}
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">Total Revenue</CardTitle>
             <DollarSign className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{salesData.totalRevenue}</div>
-            <p className="text-xs text-muted-foreground">+15% from last month</p>
+            <div className="text-2xl font-bold">
+              ${serviceData.totalRevenue.toLocaleString()}
+            </div>
+            <p className="text-xs text-muted-foreground">This month</p>
           </CardContent>
         </Card>
 
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Total Orders</CardTitle>
-            <Package className="h-4 w-4 text-muted-foreground" />
+            <CardTitle className="text-sm font-medium">Total Appointments</CardTitle>
+            <CalendarDays className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{salesData.totalOrders}</div>
-            <p className="text-xs text-muted-foreground">+8 from yesterday</p>
+            <div className="text-2xl font-bold">{serviceData.totalAppointments}</div>
+            <p className="text-xs text-muted-foreground">This month</p>
           </CardContent>
         </Card>
 
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Active Products</CardTitle>
-            <TrendingUp className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{salesData.totalProducts}</div>
-            <p className="text-xs text-muted-foreground">3 new this week</p>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Customers</CardTitle>
+            <CardTitle className="text-sm font-medium">Active Services</CardTitle>
             <Users className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{salesData.totalCustomers}</div>
-            <p className="text-xs text-muted-foreground">+12 new customers</p>
+            <div className="text-2xl font-bold">{serviceData.activeServices}</div>
+            <p className="text-xs text-muted-foreground">Services offered</p>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Average Rating</CardTitle>
+            <Star className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">{serviceData.avgRating}</div>
+            <p className="text-xs text-muted-foreground">Customer satisfaction</p>
           </CardContent>
         </Card>
       </div>
 
-      <div className="grid gap-6 md:grid-cols-2">
-        {/* Recent Orders */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        {/* Recent Appointments */}
         <Card>
           <CardHeader>
-            <CardTitle>Recent Orders</CardTitle>
-            <CardDescription>Latest orders from your customers</CardDescription>
+            <CardTitle>Recent Appointments</CardTitle>
+            <CardDescription>Your upcoming and recent bookings</CardDescription>
           </CardHeader>
           <CardContent>
             <div className="space-y-4">
-              {recentOrders.map((order) => (
-                <div key={order.id} className="flex items-center justify-between p-4 border rounded-lg">
+              {recentAppointments.map((appointment) => (
+                <div key={appointment.id} className="flex items-center justify-between p-4 border rounded-lg">
                   <div className="space-y-1">
-                    <p className="font-medium">{order.customer}</p>
-                    <p className="text-sm text-muted-foreground">{order.product}</p>
-                    <p className="text-sm text-muted-foreground">{order.date}</p>
+                    <p className="font-medium">{appointment.clientName}</p>
+                    <p className="text-sm text-muted-foreground">{appointment.service}</p>
+                    <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                      <Calendar className="h-3 w-3" />
+                      {appointment.date}
+                      <Clock className="h-3 w-3" />
+                      {appointment.time}
+                    </div>
                   </div>
                   <div className="text-right space-y-2">
-                    <p className="font-semibold">{order.amount}</p>
-                    <Badge variant={getStatusColor(order.status)} className="capitalize">
-                      {order.status}
+                    <Badge variant={getStatusColor(appointment.status)}>
+                      {appointment.status}
                     </Badge>
+                    <p className="text-sm font-medium">${appointment.amount}</p>
                   </div>
                 </div>
               ))}
             </div>
             <Button variant="outline" className="w-full mt-4">
-              View All Orders
+              View All Appointments
             </Button>
           </CardContent>
         </Card>
 
-        {/* Top Products */}
+        {/* Top Performing Services */}
         <Card>
           <CardHeader>
-            <CardTitle>Top Performing Products</CardTitle>
-            <CardDescription>Your best selling items this month</CardDescription>
+            <CardTitle>Top Performing Services</CardTitle>
+            <CardDescription>Your most popular services this month</CardDescription>
           </CardHeader>
           <CardContent>
             <div className="space-y-4">
-              {topProducts.map((product) => (
-                <div key={product.id} className="flex items-center justify-between p-4 border rounded-lg">
+              {topServices.map((service) => (
+                <div key={service.id} className="flex items-center justify-between p-4 border rounded-lg">
                   <div className="space-y-1">
-                    <p className="font-medium">{product.name}</p>
-                    <p className="text-sm text-muted-foreground">{product.sales} sales • {product.revenue}</p>
-                    <Badge variant={getStockColor(product.stock)} className="text-xs">
-                      {product.stock} in stock
-                    </Badge>
+                    <p className="font-medium">{service.name}</p>
+                    <p className="text-sm text-muted-foreground">
+                      {service.bookings} bookings • {service.rating} ⭐
+                    </p>
                   </div>
-                  <div className="flex space-x-2">
-                    <Button size="sm" variant="outline">
-                      <Eye className="h-3 w-3" />
-                    </Button>
-                    <Button size="sm" variant="outline">
-                      <Edit className="h-3 w-3" />
-                    </Button>
+                  <div className="text-right">
+                    <p className="font-medium">${service.revenue.toLocaleString()}</p>
+                    <p className="text-sm text-muted-foreground">Revenue</p>
                   </div>
                 </div>
               ))}
             </div>
             <Button variant="outline" className="w-full mt-4">
-              Manage All Products
+              Manage Services
             </Button>
           </CardContent>
         </Card>
@@ -171,21 +218,25 @@ const VendorDashboard = () => {
       <Card>
         <CardHeader>
           <CardTitle>Quick Actions</CardTitle>
-          <CardDescription>Common tasks to manage your business</CardDescription>
+          <CardDescription>Manage your business efficiently</CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="grid gap-4 md:grid-cols-3">
-            <Button variant="outline" className="h-20 flex-col">
-              <Package className="h-6 w-6 mb-2" />
-              Manage Inventory
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+            <Button variant="outline" className="h-16 flex-col">
+              <Users className="h-5 w-5 mb-2" />
+              Manage Services
             </Button>
-            <Button variant="outline" className="h-20 flex-col">
-              <TrendingUp className="h-6 w-6 mb-2" />
-              View Analytics
+            <Button variant="outline" className="h-16 flex-col">
+              <CalendarDays className="h-5 w-5 mb-2" />
+              Schedule Management
             </Button>
-            <Button variant="outline" className="h-20 flex-col">
-              <Users className="h-6 w-6 mb-2" />
-              Customer Support
+            <Button variant="outline" className="h-16 flex-col">
+              <BarChart3 className="h-5 w-5 mb-2" />
+              Analytics & Reports
+            </Button>
+            <Button variant="outline" className="h-16 flex-col">
+              <MessageSquare className="h-5 w-5 mb-2" />
+              Customer Reviews
             </Button>
           </div>
         </CardContent>

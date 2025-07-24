@@ -14,6 +14,69 @@ export type Database = {
   }
   public: {
     Tables: {
+      appointments: {
+        Row: {
+          appointment_date: string
+          client_id: string
+          created_at: string
+          currency: string
+          duration_minutes: number
+          id: string
+          notes: string | null
+          service_id: string
+          staff_id: string | null
+          status: string
+          total_amount: number
+          updated_at: string
+          vendor_id: string
+        }
+        Insert: {
+          appointment_date: string
+          client_id: string
+          created_at?: string
+          currency?: string
+          duration_minutes: number
+          id?: string
+          notes?: string | null
+          service_id: string
+          staff_id?: string | null
+          status?: string
+          total_amount: number
+          updated_at?: string
+          vendor_id: string
+        }
+        Update: {
+          appointment_date?: string
+          client_id?: string
+          created_at?: string
+          currency?: string
+          duration_minutes?: number
+          id?: string
+          notes?: string | null
+          service_id?: string
+          staff_id?: string | null
+          status?: string
+          total_amount?: number
+          updated_at?: string
+          vendor_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "appointments_service_id_fkey"
+            columns: ["service_id"]
+            isOneToOne: false
+            referencedRelation: "services"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "appointments_staff_id_fkey"
+            columns: ["staff_id"]
+            isOneToOne: false
+            referencedRelation: "staff"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       commission_settings: {
         Row: {
           commission_rate: number
@@ -92,6 +155,54 @@ export type Database = {
           transaction_amount?: number
           transaction_id?: string
           transaction_type?: string
+        }
+        Relationships: []
+      }
+      live_shopping_sessions: {
+        Row: {
+          actual_end: string | null
+          actual_start: string | null
+          created_at: string
+          description: string | null
+          id: string
+          max_viewers: number | null
+          product_ids: string[] | null
+          retailer_id: string
+          scheduled_start: string
+          status: string
+          stream_url: string | null
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          actual_end?: string | null
+          actual_start?: string | null
+          created_at?: string
+          description?: string | null
+          id?: string
+          max_viewers?: number | null
+          product_ids?: string[] | null
+          retailer_id: string
+          scheduled_start: string
+          status?: string
+          stream_url?: string | null
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          actual_end?: string | null
+          actual_start?: string | null
+          created_at?: string
+          description?: string | null
+          id?: string
+          max_viewers?: number | null
+          product_ids?: string[] | null
+          retailer_id?: string
+          scheduled_start?: string
+          status?: string
+          stream_url?: string | null
+          title?: string
+          updated_at?: string
         }
         Relationships: []
       }
@@ -312,9 +423,9 @@ export type Database = {
           is_active: boolean
           name: string
           price: number
+          retailer_id: string
           stock_quantity: number
           updated_at: string
-          vendor_id: string
         }
         Insert: {
           category?: string | null
@@ -326,9 +437,9 @@ export type Database = {
           is_active?: boolean
           name: string
           price: number
+          retailer_id: string
           stock_quantity?: number
           updated_at?: string
-          vendor_id: string
         }
         Update: {
           category?: string | null
@@ -340,9 +451,9 @@ export type Database = {
           is_active?: boolean
           name?: string
           price?: number
+          retailer_id?: string
           stock_quantity?: number
           updated_at?: string
-          vendor_id?: string
         }
         Relationships: []
       }
@@ -391,6 +502,145 @@ export type Database = {
           phone?: string | null
           role?: Database["public"]["Enums"]["user_role"]
           updated_at?: string | null
+        }
+        Relationships: []
+      }
+      service_reviews: {
+        Row: {
+          appointment_id: string
+          client_id: string
+          created_at: string
+          id: string
+          rating: number
+          review_text: string | null
+          service_id: string
+          staff_id: string | null
+          vendor_id: string
+        }
+        Insert: {
+          appointment_id: string
+          client_id: string
+          created_at?: string
+          id?: string
+          rating: number
+          review_text?: string | null
+          service_id: string
+          staff_id?: string | null
+          vendor_id: string
+        }
+        Update: {
+          appointment_id?: string
+          client_id?: string
+          created_at?: string
+          id?: string
+          rating?: number
+          review_text?: string | null
+          service_id?: string
+          staff_id?: string | null
+          vendor_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "service_reviews_appointment_id_fkey"
+            columns: ["appointment_id"]
+            isOneToOne: false
+            referencedRelation: "appointments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "service_reviews_service_id_fkey"
+            columns: ["service_id"]
+            isOneToOne: false
+            referencedRelation: "services"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "service_reviews_staff_id_fkey"
+            columns: ["staff_id"]
+            isOneToOne: false
+            referencedRelation: "staff"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      services: {
+        Row: {
+          category: string | null
+          created_at: string
+          currency: string
+          description: string | null
+          duration_minutes: number
+          id: string
+          image_url: string | null
+          is_active: boolean
+          name: string
+          price: number
+          updated_at: string
+          vendor_id: string
+        }
+        Insert: {
+          category?: string | null
+          created_at?: string
+          currency?: string
+          description?: string | null
+          duration_minutes?: number
+          id?: string
+          image_url?: string | null
+          is_active?: boolean
+          name: string
+          price: number
+          updated_at?: string
+          vendor_id: string
+        }
+        Update: {
+          category?: string | null
+          created_at?: string
+          currency?: string
+          description?: string | null
+          duration_minutes?: number
+          id?: string
+          image_url?: string | null
+          is_active?: boolean
+          name?: string
+          price?: number
+          updated_at?: string
+          vendor_id?: string
+        }
+        Relationships: []
+      }
+      staff: {
+        Row: {
+          bio: string | null
+          created_at: string
+          id: string
+          image_url: string | null
+          is_active: boolean
+          name: string
+          specialties: string[] | null
+          updated_at: string
+          vendor_id: string
+        }
+        Insert: {
+          bio?: string | null
+          created_at?: string
+          id?: string
+          image_url?: string | null
+          is_active?: boolean
+          name: string
+          specialties?: string[] | null
+          updated_at?: string
+          vendor_id: string
+        }
+        Update: {
+          bio?: string | null
+          created_at?: string
+          id?: string
+          image_url?: string | null
+          is_active?: boolean
+          name?: string
+          specialties?: string[] | null
+          updated_at?: string
+          vendor_id?: string
         }
         Relationships: []
       }

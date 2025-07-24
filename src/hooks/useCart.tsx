@@ -8,7 +8,7 @@ export interface CartItem {
   currency: string;
   quantity: number;
   image_url?: string;
-  vendor_id: string;
+  retailer_id: string;
 }
 
 interface CartContextType {
