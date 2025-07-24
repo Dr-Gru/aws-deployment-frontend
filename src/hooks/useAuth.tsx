@@ -74,13 +74,22 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
   useEffect(() => {
     // Set up auth state listener
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
-      async (event, session) => {
+      (event, session) => {
         setSession(session);
         setUser(session?.user ?? null);
         
+        // Handle profile fetching with timeout to prevent deadlocks
         if (session?.user) {
-          const profileData = await fetchProfile(session.user.id);
-          setProfile(profileData);
+          setTimeout(async () => {
+            const profileData = await fetchProfile(session.user.id);
+            setProfile(profileData);
+            
+            // Redirect based on role after successful login
+            if (event === 'SIGNED_IN' && profileData?.role) {
+              const roleBasedPath = `/${profileData.role}`;
+              window.location.href = roleBasedPath;
+            }
+          }, 0);
         } else {
           setProfile(null);
         }

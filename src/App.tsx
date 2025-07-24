@@ -33,11 +33,11 @@ const App = () => (
                 <Route path="/auth" element={<Auth />} />
                 <Route path="/dashboard" element={<Dashboard />} />
                 {/* Role-specific dashboard routes */}
-                <Route path="/admin" element={<Dashboard />} />
-                <Route path="/vendor" element={<Dashboard />} />
-                <Route path="/retailer" element={<Dashboard />} />
-                <Route path="/manufacturer" element={<Dashboard />} />
-                <Route path="/client" element={<Dashboard />} />
+                <Route path="/admin/*" element={<Dashboard />} />
+                <Route path="/vendor/*" element={<Dashboard />} />
+                <Route path="/retailer/*" element={<Dashboard />} />
+                <Route path="/manufacturer/*" element={<Dashboard />} />
+                <Route path="/client/*" element={<Dashboard />} />
                 <Route path="/browse" element={<Browse />} />
                 <Route path="/products" element={<Products />} />
                 <Route path="/manufacturer/products" element={<ManufacturerProducts />} />
