@@ -14,6 +14,129 @@ export type Database = {
   }
   public: {
     Tables: {
+      commission_settings: {
+        Row: {
+          commission_rate: number
+          created_at: string
+          id: string
+          is_active: boolean
+          role: Database["public"]["Enums"]["user_role"]
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          commission_rate?: number
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          role: Database["public"]["Enums"]["user_role"]
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          commission_rate?: number
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          role?: Database["public"]["Enums"]["user_role"]
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: []
+      }
+      commission_transactions: {
+        Row: {
+          business_role: Database["public"]["Enums"]["user_role"]
+          business_user_id: string
+          commission_amount: number
+          commission_rate: number
+          created_at: string
+          id: string
+          metadata: Json | null
+          payment_method_id: string | null
+          payment_status: string
+          processed_at: string | null
+          stripe_payment_intent_id: string | null
+          transaction_amount: number
+          transaction_id: string
+          transaction_type: string
+        }
+        Insert: {
+          business_role: Database["public"]["Enums"]["user_role"]
+          business_user_id: string
+          commission_amount: number
+          commission_rate: number
+          created_at?: string
+          id?: string
+          metadata?: Json | null
+          payment_method_id?: string | null
+          payment_status?: string
+          processed_at?: string | null
+          stripe_payment_intent_id?: string | null
+          transaction_amount: number
+          transaction_id: string
+          transaction_type: string
+        }
+        Update: {
+          business_role?: Database["public"]["Enums"]["user_role"]
+          business_user_id?: string
+          commission_amount?: number
+          commission_rate?: number
+          created_at?: string
+          id?: string
+          metadata?: Json | null
+          payment_method_id?: string | null
+          payment_status?: string
+          processed_at?: string | null
+          stripe_payment_intent_id?: string | null
+          transaction_amount?: number
+          transaction_id?: string
+          transaction_type?: string
+        }
+        Relationships: []
+      }
+      payment_methods: {
+        Row: {
+          card_brand: string
+          card_exp_month: number
+          card_exp_year: number
+          card_last4: string
+          created_at: string
+          id: string
+          is_active: boolean
+          is_default: boolean
+          stripe_payment_method_id: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          card_brand: string
+          card_exp_month: number
+          card_exp_year: number
+          card_last4: string
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          is_default?: boolean
+          stripe_payment_method_id: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          card_brand?: string
+          card_exp_month?: number
+          card_exp_year?: number
+          card_last4?: string
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          is_default?: boolean
+          stripe_payment_method_id?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           avatar_url: string | null
@@ -67,7 +190,17 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      calculate_commission: {
+        Args: {
+          user_role: Database["public"]["Enums"]["user_role"]
+          transaction_amount: number
+        }
+        Returns: number
+      }
+      get_commission_rate: {
+        Args: { user_role: Database["public"]["Enums"]["user_role"] }
+        Returns: number
+      }
     }
     Enums: {
       user_role: "client" | "vendor" | "retailer" | "admin" | "manufacturer"
