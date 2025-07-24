@@ -10,6 +10,7 @@ import BusinessVerification from '@/components/admin/BusinessVerification';
 import AnalyticsDashboard from '@/components/admin/AnalyticsDashboard';
 import SystemManagement from '@/components/admin/SystemManagement';
 import RealtimeNotifications from '@/components/admin/RealtimeNotifications';
+import { CMSDashboard } from '@/components/admin/CMSDashboard';
 import { useAdminStats } from '@/hooks/useAdminStats';
 
 const AdminDashboard = () => {
@@ -164,6 +165,7 @@ const AdminDashboard = () => {
           <TabsTrigger value="analytics">Analytics</TabsTrigger>
           <TabsTrigger value="system">System Management</TabsTrigger>
           <TabsTrigger value="notifications">Real-time Notifications</TabsTrigger>
+          <TabsTrigger value="cms">Content Management</TabsTrigger>
         </TabsList>
 
         <TabsContent value="overview" className="space-y-4">
@@ -286,6 +288,10 @@ const AdminDashboard = () => {
 
         <TabsContent value="notifications" className="space-y-4">
           <RealtimeNotifications />
+        </TabsContent>
+
+        <TabsContent value="cms" className="space-y-4">
+          <CMSDashboard />
         </TabsContent>
       </Tabs>
     </div>
