@@ -10,6 +10,14 @@ import ManufacturerDashboard from './manufacturer/ManufacturerDashboard';
 import AdminDashboard from './admin/AdminDashboard';
 
 const Dashboard = () => {
+  return (
+    <ProtectedRoute>
+      <DashboardContent />
+    </ProtectedRoute>
+  );
+};
+
+const DashboardContent = () => {
   const { profile, user } = useAuth();
   const navigate = useNavigate();
 
@@ -64,11 +72,9 @@ const Dashboard = () => {
   };
 
   return (
-    <ProtectedRoute>
-      <div className="container mx-auto px-4 py-8">
-        {renderRoleDashboard()}
-      </div>
-    </ProtectedRoute>
+    <div className="container mx-auto px-4 py-8">
+      {renderRoleDashboard()}
+    </div>
   );
 };
 
