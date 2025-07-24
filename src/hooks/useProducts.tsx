@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { toast } from '@/hooks/use-toast';
@@ -33,7 +33,7 @@ export const useProducts = () => {
   const [loading, setLoading] = useState(false);
   const { user } = useAuth();
 
-  const fetchProducts = async (vendorId?: string) => {
+  const fetchProducts = useCallback(async (vendorId?: string) => {
     setLoading(true);
     try {
       let query = supabase
@@ -63,7 +63,7 @@ export const useProducts = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, []); // Empty dependency array since we don't want to recreate this function
 
   const createProduct = async (productData: CreateProductData): Promise<Product | null> => {
     if (!user) {

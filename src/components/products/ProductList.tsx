@@ -53,9 +53,6 @@ export const ProductList = () => {
     setFilteredProducts(filtered);
   }, [products, searchTerm, selectedCategory, sortBy]);
 
-  useEffect(() => {
-    fetchProducts();
-  }, [fetchProducts]);
 
   if (loading) {
     return (
