@@ -65,39 +65,69 @@ export default function Index() {
   return (
     <div className="space-y-12">
       {/* Hero Section */}
-      <section className="text-center space-y-6 py-12">
-        <div className="space-y-4">
-          <h1 className="text-4xl md:text-6xl font-bold bg-gradient-to-r from-primary to-primary/60 bg-clip-text text-transparent">
-            Urembo Hub
-          </h1>
-          <p className="text-xl md:text-2xl text-muted-foreground max-w-3xl mx-auto">
-            Your one-stop platform for beauty and wellness services, products, and live shopping experiences
-          </p>
+      <section className="relative overflow-hidden rounded-xl bg-gradient-to-r from-primary via-primary/90 to-primary/80 text-white">
+        <div className="absolute inset-0 bg-[url('data:image/svg+xml,%3Csvg width="60" height="60" viewBox="0 0 60 60" xmlns="http://www.w3.org/2000/svg"%3E%3Cg fill="none" fill-rule="evenodd"%3E%3Cg fill="%23ffffff" fill-opacity="0.1"%3E%3Ccircle cx="30" cy="30" r="2"/%3E%3C/g%3E%3C/g%3E%3C/svg%3E')] opacity-20"></div>
+        <div className="relative px-6 py-16 md:px-12 md:py-24">
+          <div className="mx-auto max-w-4xl text-center">
+            <h1 className="text-4xl md:text-6xl font-bold mb-6">
+              Urembo Hub
+            </h1>
+            <p className="text-xl md:text-2xl mb-8 text-white/90">
+              Kenya's Premier Beauty & Wellness Marketplace
+            </p>
+            <div className="flex flex-col sm:flex-row gap-4 justify-center">
+              {user ? (
+                <Link to="/dashboard">
+                  <Button size="lg" variant="secondary" className="w-full sm:w-auto">
+                    Go to Dashboard
+                    <ArrowRight className="ml-2 h-4 w-4" />
+                  </Button>
+                </Link>
+              ) : (
+                <>
+                  <Link to="/auth">
+                    <Button size="lg" variant="secondary" className="w-full sm:w-auto">
+                      Start Shopping
+                      <ArrowRight className="ml-2 h-4 w-4" />
+                    </Button>
+                  </Link>
+                  <Link to="/browse">
+                    <Button size="lg" variant="outline" className="w-full sm:w-auto border-white text-white hover:bg-white hover:text-primary">
+                      Browse Services
+                    </Button>
+                  </Link>
+                </>
+              )}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Categories Grid */}
+      <section className="space-y-6">
+        <div className="text-center">
+          <h2 className="text-2xl font-bold mb-2">Shop by Category</h2>
+          <p className="text-muted-foreground">Discover what you need</p>
         </div>
         
-        <div className="flex flex-col sm:flex-row gap-4 justify-center items-center">
-          {user ? (
-            <Link to="/dashboard">
-              <Button size="lg" className="w-full sm:w-auto">
-                Go to Dashboard
-                <ArrowRight className="ml-2 h-4 w-4" />
-              </Button>
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+          {[
+            { name: "Beauty Services", icon: <Users className="h-8 w-8" />, href: "/browse", color: "bg-pink-100 text-pink-600" },
+            { name: "Products", icon: <ShoppingBag className="h-8 w-8" />, href: "/shop", color: "bg-blue-100 text-blue-600" },
+            { name: "Live Shopping", icon: <Video className="h-8 w-8" />, href: "/live-shopping", color: "bg-red-100 text-red-600" },
+            { name: "Appointments", icon: <Calendar className="h-8 w-8" />, href: "/appointments", color: "bg-green-100 text-green-600" }
+          ].map((category, index) => (
+            <Link key={index} to={category.href}>
+              <Card className="hover:shadow-lg transition-all duration-300 hover:scale-105 cursor-pointer">
+                <CardContent className="p-6 text-center">
+                  <div className={`inline-flex p-4 rounded-full mb-4 ${category.color}`}>
+                    {category.icon}
+                  </div>
+                  <h3 className="font-semibold">{category.name}</h3>
+                </CardContent>
+              </Card>
             </Link>
-          ) : (
-            <>
-              <Link to="/auth">
-                <Button size="lg" className="w-full sm:w-auto">
-                  Get Started
-                  <ArrowRight className="ml-2 h-4 w-4" />
-                </Button>
-              </Link>
-              <Link to="/browse">
-                <Button variant="outline" size="lg" className="w-full sm:w-auto">
-                  Browse Services
-                </Button>
-              </Link>
-            </>
-          )}
+          ))}
         </div>
       </section>
 
