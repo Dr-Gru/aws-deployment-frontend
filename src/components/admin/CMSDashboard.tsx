@@ -1,0 +1,283 @@
+import React, { useState } from 'react';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Badge } from '@/components/ui/badge';
+import { 
+  Image, 
+  Star, 
+  Globe, 
+  MessageSquare, 
+  Palette, 
+  Settings2,
+  Plus,
+  Edit,
+  Eye
+} from 'lucide-react';
+import { useCMS } from '@/hooks/useCMS';
+import { BannerManager } from './cms/BannerManager';
+import { FeaturedItemsManager } from './cms/FeaturedItemsManager';
+import { FooterManager } from './cms/FooterManager';
+import { PageBannerManager } from './cms/PageBannerManager';
+import { PopupManager } from './cms/PopupManager';
+import { ThemeManager } from './cms/ThemeManager';
+
+export const CMSDashboard = () => {
+  const { 
+    banners, 
+    featuredItems, 
+    footerContent, 
+    pageBanners, 
+    popups, 
+    themeSettings, 
+    loading 
+  } = useCMS();
+
+  const [activeTab, setActiveTab] = useState('overview');
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center h-64">
+        <div className="animate-pulse text-muted-foreground">Loading CMS data...</div>
+      </div>
+    );
+  }
+
+  const stats = {
+    activeBanners: banners.filter(b => b.is_active).length,
+    totalFeatured: featuredItems.filter(f => f.is_active).length,
+    footerSections: footerContent.filter(f => f.is_active).length,
+    activePopups: popups.filter(p => p.is_active).length,
+    pageBanners: pageBanners.filter(p => p.is_active).length,
+    themeSettings: themeSettings.filter(t => t.is_active).length
+  };
+
+  return (
+    <div className="space-y-6">
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-3xl font-bold tracking-tight">Content Management System</h1>
+          <p className="text-muted-foreground">
+            Manage your platform's content, branding, and user experience
+          </p>
+        </div>
+        <Badge variant="outline" className="px-3 py-1">
+          CMS v1.0
+        </Badge>
+      </div>
+
+      <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
+        <TabsList className="grid w-full grid-cols-7 gap-1">
+          <TabsTrigger value="overview" className="flex items-center gap-2">
+            <Eye className="h-4 w-4" />
+            Overview
+          </TabsTrigger>
+          <TabsTrigger value="banners" className="flex items-center gap-2">
+            <Image className="h-4 w-4" />
+            Banners
+          </TabsTrigger>
+          <TabsTrigger value="featured" className="flex items-center gap-2">
+            <Star className="h-4 w-4" />
+            Featured
+          </TabsTrigger>
+          <TabsTrigger value="footer" className="flex items-center gap-2">
+            <Globe className="h-4 w-4" />
+            Footer
+          </TabsTrigger>
+          <TabsTrigger value="pages" className="flex items-center gap-2">
+            <Edit className="h-4 w-4" />
+            Pages
+          </TabsTrigger>
+          <TabsTrigger value="popups" className="flex items-center gap-2">
+            <MessageSquare className="h-4 w-4" />
+            Popups
+          </TabsTrigger>
+          <TabsTrigger value="theme" className="flex items-center gap-2">
+            <Palette className="h-4 w-4" />
+            Theme
+          </TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="overview" className="space-y-6">
+          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+            <Card>
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="text-sm font-medium">Home Banners</CardTitle>
+                <Image className="h-4 w-4 text-muted-foreground" />
+              </CardHeader>
+              <CardContent>
+                <div className="text-2xl font-bold">{stats.activeBanners}</div>
+                <p className="text-xs text-muted-foreground">
+                  Active banners on homepage
+                </p>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="text-sm font-medium">Featured Items</CardTitle>
+                <Star className="h-4 w-4 text-muted-foreground" />
+              </CardHeader>
+              <CardContent>
+                <div className="text-2xl font-bold">{stats.totalFeatured}</div>
+                <p className="text-xs text-muted-foreground">
+                  Products, services & vendors
+                </p>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="text-sm font-medium">Page Banners</CardTitle>
+                <Edit className="h-4 w-4 text-muted-foreground" />
+              </CardHeader>
+              <CardContent>
+                <div className="text-2xl font-bold">{stats.pageBanners}</div>
+                <p className="text-xs text-muted-foreground">
+                  Custom page headers
+                </p>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="text-sm font-medium">Active Popups</CardTitle>
+                <MessageSquare className="h-4 w-4 text-muted-foreground" />
+              </CardHeader>
+              <CardContent>
+                <div className="text-2xl font-bold">{stats.activePopups}</div>
+                <p className="text-xs text-muted-foreground">
+                  Announcements & promotions
+                </p>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="text-sm font-medium">Footer Sections</CardTitle>
+                <Globe className="h-4 w-4 text-muted-foreground" />
+              </CardHeader>
+              <CardContent>
+                <div className="text-2xl font-bold">{stats.footerSections}</div>
+                <p className="text-xs text-muted-foreground">
+                  Footer content blocks
+                </p>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="text-sm font-medium">Theme Settings</CardTitle>
+                <Palette className="h-4 w-4 text-muted-foreground" />
+              </CardHeader>
+              <CardContent>
+                <div className="text-2xl font-bold">{stats.themeSettings}</div>
+                <p className="text-xs text-muted-foreground">
+                  Active theme configurations
+                </p>
+              </CardContent>
+            </Card>
+          </div>
+
+          <div className="grid gap-6 md:grid-cols-2">
+            <Card>
+              <CardHeader>
+                <CardTitle>Recent Activity</CardTitle>
+                <CardDescription>
+                  Latest CMS updates and changes
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="flex items-center gap-3">
+                  <div className="w-2 h-2 bg-green-500 rounded-full"></div>
+                  <div className="flex-1">
+                    <p className="text-sm font-medium">Banner updated</p>
+                    <p className="text-xs text-muted-foreground">2 minutes ago</p>
+                  </div>
+                </div>
+                <div className="flex items-center gap-3">
+                  <div className="w-2 h-2 bg-blue-500 rounded-full"></div>
+                  <div className="flex-1">
+                    <p className="text-sm font-medium">New popup created</p>
+                    <p className="text-xs text-muted-foreground">1 hour ago</p>
+                  </div>
+                </div>
+                <div className="flex items-center gap-3">
+                  <div className="w-2 h-2 bg-orange-500 rounded-full"></div>
+                  <div className="flex-1">
+                    <p className="text-sm font-medium">Theme colors updated</p>
+                    <p className="text-xs text-muted-foreground">3 hours ago</p>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <CardTitle>Quick Actions</CardTitle>
+                <CardDescription>
+                  Common CMS management tasks
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-3">
+                <div className="grid gap-2">
+                  <button 
+                    onClick={() => setActiveTab('banners')}
+                    className="flex items-center gap-2 p-3 text-left rounded-lg border border-border hover:bg-accent transition-colors"
+                  >
+                    <Plus className="h-4 w-4" />
+                    <span className="text-sm font-medium">Add New Banner</span>
+                  </button>
+                  <button 
+                    onClick={() => setActiveTab('featured')}
+                    className="flex items-center gap-2 p-3 text-left rounded-lg border border-border hover:bg-accent transition-colors"
+                  >
+                    <Star className="h-4 w-4" />
+                    <span className="text-sm font-medium">Manage Featured Items</span>
+                  </button>
+                  <button 
+                    onClick={() => setActiveTab('popups')}
+                    className="flex items-center gap-2 p-3 text-left rounded-lg border border-border hover:bg-accent transition-colors"
+                  >
+                    <MessageSquare className="h-4 w-4" />
+                    <span className="text-sm font-medium">Create Announcement</span>
+                  </button>
+                  <button 
+                    onClick={() => setActiveTab('theme')}
+                    className="flex items-center gap-2 p-3 text-left rounded-lg border border-border hover:bg-accent transition-colors"
+                  >
+                    <Settings2 className="h-4 w-4" />
+                    <span className="text-sm font-medium">Customize Theme</span>
+                  </button>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+        </TabsContent>
+
+        <TabsContent value="banners" className="space-y-6">
+          <BannerManager />
+        </TabsContent>
+
+        <TabsContent value="featured" className="space-y-6">
+          <FeaturedItemsManager />
+        </TabsContent>
+
+        <TabsContent value="footer" className="space-y-6">
+          <FooterManager />
+        </TabsContent>
+
+        <TabsContent value="pages" className="space-y-6">
+          <PageBannerManager />
+        </TabsContent>
+
+        <TabsContent value="popups" className="space-y-6">
+          <PopupManager />
+        </TabsContent>
+
+        <TabsContent value="theme" className="space-y-6">
+          <ThemeManager />
+        </TabsContent>
+      </Tabs>
+    </div>
+  );
+};
