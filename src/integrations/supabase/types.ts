@@ -201,6 +201,10 @@ export type Database = {
         Args: { user_role: Database["public"]["Enums"]["user_role"] }
         Returns: number
       }
+      get_current_user_role: {
+        Args: Record<PropertyKey, never>
+        Returns: Database["public"]["Enums"]["user_role"]
+      }
     }
     Enums: {
       user_role: "client" | "vendor" | "retailer" | "admin" | "manufacturer"
