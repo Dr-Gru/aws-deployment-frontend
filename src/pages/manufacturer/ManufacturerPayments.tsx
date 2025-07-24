@@ -36,9 +36,9 @@ const ManufacturerPayments = () => {
       revenue: 12489.50,
       commission: 1248.95,
       rate: 10,
-      status: 'paid',
-      dueDate: '2024-01-30',
-      paidDate: '2024-01-29',
+      status: 'deducted',
+      processedDate: '2024-01-15',
+      transactionCount: 45,
     },
     {
       id: 'COM-002',
@@ -46,9 +46,9 @@ const ManufacturerPayments = () => {
       revenue: 15642.30,
       commission: 1564.23,
       rate: 10,
-      status: 'pending',
-      dueDate: '2024-02-28',
-      paidDate: null,
+      status: 'deducted',
+      processedDate: '2024-02-12',
+      transactionCount: 52,
     },
     {
       id: 'COM-003',
@@ -56,22 +56,16 @@ const ManufacturerPayments = () => {
       revenue: 18735.75,
       commission: 1873.58,
       rate: 10,
-      status: 'upcoming',
-      dueDate: '2024-03-31',
-      paidDate: null,
+      status: 'deducted',
+      processedDate: '2024-03-10',
+      transactionCount: 61,
     },
   ];
 
   const getStatusBadge = (status: string) => {
     switch (status) {
-      case 'paid':
-        return <Badge variant="default" className="bg-green-100 text-green-800">Paid</Badge>;
-      case 'pending':
-        return <Badge variant="outline" className="text-yellow-600">Pending</Badge>;
-      case 'upcoming':
-        return <Badge variant="outline" className="text-blue-600">Upcoming</Badge>;
-      case 'overdue':
-        return <Badge variant="destructive">Overdue</Badge>;
+      case 'deducted':
+        return <Badge variant="default" className="bg-green-100 text-green-800">Deducted</Badge>;
       default:
         return <Badge variant="outline">{status}</Badge>;
     }
@@ -88,8 +82,7 @@ const ManufacturerPayments = () => {
     }
   };
 
-  const totalCommissionDue = commissionHistory
-    .filter(c => c.status === 'pending')
+  const totalCommissionDeducted = commissionHistory
     .reduce((sum, c) => sum + c.commission, 0);
 
   return (
@@ -98,7 +91,7 @@ const ManufacturerPayments = () => {
         <div>
           <h1 className="text-3xl font-bold">Payment Management</h1>
           <p className="text-muted-foreground">
-            Manage payment methods and commission payments
+            Manage payment methods for real-time commission deductions
           </p>
         </div>
         <Button>
@@ -110,12 +103,12 @@ const ManufacturerPayments = () => {
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Commission Due</CardTitle>
-            <AlertTriangle className="h-4 w-4 text-yellow-600" />
+            <CardTitle className="text-sm font-medium">Commission Deducted</CardTitle>
+            <DollarSign className="h-4 w-4 text-green-600" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">${totalCommissionDue.toFixed(2)}</div>
-            <p className="text-xs text-muted-foreground">Next payment due Feb 28</p>
+            <div className="text-2xl font-bold">${totalCommissionDeducted.toFixed(2)}</div>
+            <p className="text-xs text-muted-foreground">Real-time deductions</p>
           </CardContent>
         </Card>
         <Card>
@@ -162,7 +155,7 @@ const ManufacturerPayments = () => {
             <CardHeader>
               <CardTitle>Payment Methods</CardTitle>
               <CardDescription>
-                Manage your payment methods for commission deductions
+                Manage your payment methods for real-time commission deductions
               </CardDescription>
             </CardHeader>
             <CardContent>
@@ -210,7 +203,7 @@ const ManufacturerPayments = () => {
             <CardHeader>
               <CardTitle>Commission History</CardTitle>
               <CardDescription>
-                Track your commission payments and revenue
+                View real-time commission deductions and transaction history
               </CardDescription>
             </CardHeader>
             <CardContent>
@@ -223,11 +216,10 @@ const ManufacturerPayments = () => {
                         {getStatusBadge(commission.status)}
                       </div>
                       <p className="text-sm text-muted-foreground">
-                        Revenue: ${commission.revenue.toFixed(2)} | Rate: {commission.rate}%
+                        Revenue: ${commission.revenue.toFixed(2)} | Rate: {commission.rate}% | Transactions: {commission.transactionCount}
                       </p>
                       <p className="text-sm text-muted-foreground">
-                        Due: {commission.dueDate}
-                        {commission.paidDate && ` | Paid: ${commission.paidDate}`}
+                        Processed: {commission.processedDate}
                       </p>
                     </div>
                     <div className="text-right">
@@ -246,35 +238,26 @@ const ManufacturerPayments = () => {
             <CardHeader>
               <CardTitle>Payment Settings</CardTitle>
               <CardDescription>
-                Configure your payment preferences and schedules
+                Configure your real-time commission deduction preferences
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="space-y-2">
-                <label className="text-sm font-medium">Payment Schedule</label>
-                <select className="w-full p-2 border rounded-md">
-                  <option>Monthly</option>
-                  <option>Bi-weekly</option>
-                  <option>Weekly</option>
-                </select>
+                <label className="text-sm font-medium">Default Payment Method</label>
+                <p className="text-sm text-muted-foreground">
+                  Commission will be deducted immediately from your default payment method during each transaction.
+                </p>
               </div>
               <div className="space-y-2">
-                <label className="text-sm font-medium">Auto-pay Commission</label>
-                <div className="flex items-center space-x-2">
-                  <input type="checkbox" className="rounded" />
-                  <span className="text-sm">Automatically deduct commission from default payment method</span>
-                </div>
-              </div>
-              <div className="space-y-2">
-                <label className="text-sm font-medium">Payment Notifications</label>
+                <label className="text-sm font-medium">Transaction Notifications</label>
                 <div className="space-y-2">
                   <div className="flex items-center space-x-2">
                     <input type="checkbox" className="rounded" defaultChecked />
-                    <span className="text-sm">Email notifications for upcoming payments</span>
+                    <span className="text-sm">Email notifications for commission deductions</span>
                   </div>
                   <div className="flex items-center space-x-2">
                     <input type="checkbox" className="rounded" defaultChecked />
-                    <span className="text-sm">SMS notifications for overdue payments</span>
+                    <span className="text-sm">SMS notifications for failed payment methods</span>
                   </div>
                 </div>
               </div>
