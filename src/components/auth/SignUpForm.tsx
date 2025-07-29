@@ -16,6 +16,7 @@ export const SignUpForm = () => {
     email: '',
     password: '',
     full_name: '',
+    business_name: '',
     role: 'client' as UserRole
   });
 
@@ -24,10 +25,17 @@ export const SignUpForm = () => {
     setLoading(true);
 
     try {
-      const { error } = await signUp(formData.email, formData.password, {
+      const userData: any = {
         full_name: formData.full_name,
         role: formData.role
-      });
+      };
+      
+      // Add business name for business roles
+      if (['vendor', 'retailer', 'manufacturer'].includes(formData.role) && formData.business_name) {
+        userData.business_name = formData.business_name;
+      }
+      
+      const { error } = await signUp(formData.email, formData.password, userData);
 
       if (!error) {
         // Success will be handled by auth state change
@@ -80,6 +88,19 @@ export const SignUpForm = () => {
               minLength={6}
             />
           </div>
+          {['vendor', 'retailer', 'manufacturer'].includes(formData.role) && (
+            <div className="space-y-2">
+              <Label htmlFor="business_name">Business Name</Label>
+              <Input
+                id="business_name"
+                type="text"
+                value={formData.business_name}
+                onChange={(e) => handleInputChange('business_name', e.target.value)}
+                placeholder="Enter your business name"
+                required
+              />
+            </div>
+          )}
           <div className="space-y-2">
             <Label htmlFor="role">Role</Label>
             <Select value={formData.role} onValueChange={(value) => handleInputChange('role', value)}>
