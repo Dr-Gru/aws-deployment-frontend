@@ -18,6 +18,7 @@ interface UserProfile {
   email: string;
   full_name: string | null;
   role: string;
+  onboarding_status: string;
   is_verified: boolean;
   business_name: string | null;
   business_description: string | null;
