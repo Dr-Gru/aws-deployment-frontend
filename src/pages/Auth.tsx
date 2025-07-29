@@ -12,9 +12,18 @@ const Auth = () => {
       const businessRoles = ['vendor', 'retailer', 'manufacturer'];
       const isBusinessUser = businessRoles.includes(userProfile.role);
       
-      if (isBusinessUser && userProfile.onboarding_status === 'pending') {
+      console.log('Auth.tsx redirect logic:', {
+        user: !!user,
+        userProfile: userProfile,
+        isBusinessUser,
+        onboarding_status: userProfile.onboarding_status
+      });
+      
+      if (isBusinessUser && userProfile.onboarding_status !== 'approved') {
+        console.log('Redirecting to onboarding');
         navigate('/onboarding');
       } else {
+        console.log('Redirecting to dashboard');
         navigate('/dashboard');
       }
     }
