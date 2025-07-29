@@ -213,7 +213,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const signIn = async (email: string, password: string) => {
     try {
-      const { error } = await supabase.auth.signInWithPassword({
+      const { error, data } = await supabase.auth.signInWithPassword({
         email,
         password,
       });
@@ -224,11 +224,80 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           description: error.message,
           variant: "destructive",
         });
-      } else {
-        toast({
-          title: "Welcome back!",
-          description: "You have successfully signed in.",
-        });
+        return { error };
+      }
+
+      // After successful login, check the user's onboarding status
+      if (data.user) {
+        // Wait a moment for the profile to be fetched
+        setTimeout(async () => {
+          const { data: profile, error: profileError } = await supabase
+            .from('profiles')
+            .select('role, onboarding_status, is_verified, business_name')
+            .eq('id', data.user.id)
+            .maybeSingle();
+
+          if (profileError) {
+            console.error('Error fetching profile during login:', profileError);
+            return;
+          }
+
+          if (profile) {
+            const isBusinessUser = ['vendor', 'retailer', 'manufacturer'].includes(profile.role);
+            
+            // Check onboarding status for business users
+            if (isBusinessUser) {
+              switch (profile.onboarding_status) {
+                case 'pending':
+                  toast({
+                    title: "Account Under Review",
+                    description: "Your business account is still pending approval. Please complete your onboarding or wait for admin review.",
+                    variant: "destructive",
+                  });
+                  break;
+                case 'submitted':
+                  toast({
+                    title: "Application Under Review",
+                    description: "Your onboarding application is being reviewed by our team. You'll be notified once approved.",
+                    variant: "destructive",
+                  });
+                  break;
+                case 'revision_requested':
+                  toast({
+                    title: "Additional Information Required",
+                    description: "Your application needs some updates. Please check your onboarding form.",
+                    variant: "destructive",
+                  });
+                  break;
+                case 'rejected':
+                  toast({
+                    title: "Application Rejected",
+                    description: "Your business application was rejected. Please review feedback and resubmit.",
+                    variant: "destructive",
+                  });
+                  break;
+                case 'approved':
+                  toast({
+                    title: "Welcome back!",
+                    description: `Welcome back to your ${profile.role} dashboard.`,
+                  });
+                  break;
+                default:
+                  toast({
+                    title: "Account Setup Required",
+                    description: "Please complete your business account setup.",
+                    variant: "destructive",
+                  });
+              }
+            } else {
+              // Regular client user
+              toast({
+                title: "Welcome back!",
+                description: "You have successfully signed in.",
+              });
+            }
+          }
+        }, 500); // Small delay to ensure profile is fetched
       }
 
       return { error };
