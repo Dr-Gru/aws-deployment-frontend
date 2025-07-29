@@ -103,7 +103,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           filter: `id=eq.${user.id}`
         },
         (payload) => {
-          console.log('Profile updated:', payload);
+          console.log('🔄 Profile updated realtime:', {
+            old: payload.old?.onboarding_status,
+            new: payload.new?.onboarding_status,
+            role: payload.new?.role
+          });
           // Update the profile with the new data
           setUserProfile(payload.new);
           setUserRole(payload.new?.role || 'client');

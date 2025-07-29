@@ -5,7 +5,15 @@ import { OnboardingForm } from '@/components/onboarding/OnboardingForm';
 const Onboarding = () => {
   const { user, userProfile, loading } = useAuth();
 
-  // Onboarding page routing logic
+  // DEBUG: Onboarding page state
+  console.log('📄 Onboarding Page:', {
+    loading,
+    user: !!user,
+    userProfile: !!userProfile,
+    role: userProfile?.role,
+    onboarding_status: userProfile?.onboarding_status,
+    pathname: window.location.pathname
+  });
 
   // Show loading state while checking auth and profile
   if (loading || (user && !userProfile)) {

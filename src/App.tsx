@@ -54,11 +54,7 @@ const App = () => (
                 <Route path="/live-shopping" element={<LiveShopping />} />
                 
                 {/* Protected Routes - Require Authentication */}
-                <Route path="/dashboard" element={
-                  <ProtectedRoute>
-                    <Dashboard />
-                  </ProtectedRoute>
-                } />
+                <Route path="/dashboard" element={<Dashboard />} />
                 <Route path="/checkout" element={
                   <ProtectedRoute>
                     <Checkout />
