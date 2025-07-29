@@ -27,29 +27,43 @@ export const OnboardingGuard = ({ children }: OnboardingGuardProps) => {
   const businessRoles = ['vendor', 'retailer', 'manufacturer'];
   const isBusinessUser = businessRoles.includes(userProfile.role);
   const isOnOnboardingPage = location.pathname === '/onboarding';
+  const isOnAuthPage = location.pathname === '/auth';
   
-  // If business user with pending onboarding status, redirect to onboarding
-  if (isBusinessUser && userProfile.onboarding_status === 'pending' && !isOnOnboardingPage) {
-    return <Navigate to="/onboarding" replace />;
-  }
+  // Define protected routes that require approved onboarding for business users
+  const protectedBusinessRoutes = [
+    '/dashboard',
+    '/vendor',
+    '/retailer', 
+    '/manufacturer',
+    '/admin' // In case business users somehow access admin routes
+  ];
+  
+  const isOnProtectedBusinessRoute = protectedBusinessRoutes.some(route => 
+    location.pathname.startsWith(route)
+  );
 
   // If business user is on onboarding page but already approved, redirect to dashboard
   if (isBusinessUser && userProfile.onboarding_status === 'approved' && isOnOnboardingPage) {
     return <Navigate to="/dashboard" replace />;
   }
 
-  // If business user has other onboarding statuses (rejected, revision_requested), 
-  // allow access to onboarding page for resubmission
+  // GLOBAL ONBOARDING GATE: Business users must have 'approved' status to access protected routes
   if (isBusinessUser && 
-      ['rejected', 'revision_requested'].includes(userProfile.onboarding_status || '') && 
-      !isOnOnboardingPage) {
+      userProfile.onboarding_status !== 'approved' && 
+      isOnProtectedBusinessRoute && 
+      !isOnAuthPage) {
     return <Navigate to="/onboarding" replace />;
   }
 
-  // If business user tries to access dashboard with non-approved status
+  // If business user with non-approved status tries to access any other protected content
   if (isBusinessUser && 
       userProfile.onboarding_status !== 'approved' && 
-      location.pathname.startsWith('/dashboard')) {
+      !isOnOnboardingPage && 
+      !isOnAuthPage &&
+      location.pathname !== '/' && // Allow access to home page
+      location.pathname !== '/search' && // Allow basic browsing
+      location.pathname !== '/shop' && // Allow product browsing
+      location.pathname !== '/services') { // Allow service browsing
     return <Navigate to="/onboarding" replace />;
   }
 
