@@ -5,6 +5,8 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useAuth } from '@/contexts/AuthContext';
+import PhoneInput from 'react-phone-number-input';
+import 'react-phone-number-input/style.css';
 
 type UserRole = 'client' | 'vendor' | 'retailer' | 'manufacturer' | 'admin';
 import { Loader2 } from 'lucide-react';
@@ -17,15 +19,18 @@ export const SignUpForm = () => {
     password: '',
     full_name: '',
     business_name: '',
+    business_phone: '',
     role: 'client' as UserRole
   });
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     
-    // Validate business name for business roles
-    if (['vendor', 'retailer', 'manufacturer'].includes(formData.role) && !formData.business_name.trim()) {
-      return; // Form validation will show required field error
+    // Validate business fields for business roles
+    if (['vendor', 'retailer', 'manufacturer'].includes(formData.role)) {
+      if (!formData.business_name.trim() || !formData.business_phone.trim()) {
+        return; // Form validation will show required field error
+      }
     }
     
     setLoading(true);
@@ -36,9 +41,14 @@ export const SignUpForm = () => {
         role: formData.role
       };
       
-      // Add business name for business roles
-      if (['vendor', 'retailer', 'manufacturer'].includes(formData.role) && formData.business_name) {
-        userData.business_name = formData.business_name;
+      // Add business data for business roles
+      if (['vendor', 'retailer', 'manufacturer'].includes(formData.role)) {
+        if (formData.business_name) {
+          userData.business_name = formData.business_name;
+        }
+        if (formData.business_phone) {
+          userData.business_phone = formData.business_phone;
+        }
       }
       
       const { error } = await signUp(formData.email, formData.password, userData);
@@ -95,17 +105,31 @@ export const SignUpForm = () => {
             />
           </div>
           {['vendor', 'retailer', 'manufacturer'].includes(formData.role) && (
-            <div className="space-y-2">
-              <Label htmlFor="business_name">Business Name</Label>
-              <Input
-                id="business_name"
-                type="text"
-                value={formData.business_name}
-                onChange={(e) => handleInputChange('business_name', e.target.value)}
-                placeholder="Enter your business name"
-                required
-              />
-            </div>
+            <>
+              <div className="space-y-2">
+                <Label htmlFor="business_name">Business Name</Label>
+                <Input
+                  id="business_name"
+                  type="text"
+                  value={formData.business_name}
+                  onChange={(e) => handleInputChange('business_name', e.target.value)}
+                  placeholder="Enter your business name"
+                  required
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="business_phone">Business Phone</Label>
+                <PhoneInput
+                  international
+                  countryCallingCodeEditable={false}
+                  defaultCountry="KE"
+                  value={formData.business_phone}
+                  onChange={(value) => handleInputChange('business_phone', value || '')}
+                  className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+                  placeholder="Enter business phone number"
+                />
+              </div>
+            </>
           )}
           <div className="space-y-2">
             <Label htmlFor="role">Role</Label>
