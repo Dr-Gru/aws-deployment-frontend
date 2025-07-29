@@ -38,11 +38,7 @@ export const ProtectedRoute = ({
     }
   }
 
-  return (
-    <OnboardingGuard>
-      {children}
-    </OnboardingGuard>
-  );
+  return <>{children}</>;
 };
 
 interface RoleGuardProps {

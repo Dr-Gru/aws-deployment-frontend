@@ -145,13 +145,16 @@ export const OnboardingForm = () => {
       toast.success('Application submitted successfully! Awaiting admin review.');
       
       // Update status to submitted (which indicates awaiting review)
-      await supabase
+      const { error: statusError } = await supabase
         .from('profiles')
         .update({ onboarding_status: 'submitted' })
         .eq('id', userProfile!.id);
+        
+      if (statusError) {
+        console.error('Error updating onboarding status:', statusError);
+      }
       
-      // Force reload to update status
-      window.location.reload();
+      // No need to reload - real-time subscription will handle the update
     } catch (error) {
       console.error('Submission error:', error);
     } finally {
