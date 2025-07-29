@@ -126,14 +126,17 @@ const BusinessVerification = () => {
       );
     }
 
-    // Status filter - use onboarding_status as the primary filter
+    // Status filter - CLEAR logic for different onboarding states
     if (statusFilter === 'pending') {
+      // Show users who need review: pending, submitted, revision_requested, rejected
       filtered = filtered.filter(business => 
         business.onboarding_status === 'pending' || 
         business.onboarding_status === 'submitted' ||
-        !business.is_verified
+        business.onboarding_status === 'revision_requested' ||
+        business.onboarding_status === 'rejected'
       );
     } else if (statusFilter === 'verified') {
+      // Show only fully approved and verified users
       filtered = filtered.filter(business => 
         business.onboarding_status === 'approved' && business.is_verified
       );
