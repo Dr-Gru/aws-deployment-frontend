@@ -41,35 +41,9 @@ export const OnboardingForm = () => {
     }
   }, [userProfile?.role]);
 
-  // Auto-approve user if no onboarding requirements exist
-  useEffect(() => {
-    // Auto-approval logic for users with no requirements
-
-    if (!loading && requirements.length === 0 && userProfile?.onboarding_status === 'pending') {
-      // Auto-approve since no requirements are configured
-      handleAutoApproval();
-    }
-  }, [loading, requirements.length, userProfile?.onboarding_status]);
-
-  const handleAutoApproval = async () => {
-    try {
-      // Update user's onboarding status directly to approved when no requirements exist
-      const { error } = await supabase
-        .from('profiles')
-        .update({ onboarding_status: 'approved' })
-        .eq('id', userProfile?.id);
-
-      if (error) throw error;
-
-      toast.success('Account setup complete! No additional requirements needed.');
-      
-      // Don't navigate immediately - let the real-time subscription update the status
-      // and OnboardingGuard will handle the redirect
-    } catch (error) {
-      console.error('Error auto-approving user:', error);
-      toast.error('Failed to complete account setup');
-    }
-  };
+  // REMOVED: Auto-approval logic that was bypassing admin verification
+  // Business users should NEVER be auto-approved - they must go through admin verification
+  // Even if no requirements exist, admin approval is still required for security
 
   const handleInputChange = (requirementId: string, value: string) => {
     setFormData(prev => ({ ...prev, [requirementId]: value }));
@@ -484,12 +458,19 @@ export const OnboardingForm = () => {
       <div className="max-w-2xl mx-auto p-6">
         <Card>
           <CardContent className="pt-6">
-            <div className="text-center">
-              <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto mb-4" />
-              <h2 className="text-xl font-semibold mb-2">Setting up your account...</h2>
+            <div className="text-center space-y-4">
+              <CheckCircle className="h-12 w-12 text-blue-500 mx-auto" />
+              <h2 className="text-xl font-semibold">Account Setup Complete</h2>
               <p className="text-muted-foreground">
-                No additional requirements configured. Completing setup automatically.
+                No additional information is required for your account type.
               </p>
+              <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 text-sm">
+                <p className="text-blue-800 font-medium">Awaiting Admin Approval</p>
+                <p className="text-blue-700 mt-1">
+                  Your account will be reviewed and approved by our team within 1-2 business days.
+                  You'll receive an email notification once your account is activated.
+                </p>
+              </div>
             </div>
           </CardContent>
         </Card>
