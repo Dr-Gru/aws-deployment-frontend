@@ -19,7 +19,7 @@ import { FeaturedItemsManager } from './cms/FeaturedItemsManager';
 import { FooterManager } from './cms/FooterManager';
 import { PageBannerManager } from './cms/PageBannerManager';
 import { PopupManager } from './cms/PopupManager';
-import { ThemeManager } from './cms/ThemeManager';
+import { EnhancedThemeManager } from './cms/EnhancedThemeManager';
 
 export const CMSDashboard = () => {
   const { 
@@ -275,7 +275,7 @@ export const CMSDashboard = () => {
         </TabsContent>
 
         <TabsContent value="theme" className="space-y-6">
-          <ThemeManager />
+          <EnhancedThemeManager />
         </TabsContent>
       </Tabs>
     </div>
