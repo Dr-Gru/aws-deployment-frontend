@@ -197,17 +197,28 @@ export const OnboardingForm = () => {
                 type="file"
                 onChange={(e) => {
                   const file = e.target.files?.[0];
-                  if (file) handleFileUpload(requirement.id, file);
+                  if (file) {
+                    // Validate file size (5MB max)
+                    if (file.size > 5 * 1024 * 1024) {
+                      setErrors(prev => ({ 
+                        ...prev, 
+                        [requirement.id]: 'File size must be less than 5MB' 
+                      }));
+                      return;
+                    }
+                    handleFileUpload(requirement.id, file);
+                  }
                 }}
                 className="hidden"
                 id={`file-${requirement.id}`}
                 accept=".pdf,.doc,.docx,.jpg,.jpeg,.png"
+                disabled={isUploading}
               />
               <Label
                 htmlFor={`file-${requirement.id}`}
                 className={`flex items-center gap-2 px-4 py-2 border rounded-md cursor-pointer hover:bg-accent transition-colors ${
                   error ? 'border-destructive' : 'border-border'
-                }`}
+                } ${isUploading ? 'opacity-50 cursor-not-allowed' : ''}`}
               >
                 {isUploading ? (
                   <>
@@ -221,15 +232,23 @@ export const OnboardingForm = () => {
                   </>
                 )}
               </Label>
-              {value && (
-                <div className="flex items-center gap-1">
+              {value && !isUploading && (
+                <div className="flex items-center gap-2">
                   <CheckCircle className="h-4 w-4 text-green-500" />
-                  <span className="text-sm text-green-500">File uploaded</span>
+                  <span className="text-sm text-green-500 truncate max-w-[120px]">
+                    File uploaded
+                  </span>
                   <Button
                     type="button"
                     size="sm"
                     variant="outline"
-                    onClick={() => handleInputChange(requirement.id, '')}
+                    onClick={() => {
+                      handleInputChange(requirement.id, '');
+                      // Reset the file input
+                      const fileInput = document.getElementById(`file-${requirement.id}`) as HTMLInputElement;
+                      if (fileInput) fileInput.value = '';
+                    }}
+                    title="Remove file"
                   >
                     <X className="h-4 w-4" />
                   </Button>
@@ -239,6 +258,9 @@ export const OnboardingForm = () => {
             <p className="text-xs text-muted-foreground">
               Supported formats: PDF, DOC, DOCX, JPG, JPEG, PNG (Max 5MB)
             </p>
+            {error && (
+              <p className="text-xs text-destructive mt-1">{error}</p>
+            )}
           </div>
         );
 
