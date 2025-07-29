@@ -31,26 +31,57 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [userProfile, setUserProfile] = useState<any | null>(null);
   const [userRole, setUserRole] = useState<string | null>(null);
 
-  // Fetch user profile when user changes
+  // Fetch user profile when user changes - ALWAYS FRESH FROM DB
   const fetchUserProfile = async (userId: string) => {
     try {
+      console.log('🔄 Fetching fresh profile for user:', userId);
+      
+      // Force fresh fetch from database (bypass any cache)
       const { data, error } = await supabase
         .from('profiles')
         .select('*')
         .eq('id', userId)
         .maybeSingle();
 
+      console.log('🔍 Profile fetch result:', {
+        userId,
+        data: data ? {
+          role: data.role,
+          onboarding_status: data.onboarding_status,
+          email: data.email
+        } : null,
+        error
+      });
+
       if (error) {
-        console.error('Error fetching profile:', error);
+        console.error('❌ Error fetching profile:', error);
+        setUserProfile(null);
+        setUserRole(null);
         setLoading(false);
         return;
       }
 
-      setUserProfile(data);
-      setUserRole(data?.role || 'client');
+      // CRITICAL: Never default to approved - keep exact DB state
+      if (!data) {
+        console.warn('⚠️ No profile found for user:', userId);
+        setUserProfile(null);
+        setUserRole(null);
+      } else {
+        // Log the exact status we're setting
+        console.log('✅ Setting profile:', {
+          role: data.role,
+          onboarding_status: data.onboarding_status,
+          is_verified: data.is_verified
+        });
+        setUserProfile(data);
+        setUserRole(data.role || 'client');
+      }
+      
       setLoading(false);
     } catch (error) {
-      console.error('Error fetching user profile:', error);
+      console.error('❌ Exception fetching user profile:', error);
+      setUserProfile(null);
+      setUserRole(null);
       setLoading(false);
     }
   };

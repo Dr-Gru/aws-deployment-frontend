@@ -79,11 +79,24 @@ export const OnboardingGuard = ({ children }: OnboardingGuardProps) => {
   }
 
   // CRITICAL GLOBAL ONBOARDING GATE: 
-  // Business users with non-approved status are BLOCKED from ALL protected routes
-  if (isBusinessUser && 
-      userProfile.onboarding_status !== 'approved' && 
-      isOnProtectedRoute) {
-    return <Navigate to="/onboarding" replace />;
+  // Business users MUST have EXPLICITLY approved status for protected routes
+  if (isBusinessUser && isOnProtectedRoute) {
+    // STRICT CHECK: Only allow if status is EXACTLY 'approved'
+    if (userProfile.onboarding_status !== 'approved') {
+      console.log('🚫 BLOCKING ACCESS: Business user without approved status', {
+        role: userProfile.role,
+        status: userProfile.onboarding_status,
+        route: location.pathname
+      });
+      return <Navigate to="/onboarding" replace />;
+    }
+    
+    // Additional verification log for approved access
+    console.log('✅ ALLOWING ACCESS: Business user with approved status', {
+      role: userProfile.role,
+      status: userProfile.onboarding_status,
+      route: location.pathname
+    });
   }
 
   return <>{children}</>;
