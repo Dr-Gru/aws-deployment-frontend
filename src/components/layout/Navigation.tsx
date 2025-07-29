@@ -44,7 +44,7 @@ export const Navigation = () => {
       <div className="container flex h-16 items-center justify-between">
         <div className="flex items-center space-x-6">
           <Link to="/" className="flex items-center space-x-2">
-            <h1 className="text-xl font-bold text-primary">Urembo Hub</h1>
+            <DynamicLogo type="main_logo" className="h-8 max-w-[120px]" alt="Urembo Hub" />
           </Link>
           
           {/* Desktop Navigation */}
