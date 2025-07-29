@@ -26,8 +26,8 @@ export const OnboardingGuard = ({ children }: OnboardingGuardProps) => {
 
   const businessRoles = ['vendor', 'retailer', 'manufacturer'];
   const isBusinessUser = businessRoles.includes(userProfile.role);
-  const isOnOnboardingPage = location.pathname === '/onboarding';
-  const isOnAuthPage = location.pathname === '/auth';
+  const isOnboardingPage = location.pathname === '/onboarding';
+  const isAuthPage = location.pathname === '/auth';
   
   // Define allowed routes for business users without approved status (public browsing only)
   const allowedPublicRoutes = [
@@ -64,7 +64,7 @@ export const OnboardingGuard = ({ children }: OnboardingGuardProps) => {
   );
 
   // If business user is on onboarding page but already approved, redirect to dashboard
-  if (isBusinessUser && userProfile.onboarding_status === 'approved' && isOnOnboardingPage) {
+  if (isBusinessUser && userProfile.onboarding_status === 'approved' && isOnboardingPage) {
     return <Navigate to="/dashboard" replace />;
   }
 
