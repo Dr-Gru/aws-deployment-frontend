@@ -4,6 +4,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { ScrollArea } from '@/components/ui/scroll-area';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -394,176 +395,202 @@ const BusinessVerification = () => {
 
       {/* Business Review Dialog */}
       <Dialog open={reviewDialogOpen} onOpenChange={setReviewDialogOpen}>
-        <DialogContent className="max-w-4xl">
-          <DialogHeader>
+        <DialogContent className="max-w-4xl max-h-[90vh] flex flex-col p-0 gap-0">
+          <DialogHeader className="px-6 py-4 border-b">
             <DialogTitle>Review Business Application</DialogTitle>
             <DialogDescription>
               Review the business details and make a verification decision
             </DialogDescription>
           </DialogHeader>
+          
           {selectedBusiness && (
-            <div className="space-y-6">
-              {/* Business Information */}
-              <div className="grid gap-6 md:grid-cols-2">
-                <Card>
-                  <CardHeader>
-                    <CardTitle className="text-lg">Business Details</CardTitle>
-                  </CardHeader>
-                  <CardContent className="space-y-4">
-                    <div className="flex items-center space-x-2">
-                      <Building className="h-4 w-4 text-muted-foreground" />
-                      <div>
-                        <div className="font-medium">{selectedBusiness.business_name || 'No business name'}</div>
-                        <div className="text-sm text-muted-foreground">
-                          {selectedBusiness.role.charAt(0).toUpperCase() + selectedBusiness.role.slice(1)}
+            <>
+              {/* Scrollable Content */}
+              <ScrollArea className="flex-1 px-6">
+                <div className="space-y-6 py-6">
+                  {/* Business Information */}
+                  <div className="grid gap-6 lg:grid-cols-2">
+                    <Card>
+                      <CardHeader className="pb-4">
+                        <CardTitle className="text-lg">Business Details</CardTitle>
+                      </CardHeader>
+                      <CardContent className="space-y-6">
+                        <div className="flex items-center space-x-3">
+                          <Building className="h-5 w-5 text-muted-foreground flex-shrink-0" />
+                          <div className="min-w-0 flex-1">
+                            <div className="font-medium text-base truncate">
+                              {selectedBusiness.business_name || 'No business name'}
+                            </div>
+                            <div className="text-sm text-muted-foreground capitalize">
+                              {selectedBusiness.role.charAt(0).toUpperCase() + selectedBusiness.role.slice(1)}
+                            </div>
+                          </div>
                         </div>
-                      </div>
-                    </div>
-                    
-                    {selectedBusiness.business_description && (
-                      <div>
-                        <Label>Description</Label>
-                        <p className="text-sm text-muted-foreground mt-1">
-                          {selectedBusiness.business_description}
-                        </p>
-                      </div>
-                    )}
-                    
-                    {selectedBusiness.business_address && (
-                      <div className="flex items-start space-x-2">
-                        <MapPin className="h-4 w-4 text-muted-foreground mt-1" />
-                        <div>
-                          <Label>Address</Label>
+                        
+                        {selectedBusiness.business_description && (
+                          <div className="space-y-2">
+                            <Label className="text-sm font-medium">Description</Label>
+                            <p className="text-sm text-muted-foreground leading-relaxed">
+                              {selectedBusiness.business_description}
+                            </p>
+                          </div>
+                        )}
+                        
+                        {selectedBusiness.business_address && (
+                          <div className="flex items-start space-x-3">
+                            <MapPin className="h-5 w-5 text-muted-foreground flex-shrink-0 mt-0.5" />
+                            <div className="min-w-0 flex-1 space-y-1">
+                              <Label className="text-sm font-medium">Address</Label>
+                              <p className="text-sm text-muted-foreground leading-relaxed">
+                                {selectedBusiness.business_address}
+                              </p>
+                            </div>
+                          </div>
+                        )}
+                      </CardContent>
+                    </Card>
+
+                    <Card>
+                      <CardHeader className="pb-4">
+                        <CardTitle className="text-lg">Contact Information</CardTitle>
+                      </CardHeader>
+                      <CardContent className="space-y-6">
+                        <div className="flex items-center space-x-3">
+                          <Mail className="h-5 w-5 text-muted-foreground flex-shrink-0" />
+                          <div className="min-w-0 flex-1 space-y-1">
+                            <Label className="text-sm font-medium">Email</Label>
+                            <p className="text-sm text-muted-foreground truncate">
+                              {selectedBusiness.email}
+                            </p>
+                          </div>
+                        </div>
+                        
+                        <div className="flex items-center space-x-3">
+                          <Phone className="h-5 w-5 text-muted-foreground flex-shrink-0" />
+                          <div className="min-w-0 flex-1 space-y-1">
+                            <Label className="text-sm font-medium">Business Phone</Label>
+                            <p className="text-sm text-muted-foreground">
+                              {selectedBusiness.business_phone || 'Not provided'}
+                            </p>
+                          </div>
+                        </div>
+                        
+                        <div className="space-y-2">
+                          <Label className="text-sm font-medium">Contact Person</Label>
                           <p className="text-sm text-muted-foreground">
-                            {selectedBusiness.business_address}
+                            {selectedBusiness.full_name || 'Not provided'}
                           </p>
                         </div>
-                      </div>
-                    )}
-                  </CardContent>
-                </Card>
+                        
+                        <div className="space-y-2">
+                          <Label className="text-sm font-medium">Personal Phone</Label>
+                          <p className="text-sm text-muted-foreground">
+                            {selectedBusiness.phone || 'Not provided'}
+                          </p>
+                        </div>
+                      </CardContent>
+                    </Card>
+                  </div>
 
-                <Card>
-                  <CardHeader>
-                    <CardTitle className="text-lg">Contact Information</CardTitle>
-                  </CardHeader>
-                  <CardContent className="space-y-4">
-                    <div className="flex items-center space-x-2">
-                      <Mail className="h-4 w-4 text-muted-foreground" />
-                      <div>
-                        <Label>Email</Label>
-                        <p className="text-sm text-muted-foreground">{selectedBusiness.email}</p>
+                  {/* Verification Action */}
+                  <Card>
+                    <CardHeader className="pb-4">
+                      <CardTitle>Verification Decision</CardTitle>
+                    </CardHeader>
+                    <CardContent className="space-y-6">
+                      <div className="space-y-2">
+                        <Label htmlFor="action-type">Action</Label>
+                        <Select value={actionType} onValueChange={(value) => setActionType(value as typeof actionType)}>
+                          <SelectTrigger id="action-type" className="h-11">
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="approved">✅ Approve Verification</SelectItem>
+                            <SelectItem value="rejected">❌ Reject Application</SelectItem>
+                            <SelectItem value="requested_info">📝 Request More Information</SelectItem>
+                          </SelectContent>
+                        </Select>
                       </div>
-                    </div>
-                    
-                    <div className="flex items-center space-x-2">
-                      <Phone className="h-4 w-4 text-muted-foreground" />
-                      <div>
-                        <Label>Business Phone</Label>
-                        <p className="text-sm text-muted-foreground">
-                          {selectedBusiness.business_phone || 'Not provided'}
-                        </p>
+
+                      <div className="space-y-2">
+                        <Label htmlFor="reason">Reason *</Label>
+                        <Textarea
+                          id="reason"
+                          placeholder={
+                            actionType === 'approved' 
+                              ? 'Business meets all verification requirements...'
+                              : actionType === 'rejected'
+                                ? 'Please provide specific reasons for rejection...'
+                                : 'Please specify what additional information is needed...'
+                          }
+                          value={reason}
+                          onChange={(e) => setReason(e.target.value)}
+                          rows={4}
+                          className="resize-none"
+                        />
                       </div>
-                    </div>
-                    
-                    <div>
-                      <Label>Contact Person</Label>
-                      <p className="text-sm text-muted-foreground">
-                        {selectedBusiness.full_name || 'Not provided'}
-                      </p>
-                    </div>
-                    
-                    <div>
-                      <Label>Personal Phone</Label>
-                      <p className="text-sm text-muted-foreground">
-                        {selectedBusiness.phone || 'Not provided'}
-                      </p>
-                    </div>
-                  </CardContent>
-                </Card>
+
+                      <div className="space-y-2">
+                        <Label htmlFor="admin-notes">Internal Notes (Optional)</Label>
+                        <Textarea
+                          id="admin-notes"
+                          placeholder="Internal notes for admin reference..."
+                          value={adminNotes}
+                          onChange={(e) => setAdminNotes(e.target.value)}
+                          rows={3}
+                          className="resize-none"
+                        />
+                      </div>
+                    </CardContent>
+                  </Card>
+                </div>
+              </ScrollArea>
+
+              {/* Sticky Action Buttons */}
+              <div className="border-t bg-background px-6 py-4">
+                <div className="flex justify-end space-x-3">
+                  <Button 
+                    variant="outline" 
+                    onClick={() => setReviewDialogOpen(false)}
+                    className="min-w-[100px]"
+                  >
+                    Cancel
+                  </Button>
+                  <Button 
+                    onClick={handleVerificationAction}
+                    disabled={submitting || !reason.trim()}
+                    className="min-w-[140px]"
+                  >
+                    {submitting ? 'Processing...' : 'Submit Decision'}
+                  </Button>
+                </div>
               </div>
-
-              {/* Verification Action */}
-              <Card>
-                <CardHeader>
-                  <CardTitle>Verification Decision</CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                  <div>
-                    <Label htmlFor="action-type">Action</Label>
-                    <Select value={actionType} onValueChange={(value) => setActionType(value as typeof actionType)}>
-                      <SelectTrigger id="action-type">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="approved">✅ Approve Verification</SelectItem>
-                        <SelectItem value="rejected">❌ Reject Application</SelectItem>
-                        <SelectItem value="requested_info">📝 Request More Information</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-
-                  <div>
-                    <Label htmlFor="reason">Reason *</Label>
-                    <Textarea
-                      id="reason"
-                      placeholder={
-                        actionType === 'approved' 
-                          ? 'Business meets all verification requirements...'
-                          : actionType === 'rejected'
-                            ? 'Please provide specific reasons for rejection...'
-                            : 'Please specify what additional information is needed...'
-                      }
-                      value={reason}
-                      onChange={(e) => setReason(e.target.value)}
-                      rows={3}
-                    />
-                  </div>
-
-                  <div>
-                    <Label htmlFor="admin-notes">Internal Notes (Optional)</Label>
-                    <Textarea
-                      id="admin-notes"
-                      placeholder="Internal notes for admin reference..."
-                      value={adminNotes}
-                      onChange={(e) => setAdminNotes(e.target.value)}
-                      rows={2}
-                    />
-                  </div>
-
-                  <div className="flex justify-end space-x-2">
-                    <Button variant="outline" onClick={() => setReviewDialogOpen(false)}>
-                      Cancel
-                    </Button>
-                    <Button 
-                      onClick={handleVerificationAction}
-                      disabled={submitting || !reason.trim()}
-                    >
-                      {submitting ? 'Processing...' : 'Submit Decision'}
-                    </Button>
-                  </div>
-                </CardContent>
-              </Card>
-            </div>
+            </>
           )}
         </DialogContent>
       </Dialog>
 
       {/* Verification History Dialog */}
       <Dialog open={historyDialogOpen} onOpenChange={setHistoryDialogOpen}>
-        <DialogContent className="max-w-2xl">
-          <DialogHeader>
+        <DialogContent className="max-w-2xl max-h-[80vh] flex flex-col p-0 gap-0">
+          <DialogHeader className="px-6 py-4 border-b">
             <DialogTitle>Verification History</DialogTitle>
             <DialogDescription>
               Complete verification history for {selectedBusiness?.business_name}
             </DialogDescription>
           </DialogHeader>
-          <div className="space-y-4">
-            <div className="text-center text-muted-foreground py-8">
-              <FileText className="h-12 w-12 mx-auto mb-4 opacity-50" />
-              <p>Verification history tracking will be available once the verification_actions table is created.</p>
+          
+          <ScrollArea className="flex-1 px-6">
+            <div className="py-6">
+              <div className="text-center text-muted-foreground py-12">
+                <FileText className="h-16 w-16 mx-auto mb-6 opacity-50" />
+                <h3 className="text-lg font-medium mb-2">No History Available</h3>
+                <p className="text-sm max-w-md mx-auto leading-relaxed">
+                  Verification history tracking will be available once the verification_actions table is created.
+                </p>
+              </div>
             </div>
-          </div>
+          </ScrollArea>
         </DialogContent>
       </Dialog>
     </div>
