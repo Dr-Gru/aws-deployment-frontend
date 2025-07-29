@@ -50,9 +50,12 @@ export const Navigation = () => {
           {/* Desktop Navigation */}
           {user && userProfile && (
             <nav className="hidden lg:flex items-center space-x-4">
-              <Link to="/dashboard" className="text-sm font-medium hover:text-primary transition-colors">
-                Dashboard
-              </Link>
+              {/* Only show dashboard link for approved users or non-business users */}
+              {(userProfile.onboarding_status === 'approved' || !['vendor', 'retailer', 'manufacturer'].includes(userProfile.role)) && (
+                <Link to="/dashboard" className="text-sm font-medium hover:text-primary transition-colors">
+                  Dashboard
+                </Link>
+              )}
               
               {/* Common Links for All Users */}
               <Link to="/search" className="text-sm font-medium hover:text-primary transition-colors">
@@ -212,13 +215,16 @@ export const Navigation = () => {
                   <SheetTitle>Navigation</SheetTitle>
                 </SheetHeader>
                 <nav className="flex flex-col space-y-4 mt-6">
-                  <Link 
-                    to="/dashboard" 
-                    className="text-sm font-medium hover:text-primary transition-colors p-2 hover:bg-muted rounded"
-                    onClick={() => setMobileMenuOpen(false)}
-                  >
-                    Dashboard
-                  </Link>
+                  {/* Only show dashboard link for approved users or non-business users */}
+                  {(userProfile?.onboarding_status === 'approved' || !['vendor', 'retailer', 'manufacturer'].includes(userProfile?.role || '')) && (
+                    <Link 
+                      to="/dashboard" 
+                      className="text-sm font-medium hover:text-primary transition-colors p-2 hover:bg-muted rounded"
+                      onClick={() => setMobileMenuOpen(false)}
+                    >
+                      Dashboard
+                    </Link>
+                  )}
                   
                   {userProfile?.role === 'client' && (
                     <>

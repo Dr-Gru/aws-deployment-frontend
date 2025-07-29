@@ -57,11 +57,6 @@ export const OnboardingGuard = ({ children }: OnboardingGuardProps) => {
       !isOnAllowedPublicRoute && 
       !isOnAuthPage &&
       !isOnOnboardingPage) {
-    console.log('OnboardingGuard: Redirecting business user to onboarding', {
-      role: userProfile.role,
-      status: userProfile.onboarding_status,
-      currentPath: location.pathname
-    });
     return <Navigate to="/onboarding" replace />;
   }
 
