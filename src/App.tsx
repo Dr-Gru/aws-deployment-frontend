@@ -68,7 +68,7 @@ const App = () => (
                   </ProtectedRoute>
                 } />
                 
-                {/* Role-Specific Protected Routes */}
+                {/* Role-Specific Protected Routes - ALL require onboarding approval */}
                 <Route path="/admin/*" element={
                   <ProtectedRoute requiredRole="admin">
                     <Dashboard />
@@ -76,6 +76,11 @@ const App = () => (
                 } />
                 
                 <Route path="/vendor/*" element={
+                  <ProtectedRoute requiredRole="vendor">
+                    <Dashboard />
+                  </ProtectedRoute>
+                } />
+                <Route path="/vendor" element={
                   <ProtectedRoute requiredRole="vendor">
                     <Dashboard />
                   </ProtectedRoute>
@@ -96,6 +101,11 @@ const App = () => (
                     <Dashboard />
                   </ProtectedRoute>
                 } />
+                <Route path="/retailer" element={
+                  <ProtectedRoute requiredRole="retailer">
+                    <Dashboard />
+                  </ProtectedRoute>
+                } />
                 <Route path="/products" element={
                   <ProtectedRoute requiredRole="retailer">
                     <Products />
@@ -103,6 +113,11 @@ const App = () => (
                 } />
                 
                 <Route path="/manufacturer/*" element={
+                  <ProtectedRoute requiredRole="manufacturer">
+                    <Dashboard />
+                  </ProtectedRoute>
+                } />
+                <Route path="/manufacturer" element={
                   <ProtectedRoute requiredRole="manufacturer">
                     <Dashboard />
                   </ProtectedRoute>

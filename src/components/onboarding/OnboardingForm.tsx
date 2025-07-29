@@ -142,8 +142,16 @@ export const OnboardingForm = () => {
 
       await submitOnboarding(submissionData);
       
-      // Redirect to dashboard or show success message
-      window.location.reload(); // Simple reload to update user status
+      toast.success('Application submitted successfully! Awaiting admin review.');
+      
+      // Update status to submitted (which indicates awaiting review)
+      await supabase
+        .from('profiles')
+        .update({ onboarding_status: 'submitted' })
+        .eq('id', userProfile!.id);
+      
+      // Force reload to update status
+      window.location.reload();
     } catch (error) {
       console.error('Submission error:', error);
     } finally {
@@ -264,6 +272,153 @@ export const OnboardingForm = () => {
         <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
       </div>
     );
+  }
+
+  // Show status-specific messages for different onboarding states
+  if (userProfile?.onboarding_status === 'revision_requested') {
+    return (
+      <div className="max-w-2xl mx-auto mt-8">
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <AlertCircle className="h-5 w-5 text-yellow-600" />
+              Additional Information Required
+            </CardTitle>
+            <CardDescription>
+              Your application needs some additional information. Please review and resubmit.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <Alert className="mb-6">
+              <AlertCircle className="h-4 w-4" />
+              <AlertDescription>
+                Please complete the form below with the requested information and resubmit your application.
+              </AlertDescription>
+            </Alert>
+            {/* Show the form for resubmission */}
+            <form onSubmit={handleSubmit} className="space-y-6">
+              {requirements
+                .sort((a, b) => a.position - b.position)
+                .map((requirement) => (
+                <div key={requirement.id} className="space-y-2">
+                  <div className="flex items-center gap-2">
+                    <Label htmlFor={requirement.id} className="font-medium">
+                      {requirement.label}
+                    </Label>
+                    {requirement.is_mandatory ? (
+                      <Badge variant="destructive" className="text-xs">
+                        Required
+                      </Badge>
+                    ) : (
+                      <Badge variant="secondary" className="text-xs">
+                        Optional
+                      </Badge>
+                    )}
+                  </div>
+                  
+                  {requirement.description && (
+                    <p className="text-sm text-muted-foreground">
+                      {requirement.description}
+                    </p>
+                  )}
+                  
+                  {renderField(requirement)}
+                  
+                  {errors[requirement.id] && (
+                    <Alert variant="destructive">
+                      <AlertCircle className="h-4 w-4" />
+                      <AlertDescription>{errors[requirement.id]}</AlertDescription>
+                    </Alert>
+                  )}
+                </div>
+              ))}
+              
+              <Button 
+                type="submit" 
+                className="w-full" 
+                disabled={submitting || Object.values(uploading).some(Boolean)}
+              >
+                {submitting ? (
+                  <>
+                    <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-primary-foreground mr-2"></div>
+                    Resubmitting...
+                  </>
+                ) : (
+                  'Resubmit Application'
+                )}
+              </Button>
+            </form>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
+
+  if (userProfile?.onboarding_status === 'rejected') {
+    return (
+      <div className="max-w-2xl mx-auto mt-8">
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <X className="h-5 w-5 text-red-600" />
+              Application Rejected
+            </CardTitle>
+            <CardDescription>
+              Unfortunately, your application has been rejected. Please contact support for more information.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <Alert variant="destructive">
+              <X className="h-4 w-4" />
+              <AlertDescription>
+                Your onboarding application has been rejected. Please contact our support team for assistance.
+              </AlertDescription>
+            </Alert>
+            <Button 
+              onClick={() => window.location.href = 'mailto:support@urembo.com'} 
+              className="mt-4"
+            >
+              Contact Support
+            </Button>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
+
+  if (userProfile?.onboarding_status === 'submitted') {
+    return (
+      <div className="max-w-2xl mx-auto mt-8">
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <CheckCircle className="h-5 w-5 text-blue-600" />
+              Application Under Review
+            </CardTitle>
+            <CardDescription>
+              Your application has been submitted and is currently being reviewed by our team.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <Alert>
+              <CheckCircle className="h-4 w-4" />
+              <AlertDescription>
+                Thank you for submitting your onboarding information. Our team is reviewing your application and will get back to you shortly.
+              </AlertDescription>
+            </Alert>
+            <div className="mt-6 text-center text-sm text-muted-foreground">
+              <p>Expected review time: 1-2 business days</p>
+              <p className="mt-2">You'll receive an email notification once the review is complete.</p>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
+
+  // For users with 'in_progress' status, show the form normally
+  if (userProfile?.onboarding_status === 'in_progress') {
+    // Continue to show the form below
   }
 
   if (requirements.length === 0) {

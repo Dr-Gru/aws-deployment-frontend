@@ -28,8 +28,17 @@ const DashboardContent = () => {
       return;
     }
 
-    // Role-based redirect logic
-    if (userProfile?.role) {
+    if (user && userProfile) {
+      const businessRoles = ['vendor', 'retailer', 'manufacturer'];
+      const isBusinessUser = businessRoles.includes(userProfile.role);
+      
+      // For business users, enforce onboarding approval
+      if (isBusinessUser && userProfile.onboarding_status !== 'approved') {
+        navigate('/onboarding', { replace: true });
+        return;
+      }
+      
+      // Role-based redirect logic
       const currentPath = window.location.pathname;
       const expectedPath = `/${userProfile.role}`;
       

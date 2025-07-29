@@ -41,8 +41,26 @@ export const OnboardingGuard = ({ children }: OnboardingGuardProps) => {
     '/live-shopping'
   ];
   
+  // Define all dashboard/protected routes that require approval
+  const protectedRoutes = [
+    '/dashboard',
+    '/admin',
+    '/vendor',
+    '/retailer',
+    '/manufacturer',
+    '/client',
+    '/products',
+    '/staff',
+    '/appointments',
+    '/checkout'
+  ];
+  
   const isOnAllowedPublicRoute = allowedPublicRoutes.some(route => 
-    location.pathname === route || (route === '/' && location.pathname === '/')
+    location.pathname === route || location.pathname.startsWith(route + '/')
+  );
+  
+  const isOnProtectedRoute = protectedRoutes.some(route => 
+    location.pathname.startsWith(route)
   );
 
   // If business user is on onboarding page but already approved, redirect to dashboard
@@ -51,12 +69,10 @@ export const OnboardingGuard = ({ children }: OnboardingGuardProps) => {
   }
 
   // CRITICAL GLOBAL ONBOARDING GATE: 
-  // Business users with non-approved status can ONLY access public routes
+  // Business users with non-approved status are BLOCKED from ALL protected routes
   if (isBusinessUser && 
       userProfile.onboarding_status !== 'approved' && 
-      !isOnAllowedPublicRoute && 
-      !isOnAuthPage &&
-      !isOnOnboardingPage) {
+      isOnProtectedRoute) {
     return <Navigate to="/onboarding" replace />;
   }
 
