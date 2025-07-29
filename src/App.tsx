@@ -43,11 +43,7 @@ const App = () => (
               <Routes>
                 <Route path="/" element={<Index />} />
                 <Route path="/auth" element={<Auth />} />
-                <Route path="/onboarding" element={
-                  <ProtectedRoute>
-                    <Onboarding />
-                  </ProtectedRoute>
-                } />
+                <Route path="/onboarding" element={<Onboarding />} />
                 
                 {/* Public Routes */}
                 <Route path="/browse" element={<Browse />} />

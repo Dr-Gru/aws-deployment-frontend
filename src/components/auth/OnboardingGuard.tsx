@@ -56,6 +56,7 @@ export const OnboardingGuard = ({ children }: OnboardingGuardProps) => {
   }
 
   // If business user with non-approved status tries to access any other protected content
+  // BUT NEVER redirect if they're already on the onboarding page (prevents infinite loops)
   if (isBusinessUser && 
       userProfile.onboarding_status !== 'approved' && 
       !isOnOnboardingPage && 
