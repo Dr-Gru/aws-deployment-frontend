@@ -42,7 +42,7 @@ enable_signup = true
 double_confirm_changes = true
 enable_confirmations = false
 
-# Database webhook for user profile creation
+# Database webhook for user profile creation (backup mechanism)
 [auth.hook.send_user_data]
 enabled = true
 uri = "https://uedqvyctcpcebxnpwwgf.supabase.co/functions/v1/handle-user-signup"
