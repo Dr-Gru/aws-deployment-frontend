@@ -5,8 +5,10 @@ import { OnboardingForm } from '@/components/onboarding/OnboardingForm';
 const Onboarding = () => {
   const { user, userProfile, loading } = useAuth();
 
-  // Show loading state while checking auth
-  if (loading) {
+  // Onboarding page routing logic
+
+  // Show loading state while checking auth and profile
+  if (loading || (user && !userProfile)) {
     return (
       <div className="flex items-center justify-center min-h-screen">
         <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>

@@ -41,6 +41,7 @@ interface BusinessProfile {
   phone: string | null;
   role: string;
   is_verified: boolean;
+  onboarding_status: string;
   created_at: string;
   updated_at: string;
 }
@@ -124,11 +125,17 @@ const BusinessVerification = () => {
       );
     }
 
-    // Status filter
+    // Status filter - use onboarding_status as the primary filter
     if (statusFilter === 'pending') {
-      filtered = filtered.filter(business => !business.is_verified);
+      filtered = filtered.filter(business => 
+        business.onboarding_status === 'pending' || 
+        business.onboarding_status === 'submitted' ||
+        !business.is_verified
+      );
     } else if (statusFilter === 'verified') {
-      filtered = filtered.filter(business => business.is_verified);
+      filtered = filtered.filter(business => 
+        business.onboarding_status === 'approved' && business.is_verified
+      );
     }
 
     // Role filter
@@ -145,6 +152,8 @@ const BusinessVerification = () => {
       return;
     }
 
+    // Process verification action
+
     setSubmitting(true);
     try {
       // Use the proper RPC function to update onboarding status
@@ -155,7 +164,10 @@ const BusinessVerification = () => {
         rejection_reason: actionType === 'rejected' ? reason : null
       });
 
-      if (updateError) throw updateError;
+      if (updateError) {
+        console.error('Error calling update_user_onboarding_status RPC:', updateError);
+        throw updateError;
+      }
 
       // Also update is_verified for backward compatibility
       if (actionType === 'approved') {
@@ -184,7 +196,9 @@ const BusinessVerification = () => {
       setSelectedBusiness(null);
       setReason('');
       setAdminNotes('');
-      fetchBusinesses();
+      
+      // Refresh the businesses list to reflect changes
+      await fetchBusinesses();
       
     } catch (error) {
       console.error('Error updating verification status:', error);
@@ -227,8 +241,14 @@ const BusinessVerification = () => {
     );
   }
 
-  const pendingCount = businesses.filter(b => !b.is_verified).length;
-  const verifiedCount = businesses.filter(b => b.is_verified).length;
+  const pendingCount = businesses.filter(b => 
+    b.onboarding_status === 'pending' || 
+    b.onboarding_status === 'submitted' || 
+    !b.is_verified
+  ).length;
+  const verifiedCount = businesses.filter(b => 
+    b.onboarding_status === 'approved' && b.is_verified
+  ).length;
 
   return (
     <div className="space-y-6">
@@ -361,8 +381,12 @@ const BusinessVerification = () => {
                       </Badge>
                     </TableCell>
                     <TableCell>
-                      <Badge variant={getStatusColor(business.is_verified)}>
-                        {business.is_verified ? 'Verified' : 'Pending'}
+                      <Badge variant={getStatusColor(business.onboarding_status === 'approved')}>
+                        {business.onboarding_status === 'approved' ? 'Approved' : 
+                         business.onboarding_status === 'submitted' ? 'Submitted' :
+                         business.onboarding_status === 'rejected' ? 'Rejected' :
+                         business.onboarding_status === 'revision_requested' ? 'Revision Requested' :
+                         'Pending'}
                       </Badge>
                     </TableCell>
                     <TableCell>

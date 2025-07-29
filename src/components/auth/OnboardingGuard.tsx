@@ -27,7 +27,8 @@ export const OnboardingGuard = ({ children }: OnboardingGuardProps) => {
   const businessRoles = ['vendor', 'retailer', 'manufacturer'];
   const isBusinessUser = businessRoles.includes(userProfile.role);
   const isOnboardingPage = location.pathname === '/onboarding';
-  const isAuthPage = location.pathname === '/auth';
+  
+  // Guard logic for onboarding flow
   
   // Define allowed routes for business users without approved status (public browsing only)
   const allowedPublicRoutes = [

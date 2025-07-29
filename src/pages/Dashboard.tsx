@@ -22,6 +22,8 @@ const DashboardContent = () => {
   const navigate = useNavigate();
 
   useEffect(() => {
+    // Dashboard initialization and routing logic
+
     // If user is authenticated but has no profile, redirect to auth
     if (user && !userProfile) {
       navigate('/auth');
@@ -32,13 +34,11 @@ const DashboardContent = () => {
       const businessRoles = ['vendor', 'retailer', 'manufacturer'];
       const isBusinessUser = businessRoles.includes(userProfile.role);
       
-      // For business users, enforce onboarding approval
-      if (isBusinessUser && userProfile.onboarding_status !== 'approved') {
-        navigate('/onboarding', { replace: true });
-        return;
-      }
+      // REMOVE THE DASHBOARD-LEVEL ONBOARDING REDIRECT
+      // OnboardingGuard already handles this globally
+      // This prevents the redirect loop
       
-      // Role-based redirect logic
+      // Role-based redirect logic ONLY for approved users
       const currentPath = window.location.pathname;
       const expectedPath = `/${userProfile.role}`;
       

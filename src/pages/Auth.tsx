@@ -8,6 +8,8 @@ const Auth = () => {
   const navigate = useNavigate();
 
   useEffect(() => {
+    // Auth page navigation logic
+
     if (user && userProfile) {
       const businessRoles = ['vendor', 'retailer', 'manufacturer'];
       const isBusinessUser = businessRoles.includes(userProfile.role);

@@ -43,6 +43,8 @@ export const OnboardingForm = () => {
 
   // Auto-approve user if no onboarding requirements exist
   useEffect(() => {
+    // Auto-approval logic for users with no requirements
+
     if (!loading && requirements.length === 0 && userProfile?.onboarding_status === 'pending') {
       // Auto-approve since no requirements are configured
       handleAutoApproval();
@@ -60,7 +62,9 @@ export const OnboardingForm = () => {
       if (error) throw error;
 
       toast.success('Account setup complete! No additional requirements needed.');
-      navigate('/dashboard');
+      
+      // Don't navigate immediately - let the real-time subscription update the status
+      // and OnboardingGuard will handle the redirect
     } catch (error) {
       console.error('Error auto-approving user:', error);
       toast.error('Failed to complete account setup');
