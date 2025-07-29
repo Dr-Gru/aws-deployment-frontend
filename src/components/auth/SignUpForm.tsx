@@ -22,6 +22,12 @@ export const SignUpForm = () => {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    
+    // Validate business name for business roles
+    if (['vendor', 'retailer', 'manufacturer'].includes(formData.role) && !formData.business_name.trim()) {
+      return; // Form validation will show required field error
+    }
+    
     setLoading(true);
 
     try {
