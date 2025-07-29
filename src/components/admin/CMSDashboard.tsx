@@ -11,7 +11,8 @@ import {
   Settings2,
   Plus,
   Edit,
-  Eye
+  Eye,
+  Users
 } from 'lucide-react';
 import { useCMS } from '@/hooks/useCMS';
 import { BannerManager } from './cms/BannerManager';
@@ -20,6 +21,7 @@ import { FooterManager } from './cms/FooterManager';
 import { PageBannerManager } from './cms/PageBannerManager';
 import { PopupManager } from './cms/PopupManager';
 import { EnhancedThemeManager } from './cms/EnhancedThemeManager';
+import { OnboardingManager } from './cms/OnboardingManager';
 
 export const CMSDashboard = () => {
   const { 
@@ -66,7 +68,7 @@ export const CMSDashboard = () => {
       </div>
 
       <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
-        <TabsList className="grid w-full grid-cols-7 gap-1">
+        <TabsList className="grid w-full grid-cols-8 gap-1">
           <TabsTrigger value="overview" className="flex items-center gap-2">
             <Eye className="h-4 w-4" />
             Overview
@@ -90,6 +92,10 @@ export const CMSDashboard = () => {
           <TabsTrigger value="popups" className="flex items-center gap-2">
             <MessageSquare className="h-4 w-4" />
             Popups
+          </TabsTrigger>
+          <TabsTrigger value="onboarding" className="flex items-center gap-2">
+            <Users className="h-4 w-4" />
+            Onboarding
           </TabsTrigger>
           <TabsTrigger value="theme" className="flex items-center gap-2">
             <Palette className="h-4 w-4" />
@@ -272,6 +278,10 @@ export const CMSDashboard = () => {
 
         <TabsContent value="popups" className="space-y-6">
           <PopupManager />
+        </TabsContent>
+
+        <TabsContent value="onboarding" className="space-y-6">
+          <OnboardingManager />
         </TabsContent>
 
         <TabsContent value="theme" className="space-y-6">
