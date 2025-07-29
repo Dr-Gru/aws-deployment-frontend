@@ -94,7 +94,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     try {
       const redirectUrl = `${window.location.origin}/`;
       
-      const { error } = await supabase.auth.signUp({
+      const { error, data } = await supabase.auth.signUp({
         email,
         password,
         options: {
@@ -104,21 +104,43 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       });
 
       if (error) {
+        let errorMessage = error.message;
+        
+        // Handle specific error cases with user-friendly messages
+        if (error.message.includes('duplicate key') || error.message.includes('already exists')) {
+          errorMessage = 'An account with this email address already exists. Please try signing in instead.';
+        } else if (error.message.includes('database error saving new user')) {
+          errorMessage = 'There was an issue creating your account. Please try again or contact support.';
+        } else if (error.message.includes('Invalid email')) {
+          errorMessage = 'Please enter a valid email address.';
+        } else if (error.message.includes('Password should be at least')) {
+          errorMessage = 'Password must be at least 6 characters long.';
+        }
+        
         toast({
           title: "Sign Up Error",
-          description: error.message,
+          description: errorMessage,
           variant: "destructive",
         });
+        
+        console.error('Signup error details:', error);
       } else {
+        // Check if user was created but needs email confirmation
+        const needsConfirmation = !data.user?.email_confirmed_at;
+        
         toast({
           title: "Sign Up Successful",
-          description: "Please check your email to confirm your account.",
+          description: needsConfirmation 
+            ? "Please check your email to confirm your account."
+            : "Account created successfully! You can now sign in.",
         });
       }
 
       return { error };
     } catch (error) {
-      const errorMessage = error instanceof Error ? error.message : 'An error occurred';
+      const errorMessage = error instanceof Error ? error.message : 'An unexpected error occurred during sign up';
+      console.error('Signup catch error:', error);
+      
       toast({
         title: "Sign Up Error",
         description: errorMessage,
