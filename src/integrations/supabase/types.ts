@@ -422,6 +422,144 @@ export type Database = {
         }
         Relationships: []
       }
+      onboarding_requirements: {
+        Row: {
+          created_at: string
+          description: string | null
+          field_type: Database["public"]["Enums"]["onboarding_field_type"]
+          id: string
+          is_active: boolean
+          is_mandatory: boolean
+          label: string
+          placeholder: string | null
+          position: number
+          role: Database["public"]["Enums"]["user_role"]
+          select_options: Json | null
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          description?: string | null
+          field_type: Database["public"]["Enums"]["onboarding_field_type"]
+          id?: string
+          is_active?: boolean
+          is_mandatory?: boolean
+          label: string
+          placeholder?: string | null
+          position?: number
+          role: Database["public"]["Enums"]["user_role"]
+          select_options?: Json | null
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          description?: string | null
+          field_type?: Database["public"]["Enums"]["onboarding_field_type"]
+          id?: string
+          is_active?: boolean
+          is_mandatory?: boolean
+          label?: string
+          placeholder?: string | null
+          position?: number
+          role?: Database["public"]["Enums"]["user_role"]
+          select_options?: Json | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      onboarding_reviews: {
+        Row: {
+          admin_id: string
+          created_at: string
+          id: string
+          notes: string | null
+          rejection_reason: string | null
+          status: Database["public"]["Enums"]["onboarding_status"]
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          admin_id: string
+          created_at?: string
+          id?: string
+          notes?: string | null
+          rejection_reason?: string | null
+          status: Database["public"]["Enums"]["onboarding_status"]
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          admin_id?: string
+          created_at?: string
+          id?: string
+          notes?: string | null
+          rejection_reason?: string | null
+          status?: Database["public"]["Enums"]["onboarding_status"]
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "onboarding_reviews_admin_id_fkey"
+            columns: ["admin_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "onboarding_reviews_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      onboarding_submissions: {
+        Row: {
+          created_at: string
+          file_url: string | null
+          id: string
+          requirement_id: string
+          updated_at: string
+          user_id: string
+          value: string | null
+        }
+        Insert: {
+          created_at?: string
+          file_url?: string | null
+          id?: string
+          requirement_id: string
+          updated_at?: string
+          user_id: string
+          value?: string | null
+        }
+        Update: {
+          created_at?: string
+          file_url?: string | null
+          id?: string
+          requirement_id?: string
+          updated_at?: string
+          user_id?: string
+          value?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "onboarding_submissions_requirement_id_fkey"
+            columns: ["requirement_id"]
+            isOneToOne: false
+            referencedRelation: "onboarding_requirements"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "onboarding_submissions_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       order_items: {
         Row: {
           created_at: string
@@ -685,6 +823,9 @@ export type Database = {
           full_name: string | null
           id: string
           is_verified: boolean | null
+          onboarding_status:
+            | Database["public"]["Enums"]["onboarding_status"]
+            | null
           phone: string | null
           role: Database["public"]["Enums"]["user_role"]
           updated_at: string | null
@@ -700,6 +841,9 @@ export type Database = {
           full_name?: string | null
           id: string
           is_verified?: boolean | null
+          onboarding_status?:
+            | Database["public"]["Enums"]["onboarding_status"]
+            | null
           phone?: string | null
           role?: Database["public"]["Enums"]["user_role"]
           updated_at?: string | null
@@ -715,6 +859,9 @@ export type Database = {
           full_name?: string | null
           id?: string
           is_verified?: boolean | null
+          onboarding_status?:
+            | Database["public"]["Enums"]["onboarding_status"]
+            | null
           phone?: string | null
           role?: Database["public"]["Enums"]["user_role"]
           updated_at?: string | null
@@ -880,8 +1027,33 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: Database["public"]["Enums"]["user_role"]
       }
+      update_user_onboarding_status: {
+        Args: {
+          target_user_id: string
+          new_status: Database["public"]["Enums"]["onboarding_status"]
+          admin_notes?: string
+          rejection_reason?: string
+        }
+        Returns: boolean
+      }
     }
     Enums: {
+      onboarding_field_type:
+        | "text"
+        | "textarea"
+        | "select"
+        | "file"
+        | "email"
+        | "phone"
+        | "url"
+        | "rich_text"
+      onboarding_status:
+        | "pending"
+        | "in_progress"
+        | "submitted"
+        | "approved"
+        | "rejected"
+        | "revision_requested"
       order_status:
         | "pending"
         | "processing"
@@ -1023,6 +1195,24 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
+      onboarding_field_type: [
+        "text",
+        "textarea",
+        "select",
+        "file",
+        "email",
+        "phone",
+        "url",
+        "rich_text",
+      ],
+      onboarding_status: [
+        "pending",
+        "in_progress",
+        "submitted",
+        "approved",
+        "rejected",
+        "revision_requested",
+      ],
       order_status: [
         "pending",
         "processing",
