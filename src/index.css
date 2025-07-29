@@ -103,3 +103,34 @@ All colors MUST be HSL.
     @apply bg-background text-foreground;
   }
 }
+
+/* React Phone Input Styling */
+.PhoneInput {
+  display: flex;
+  align-items: center;
+}
+
+.PhoneInput .PhoneInputInput {
+  border: none !important;
+  outline: none !important;
+  background: transparent !important;
+  font-size: 0.875rem !important;
+  flex: 1 !important;
+  margin-left: 0.5rem !important;
+}
+
+.PhoneInput .PhoneInputCountrySelect {
+  background: transparent !important;
+  border: none !important;
+  outline: none !important;
+  font-size: 0.875rem !important;
+}
+
+.PhoneInput .PhoneInputCountrySelectArrow {
+  color: hsl(var(--muted-foreground)) !important;
+  margin-left: 0.25rem !important;
+}
+
+.PhoneInput .PhoneInputCountryIcon {
+  margin-right: 0.25rem !important;
+}
