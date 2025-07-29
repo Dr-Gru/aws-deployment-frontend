@@ -1,6 +1,7 @@
 import React from 'react';
 import { Navigate } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
+import { OnboardingGuard } from './OnboardingGuard';
 
 interface ProtectedRouteProps {
   children: React.ReactNode;
@@ -37,7 +38,11 @@ export const ProtectedRoute = ({
     }
   }
 
-  return <>{children}</>;
+  return (
+    <OnboardingGuard>
+      {children}
+    </OnboardingGuard>
+  );
 };
 
 interface RoleGuardProps {

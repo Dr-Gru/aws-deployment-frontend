@@ -11,6 +11,7 @@ import { Navigation } from "@/components/layout/Navigation";
 import { ProtectedRoute } from "@/components/auth/ProtectedRoute";
 import Index from "./pages/Index";
 import Auth from "./pages/Auth";
+import Onboarding from "./pages/Onboarding";
 import Dashboard from "./pages/Dashboard";
 import Browse from "./pages/client/Browse";
 import Shop from "./pages/Shop";
@@ -42,6 +43,11 @@ const App = () => (
               <Routes>
                 <Route path="/" element={<Index />} />
                 <Route path="/auth" element={<Auth />} />
+                <Route path="/onboarding" element={
+                  <ProtectedRoute>
+                    <Onboarding />
+                  </ProtectedRoute>
+                } />
                 
                 {/* Public Routes */}
                 <Route path="/browse" element={<Browse />} />

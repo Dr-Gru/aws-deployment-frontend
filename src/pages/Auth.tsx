@@ -4,14 +4,21 @@ import { useAuth } from '@/contexts/AuthContext';
 import { AuthForm } from '@/components/auth/AuthForm';
 
 const Auth = () => {
-  const { user } = useAuth();
+  const { user, userProfile } = useAuth();
   const navigate = useNavigate();
 
   useEffect(() => {
-    if (user) {
-      navigate('/dashboard');
+    if (user && userProfile) {
+      const businessRoles = ['vendor', 'retailer', 'manufacturer'];
+      const isBusinessUser = businessRoles.includes(userProfile.role);
+      
+      if (isBusinessUser && userProfile.onboarding_status === 'pending') {
+        navigate('/onboarding');
+      } else {
+        navigate('/dashboard');
+      }
     }
-  }, [user, navigate]);
+  }, [user, userProfile, navigate]);
 
   return <AuthForm />;
 };
