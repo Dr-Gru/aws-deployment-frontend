@@ -29,17 +29,20 @@ export const OnboardingGuard = ({ children }: OnboardingGuardProps) => {
   const isOnOnboardingPage = location.pathname === '/onboarding';
   const isOnAuthPage = location.pathname === '/auth';
   
-  // Define protected routes that require approved onboarding for business users
-  const protectedBusinessRoutes = [
-    '/dashboard',
-    '/vendor',
-    '/retailer', 
-    '/manufacturer',
-    '/admin' // In case business users somehow access admin routes
+  // Define allowed routes for business users without approved status (public browsing only)
+  const allowedPublicRoutes = [
+    '/',
+    '/auth',
+    '/onboarding',
+    '/browse',
+    '/shop', 
+    '/search',
+    '/services',
+    '/live-shopping'
   ];
   
-  const isOnProtectedBusinessRoute = protectedBusinessRoutes.some(route => 
-    location.pathname.startsWith(route)
+  const isOnAllowedPublicRoute = allowedPublicRoutes.some(route => 
+    location.pathname === route || (route === '/' && location.pathname === '/')
   );
 
   // If business user is on onboarding page but already approved, redirect to dashboard
@@ -47,24 +50,13 @@ export const OnboardingGuard = ({ children }: OnboardingGuardProps) => {
     return <Navigate to="/dashboard" replace />;
   }
 
-  // GLOBAL ONBOARDING GATE: Business users must have 'approved' status to access protected routes
+  // CRITICAL GLOBAL ONBOARDING GATE: 
+  // Business users with non-approved status can ONLY access public routes
   if (isBusinessUser && 
       userProfile.onboarding_status !== 'approved' && 
-      isOnProtectedBusinessRoute && 
-      !isOnAuthPage) {
-    return <Navigate to="/onboarding" replace />;
-  }
-
-  // If business user with non-approved status tries to access any other protected content
-  // BUT NEVER redirect if they're already on the onboarding page (prevents infinite loops)
-  if (isBusinessUser && 
-      userProfile.onboarding_status !== 'approved' && 
-      !isOnOnboardingPage && 
+      !isOnAllowedPublicRoute && 
       !isOnAuthPage &&
-      location.pathname !== '/' && // Allow access to home page
-      location.pathname !== '/search' && // Allow basic browsing
-      location.pathname !== '/shop' && // Allow product browsing
-      location.pathname !== '/services') { // Allow service browsing
+      !isOnOnboardingPage) {
     return <Navigate to="/onboarding" replace />;
   }
 

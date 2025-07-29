@@ -48,7 +48,7 @@ interface BusinessProfile {
 interface VerificationAction {
   id: string;
   business_id: string;
-  action_type: 'approved' | 'rejected' | 'requested_info';
+  action_type: 'approved' | 'rejected' | 'revision_requested';
   reason: string;
   admin_notes: string | null;
   created_at: string;
@@ -70,7 +70,7 @@ const BusinessVerification = () => {
   const [historyDialogOpen, setHistoryDialogOpen] = useState(false);
   
   // Action states
-  const [actionType, setActionType] = useState<'approved' | 'rejected' | 'requested_info'>('approved');
+  const [actionType, setActionType] = useState<'approved' | 'rejected' | 'revision_requested'>('approved');
   const [reason, setReason] = useState('');
   const [adminNotes, setAdminNotes] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -147,27 +147,37 @@ const BusinessVerification = () => {
 
     setSubmitting(true);
     try {
-      // Update business verification status
-      const isApproved = actionType === 'approved';
-      const { error: updateError } = await supabase
-        .from('profiles')
-        .update({ 
-          is_verified: isApproved,
-          updated_at: new Date().toISOString()
-        })
-        .eq('id', selectedBusiness.id);
+      // Use the proper RPC function to update onboarding status
+      const { error: updateError } = await supabase.rpc('update_user_onboarding_status', {
+        target_user_id: selectedBusiness.id,
+        new_status: actionType,
+        admin_notes: adminNotes,
+        rejection_reason: actionType === 'rejected' ? reason : null
+      });
 
       if (updateError) throw updateError;
 
-      // TODO: Record verification action in a separate verification_actions table
-      // TODO: Send notification email to business owner
+      // Also update is_verified for backward compatibility
+      if (actionType === 'approved') {
+        const { error: verificationError } = await supabase
+          .from('profiles')
+          .update({ 
+            is_verified: true,
+            updated_at: new Date().toISOString()
+          })
+          .eq('id', selectedBusiness.id);
+
+        if (verificationError) {
+          console.error('Error updating is_verified:', verificationError);
+        }
+      }
 
       toast.success(
         actionType === 'approved' 
-          ? 'Business verified successfully' 
+          ? 'Business approved and onboarding completed successfully' 
           : actionType === 'rejected' 
             ? 'Business verification rejected' 
-            : 'Information requested from business'
+            : 'Revision requested from business'
       );
       
       setReviewDialogOpen(false);
@@ -509,7 +519,7 @@ const BusinessVerification = () => {
                             <SelectContent>
                               <SelectItem value="approved">✅ Approve Verification</SelectItem>
                               <SelectItem value="rejected">❌ Reject Application</SelectItem>
-                              <SelectItem value="requested_info">📝 Request More Information</SelectItem>
+                              <SelectItem value="revision_requested">📝 Request More Information</SelectItem>
                             </SelectContent>
                           </Select>
                         </div>
