@@ -4,6 +4,7 @@ import { useOnboarding } from '@/hooks/useOnboarding';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
+import { OnboardingStatusBadge } from '@/components/ui/onboarding-status-badge';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Textarea } from '@/components/ui/textarea';
@@ -381,13 +382,10 @@ const BusinessVerification = () => {
                       </Badge>
                     </TableCell>
                     <TableCell>
-                      <Badge variant={getStatusColor(business.onboarding_status === 'approved')}>
-                        {business.onboarding_status === 'approved' ? 'Approved' : 
-                         business.onboarding_status === 'submitted' ? 'Submitted' :
-                         business.onboarding_status === 'rejected' ? 'Rejected' :
-                         business.onboarding_status === 'revision_requested' ? 'Revision Requested' :
-                         'Pending'}
-                      </Badge>
+                      <OnboardingStatusBadge 
+                        status={business.onboarding_status} 
+                        size="sm"
+                      />
                     </TableCell>
                     <TableCell>
                       {new Date(business.created_at).toLocaleDateString()}
@@ -457,8 +455,14 @@ const BusinessVerification = () => {
                               <div className="font-medium text-base truncate">
                                 {selectedBusiness.business_name || 'No business name'}
                               </div>
-                              <div className="text-sm text-muted-foreground capitalize">
-                                {selectedBusiness.role.charAt(0).toUpperCase() + selectedBusiness.role.slice(1)}
+                              <div className="flex items-center gap-2">
+                                <span className="text-sm text-muted-foreground capitalize">
+                                  {selectedBusiness.role.charAt(0).toUpperCase() + selectedBusiness.role.slice(1)}
+                                </span>
+                                <OnboardingStatusBadge 
+                                  status={selectedBusiness.onboarding_status} 
+                                  size="sm"
+                                />
                               </div>
                             </div>
                           </div>

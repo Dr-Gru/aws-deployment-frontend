@@ -2,6 +2,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
+import { OnboardingStatusBadge } from '@/components/ui/onboarding-status-badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Users, Shield, BarChart3, AlertTriangle, Settings, Eye, UserCheck, UserX, DollarSign } from 'lucide-react';
 import CommissionSettings from '@/components/admin/CommissionSettings';
