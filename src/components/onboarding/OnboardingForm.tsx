@@ -367,22 +367,73 @@ export const OnboardingForm = () => {
               Application Rejected
             </CardTitle>
             <CardDescription>
-              Unfortunately, your application has been rejected. Please contact support for more information.
+              Your application has been rejected. Please update the required details and resubmit.
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <Alert variant="destructive">
+            <Alert variant="destructive" className="mb-6">
               <X className="h-4 w-4" />
               <AlertDescription>
-                Your onboarding application has been rejected. Please contact our support team for assistance.
+                Your onboarding application has been rejected. Please review the feedback below, update your information, and resubmit your application.
               </AlertDescription>
             </Alert>
-            <Button 
-              onClick={() => window.location.href = 'mailto:support@urembo.com'} 
-              className="mt-4"
-            >
-              Contact Support
-            </Button>
+
+            {/* Show progress indicator */}
+            <div className="mb-6">
+              <div className="flex justify-between text-sm text-muted-foreground mb-2">
+                <span>Application Progress</span>
+                <span>{Math.round((Object.keys(formData).length / Math.max(requirements.length, 1)) * 100)}%</span>
+              </div>
+              <Progress 
+                value={Math.round((Object.keys(formData).length / Math.max(requirements.length, 1)) * 100)} 
+                className="h-2"
+              />
+            </div>
+
+            <form onSubmit={handleSubmit} className="space-y-6">
+              {requirements.map((requirement) => (
+                <div key={requirement.id} className="space-y-2">
+                  <div className="flex items-center gap-2">
+                    <Label htmlFor={requirement.id} className="text-base font-medium">
+                      {requirement.label}
+                      {requirement.is_mandatory && (
+                        <span className="text-red-500 ml-1">*</span>
+                      )}
+                    </Label>
+                  </div>
+                  
+                  {requirement.description && (
+                    <p className="text-sm text-muted-foreground">
+                      {requirement.description}
+                    </p>
+                  )}
+                  
+                  {renderField(requirement)}
+                  
+                  {errors[requirement.id] && (
+                    <Alert variant="destructive">
+                      <AlertCircle className="h-4 w-4" />
+                      <AlertDescription>{errors[requirement.id]}</AlertDescription>
+                    </Alert>
+                  )}
+                </div>
+              ))}
+              
+              <Button 
+                type="submit" 
+                className="w-full" 
+                disabled={submitting || Object.values(uploading).some(Boolean)}
+              >
+                {submitting ? (
+                  <>
+                    <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-primary-foreground mr-2"></div>
+                    Resubmitting...
+                  </>
+                ) : (
+                  'Resubmit Application'
+                )}
+              </Button>
+            </form>
           </CardContent>
         </Card>
       </div>
