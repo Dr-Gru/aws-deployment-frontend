@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
+import { useOnboarding } from '@/hooks/useOnboarding';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -75,6 +76,9 @@ const BusinessVerification = () => {
   const [reason, setReason] = useState('');
   const [adminNotes, setAdminNotes] = useState('');
   const [submitting, setSubmitting] = useState(false);
+
+  // Onboarding data
+  const { requirements, submissions, fetchRequirements, fetchSubmissions } = useOnboarding();
 
   useEffect(() => {
     fetchBusinesses();
@@ -211,8 +215,13 @@ const BusinessVerification = () => {
     }
   };
 
-  const handleReviewBusiness = (business: BusinessProfile) => {
+  const handleReviewBusiness = async (business: BusinessProfile) => {
     setSelectedBusiness(business);
+    
+    // Fetch onboarding requirements and submissions for this business
+    await fetchRequirements(business.role as any);
+    await fetchSubmissions(business.id);
+    
     setReviewDialogOpen(true);
   };
 
@@ -533,6 +542,87 @@ const BusinessVerification = () => {
                         </CardContent>
                       </Card>
                     </div>
+
+                    {/* Onboarding Submissions */}
+                    {requirements.length > 0 && (
+                      <Card>
+                        <CardHeader className="pb-4">
+                          <CardTitle className="text-lg">Onboarding Submission Details</CardTitle>
+                          <CardDescription>
+                            Review all submitted onboarding information and uploaded documents
+                          </CardDescription>
+                        </CardHeader>
+                        <CardContent>
+                          <div className="space-y-6">
+                            {requirements.map((requirement) => {
+                              const submission = submissions.find(s => s.requirement_id === requirement.id);
+                              
+                              return (
+                                <div key={requirement.id} className="border rounded-lg p-4">
+                                  <div className="flex items-start justify-between mb-3">
+                                    <div className="space-y-1">
+                                      <Label className="text-sm font-medium flex items-center gap-2">
+                                        {requirement.label}
+                                        {requirement.is_mandatory && (
+                                          <span className="text-xs px-2 py-0.5 bg-red-100 text-red-700 rounded-full">
+                                            Required
+                                          </span>
+                                        )}
+                                      </Label>
+                                      {requirement.description && (
+                                        <p className="text-xs text-muted-foreground">
+                                          {requirement.description}
+                                        </p>
+                                      )}
+                                    </div>
+                                    <Badge variant="outline" className="text-xs">
+                                      {requirement.field_type}
+                                    </Badge>
+                                  </div>
+                                  
+                                  <div className="space-y-2">
+                                    {submission ? (
+                                      <>
+                                        {requirement.field_type === 'file' ? (
+                                          submission.file_url ? (
+                                            <div className="space-y-2">
+                                              <p className="text-sm font-medium text-green-700">✓ File uploaded</p>
+                                              <Button 
+                                                variant="outline" 
+                                                size="sm"
+                                                onClick={() => window.open(submission.file_url!, '_blank')}
+                                                className="h-8"
+                                              >
+                                                <FileText className="h-3 w-3 mr-1" />
+                                                View Document
+                                              </Button>
+                                            </div>
+                                          ) : (
+                                            <p className="text-sm text-amber-600">⚠ File submission incomplete</p>
+                                          )
+                                        ) : (
+                                          <div className="bg-muted/50 rounded-md p-3">
+                                            <p className="text-sm text-foreground">
+                                              {submission.value || 'No value provided'}
+                                            </p>
+                                          </div>
+                                        )}
+                                      </>
+                                    ) : (
+                                      <div className="bg-red-50 border border-red-200 rounded-md p-3">
+                                        <p className="text-sm text-red-600">
+                                          {requirement.is_mandatory ? '❌ Required field not submitted' : '⚪ Not provided (optional)'}
+                                        </p>
+                                      </div>
+                                    )}
+                                  </div>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        </CardContent>
+                      </Card>
+                    )}
 
                     {/* Verification Action */}
                     <Card>
