@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useOnboarding } from '@/hooks/useOnboarding';
+import { useBusinessVerificationStats } from '@/hooks/useBusinessVerificationStats';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -79,6 +80,9 @@ const BusinessVerification = () => {
 
   // Onboarding data
   const { requirements, submissions, fetchRequirements, fetchSubmissions } = useOnboarding();
+  
+  // Business verification stats
+  const { stats: verificationStats, loading: statsLoading, refetch: refetchStats } = useBusinessVerificationStats();
 
   useEffect(() => {
     fetchBusinesses();
@@ -206,6 +210,7 @@ const BusinessVerification = () => {
       
       // Refresh the businesses list to reflect changes
       await fetchBusinesses();
+      await refetchStats();
       
     } catch (error) {
       console.error('Error updating verification status:', error);
@@ -253,14 +258,6 @@ const BusinessVerification = () => {
     );
   }
 
-  const pendingCount = businesses.filter(b => 
-    b.onboarding_status === 'pending' || 
-    b.onboarding_status === 'submitted' || 
-    !b.is_verified
-  ).length;
-  const verifiedCount = businesses.filter(b => 
-    b.onboarding_status === 'approved' && b.is_verified
-  ).length;
 
   return (
     <div className="space-y-6">
@@ -277,7 +274,9 @@ const BusinessVerification = () => {
             <CardTitle className="text-sm font-medium">Pending Verification</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-orange-600">{pendingCount}</div>
+            <div className="text-2xl font-bold text-orange-600">
+              {statsLoading ? '...' : verificationStats.pendingVerification}
+            </div>
           </CardContent>
         </Card>
         <Card>
@@ -285,7 +284,9 @@ const BusinessVerification = () => {
             <CardTitle className="text-sm font-medium">Verified Businesses</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-green-600">{verifiedCount}</div>
+            <div className="text-2xl font-bold text-green-600">
+              {statsLoading ? '...' : verificationStats.verifiedBusinesses}
+            </div>
           </CardContent>
         </Card>
         <Card>
@@ -293,7 +294,9 @@ const BusinessVerification = () => {
             <CardTitle className="text-sm font-medium">Total Applications</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{businesses.length}</div>
+            <div className="text-2xl font-bold">
+              {statsLoading ? '...' : verificationStats.totalApplications}
+            </div>
           </CardContent>
         </Card>
         <Card>
@@ -302,7 +305,7 @@ const BusinessVerification = () => {
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">
-              {businesses.length > 0 ? Math.round((verifiedCount / businesses.length) * 100) : 0}%
+              {statsLoading ? '...' : `${verificationStats.approvalRate}%`}
             </div>
           </CardContent>
         </Card>

@@ -30,7 +30,7 @@ export const useAdminStats = () => {
       // Fetch user statistics
       const { data: profiles, error: profilesError } = await supabase
         .from('profiles')
-        .select('role, is_verified');
+        .select('role, is_verified, onboarding_status');
 
       if (profilesError) throw profilesError;
 
@@ -39,8 +39,10 @@ export const useAdminStats = () => {
       const activeVendors = profiles?.filter(p => p.role === 'vendor').length || 0;
       const activeRetailers = profiles?.filter(p => p.role === 'retailer').length || 0;
       const verifiedUsers = profiles?.filter(p => p.is_verified).length || 0;
+      // Updated logic to match business verification requirements
       const pendingVerifications = profiles?.filter(p => 
-        ['vendor', 'retailer', 'manufacturer'].includes(p.role) && !p.is_verified
+        ['vendor', 'retailer', 'manufacturer'].includes(p.role) && 
+        (p.onboarding_status === 'submitted' || p.onboarding_status === 'pending')
       ).length || 0;
 
       // Fetch commission transactions for revenue calculation

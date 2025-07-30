@@ -121,7 +121,17 @@ const AdminDashboard = () => {
                 <p className="text-sm text-muted-foreground">Businesses awaiting verification</p>
               </div>
             </div>
-            <Button variant="outline" className="w-full mt-4">
+            <Button 
+              variant="outline" 
+              className="w-full mt-4"
+              onClick={() => {
+                // Navigate to Business Verification tab
+                const tabsElement = document.querySelector('[value="verification"]') as HTMLElement;
+                if (tabsElement) {
+                  tabsElement.click();
+                }
+              }}
+            >
               Go to Verification Tab
             </Button>
           </CardContent>
