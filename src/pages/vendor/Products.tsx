@@ -3,7 +3,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
-import { Plus, Search, Edit, Eye, MoreHorizontal, Package } from 'lucide-react';
+import { Plus, Search, Edit, Eye, MoreHorizontal, Package, Truck } from 'lucide-react';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -11,12 +11,21 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { ProductForm } from '@/components/products/ProductForm';
-import { useProducts } from '@/hooks/useProducts';
+import { ProductDetailsModal } from '@/components/products/ProductDetailsModal';
+import { ProductEditModal } from '@/components/products/ProductEditModal';
+import { StockManagementModal } from '@/components/products/StockManagementModal';
+import { B2BRestockModal } from '@/components/products/B2BRestockModal';
+import { useProducts, Product } from '@/hooks/useProducts';
 import { useAuth } from '@/contexts/AuthContext';
 
 const Products = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [showForm, setShowForm] = useState(false);
+  const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
+  const [detailsModalOpen, setDetailsModalOpen] = useState(false);
+  const [editModalOpen, setEditModalOpen] = useState(false);
+  const [stockModalOpen, setStockModalOpen] = useState(false);
+  const [restockModalOpen, setRestockModalOpen] = useState(false);
   const { products, loading, fetchProducts } = useProducts();
   const { user } = useAuth();
 
@@ -31,6 +40,32 @@ const Products = () => {
     setShowForm(false);
     if (user) {
       fetchProducts(user.id); // Refresh vendor's products
+    }
+  };
+
+  const handleViewDetails = (product: Product) => {
+    setSelectedProduct(product);
+    setDetailsModalOpen(true);
+  };
+
+  const handleEditProduct = (product: Product) => {
+    setSelectedProduct(product);
+    setEditModalOpen(true);
+  };
+
+  const handleManageStock = (product: Product) => {
+    setSelectedProduct(product);
+    setStockModalOpen(true);
+  };
+
+  const handleRestock = (product: Product) => {
+    setSelectedProduct(product);
+    setRestockModalOpen(true);
+  };
+
+  const handleStockUpdated = () => {
+    if (user) {
+      fetchProducts(user.id);
     }
   };
 
@@ -183,17 +218,21 @@ const Products = () => {
                       </Button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end">
-                      <DropdownMenuItem>
+                      <DropdownMenuItem onClick={() => handleViewDetails(product)}>
                         <Eye className="mr-2 h-4 w-4" />
                         View Details
                       </DropdownMenuItem>
-                      <DropdownMenuItem>
+                      <DropdownMenuItem onClick={() => handleEditProduct(product)}>
                         <Edit className="mr-2 h-4 w-4" />
                         Edit Product
                       </DropdownMenuItem>
-                      <DropdownMenuItem>
+                      <DropdownMenuItem onClick={() => handleManageStock(product)}>
                         <Package className="mr-2 h-4 w-4" />
                         Manage Stock
+                      </DropdownMenuItem>
+                      <DropdownMenuItem onClick={() => handleRestock(product)}>
+                        <Truck className="mr-2 h-4 w-4" />
+                        Restock from Manufacturer
                       </DropdownMenuItem>
                     </DropdownMenuContent>
                   </DropdownMenu>
@@ -219,6 +258,34 @@ const Products = () => {
           )}
         </CardContent>
       </Card>
+
+      {/* Modals */}
+      <ProductDetailsModal
+        product={selectedProduct}
+        open={detailsModalOpen}
+        onOpenChange={setDetailsModalOpen}
+      />
+      
+      <ProductEditModal
+        product={selectedProduct}
+        open={editModalOpen}
+        onOpenChange={setEditModalOpen}
+        onProductUpdated={handleStockUpdated}
+      />
+      
+      <StockManagementModal
+        product={selectedProduct}
+        open={stockModalOpen}
+        onOpenChange={setStockModalOpen}
+        onStockUpdated={handleStockUpdated}
+      />
+      
+      <B2BRestockModal
+        product={selectedProduct}
+        open={restockModalOpen}
+        onOpenChange={setRestockModalOpen}
+        onOrderPlaced={handleStockUpdated}
+      />
     </div>
   );
 };

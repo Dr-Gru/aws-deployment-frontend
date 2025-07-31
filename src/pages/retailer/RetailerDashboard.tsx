@@ -2,6 +2,9 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { useAuth } from "@/contexts/AuthContext";
+import { useProducts } from "@/hooks/useProducts";
+import { useNavigate } from "react-router-dom";
+import { useEffect } from "react";
 import { 
   ShoppingCart, 
   DollarSign, 
@@ -16,15 +19,29 @@ import {
 } from "lucide-react";
 
 const RetailerDashboard = () => {
-  const { userProfile } = useAuth();
+  const { userProfile, user } = useAuth();
+  const { products, loading, fetchProducts } = useProducts();
+  const navigate = useNavigate();
 
-  // Mock data for retailer dashboard
+  useEffect(() => {
+    if (user) {
+      fetchProducts(user.id);
+    }
+  }, [user, fetchProducts]);
+
+  // Calculate dynamic metrics from actual products
+  const totalProducts = products.length;
+  const activeProducts = products.filter(p => p.is_active && p.stock_quantity > 0).length;
+  const lowStockItems = products.filter(p => p.stock_quantity < 10 && p.stock_quantity > 0).length;
+  const outOfStockItems = products.filter(p => p.stock_quantity === 0).length;
+
+  // Mock data for sales (will be replaced with real data later)
   const storeData = {
     todaySales: 1245.50,
     totalOrders: 23,
     avgOrderValue: 54.15,
-    totalProducts: 127,
-    lowStockItems: 8,
+    totalProducts,
+    lowStockItems,
   };
 
   const recentOrders = [
@@ -103,11 +120,11 @@ const RetailerDashboard = () => {
           <p className="text-muted-foreground mt-2">Manage your store, products, and grow your online business.</p>
         </div>
         <div className="flex gap-3">
-          <Button variant="outline">
+          <Button variant="outline" onClick={() => navigate('/live-shopping')}>
             <Video className="h-4 w-4 mr-2" />
             Start Live Session
           </Button>
-          <Button>
+          <Button onClick={() => navigate('/products')}>
             <Package className="h-4 w-4 mr-2" />
             Add Product
           </Button>
@@ -236,7 +253,7 @@ const RetailerDashboard = () => {
                 </div>
               ))}
             </div>
-            <Button variant="outline" className="w-full mt-4">
+            <Button variant="outline" className="w-full mt-4" onClick={() => navigate('/products')}>
               Manage Inventory
             </Button>
           </CardContent>
@@ -251,21 +268,21 @@ const RetailerDashboard = () => {
         </CardHeader>
         <CardContent>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-            <Button variant="outline" className="h-16 flex-col">
+            <Button variant="outline" className="h-16 flex-col" onClick={() => navigate('/pos')}>
               <Store className="h-5 w-5 mb-2" />
               POS System
             </Button>
-            <Button variant="outline" className="h-16 flex-col">
+            <Button variant="outline" className="h-16 flex-col" onClick={() => navigate('/live-shopping')}>
               <Video className="h-5 w-5 mb-2" />
               Live Shopping
             </Button>
-            <Button variant="outline" className="h-16 flex-col">
+            <Button variant="outline" className="h-16 flex-col" onClick={() => navigate('/analytics')}>
               <BarChart3 className="h-5 w-5 mb-2" />
               Sales Reports
             </Button>
-            <Button variant="outline" className="h-16 flex-col">
+            <Button variant="outline" className="h-16 flex-col" onClick={() => navigate('/products')}>
               <Package className="h-5 w-5 mb-2" />
-              Inventory
+              Inventory Management
             </Button>
           </div>
         </CardContent>

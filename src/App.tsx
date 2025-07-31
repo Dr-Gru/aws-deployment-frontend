@@ -109,6 +109,11 @@ const App = () => (
                     <Products />
                   </ProtectedRoute>
                 } />
+                <Route path="/pos" element={
+                  <ProtectedRoute requiredRole="retailer">
+                    <POSSystem />
+                  </ProtectedRoute>
+                } />
                 
                 <Route path="/manufacturer/*" element={
                   <ProtectedRoute requiredRole="manufacturer">
