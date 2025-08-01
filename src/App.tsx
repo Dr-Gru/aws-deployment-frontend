@@ -19,6 +19,7 @@ import Shop from "./pages/Shop";
 import Checkout from "./pages/Checkout";
 import Products from "./pages/vendor/Products";
 import POSSystem from "./pages/retailer/POSSystem";
+import B2BOrders from "./pages/retailer/B2BOrders";
 import ManufacturerProducts from "./pages/manufacturer/ManufacturerProducts";
 import ManufacturerOrders from "./pages/manufacturer/ManufacturerOrders";
 import ManufacturerPayments from "./pages/manufacturer/ManufacturerPayments";
@@ -113,6 +114,11 @@ const App = () => (
                 <Route path="/pos" element={
                   <ProtectedRoute requiredRole="retailer">
                     <POSSystem />
+                  </ProtectedRoute>
+                } />
+                <Route path="/b2b-orders" element={
+                  <ProtectedRoute requiredRole="retailer">
+                    <B2BOrders />
                   </ProtectedRoute>
                 } />
                 

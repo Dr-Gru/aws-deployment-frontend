@@ -15,7 +15,8 @@ import {
   BarChart3, 
   Store,
   Clock,
-  Star
+  Star,
+  Truck
 } from "lucide-react";
 
 const RetailerDashboard = () => {
@@ -267,7 +268,7 @@ const RetailerDashboard = () => {
           <CardDescription>Quick access to key store functions</CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+          <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
             <Button variant="outline" className="h-16 flex-col" onClick={() => navigate('/pos')}>
               <Store className="h-5 w-5 mb-2" />
               POS System
@@ -275,6 +276,10 @@ const RetailerDashboard = () => {
             <Button variant="outline" className="h-16 flex-col" onClick={() => navigate('/live-shopping')}>
               <Video className="h-5 w-5 mb-2" />
               Live Shopping
+            </Button>
+            <Button variant="outline" className="h-16 flex-col" onClick={() => navigate('/b2b-orders')}>
+              <Truck className="h-5 w-5 mb-2" />
+              B2B Orders
             </Button>
             <Button variant="outline" className="h-16 flex-col" onClick={() => navigate('/analytics')}>
               <BarChart3 className="h-5 w-5 mb-2" />
