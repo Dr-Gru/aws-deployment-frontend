@@ -18,6 +18,7 @@ import Browse from "./pages/client/Browse";
 import Shop from "./pages/Shop";
 import Checkout from "./pages/Checkout";
 import Products from "./pages/vendor/Products";
+import POSSystem from "./pages/retailer/POSSystem";
 import ManufacturerProducts from "./pages/manufacturer/ManufacturerProducts";
 import ManufacturerOrders from "./pages/manufacturer/ManufacturerOrders";
 import ManufacturerPayments from "./pages/manufacturer/ManufacturerPayments";
