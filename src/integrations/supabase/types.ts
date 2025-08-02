@@ -77,6 +77,98 @@ export type Database = {
           },
         ]
       }
+      b2b_order_items: {
+        Row: {
+          created_at: string
+          discount_percentage: number | null
+          id: string
+          order_id: string
+          product_id: string
+          quantity: number
+          total_price: number
+          unit_price: number
+        }
+        Insert: {
+          created_at?: string
+          discount_percentage?: number | null
+          id?: string
+          order_id: string
+          product_id: string
+          quantity: number
+          total_price: number
+          unit_price: number
+        }
+        Update: {
+          created_at?: string
+          discount_percentage?: number | null
+          id?: string
+          order_id?: string
+          product_id?: string
+          quantity?: number
+          total_price?: number
+          unit_price?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "fk_b2b_order_items_order_id"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "b2b_orders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      b2b_orders: {
+        Row: {
+          created_at: string
+          currency: string
+          discount_amount: number | null
+          expected_delivery_date: string | null
+          id: string
+          manufacturer_id: string
+          notes: string | null
+          order_number: string
+          payment_terms: string | null
+          retailer_id: string
+          shipping_cost: number | null
+          status: Database["public"]["Enums"]["order_status"]
+          total_amount: number
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          currency?: string
+          discount_amount?: number | null
+          expected_delivery_date?: string | null
+          id?: string
+          manufacturer_id: string
+          notes?: string | null
+          order_number: string
+          payment_terms?: string | null
+          retailer_id: string
+          shipping_cost?: number | null
+          status?: Database["public"]["Enums"]["order_status"]
+          total_amount: number
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          currency?: string
+          discount_amount?: number | null
+          expected_delivery_date?: string | null
+          id?: string
+          manufacturer_id?: string
+          notes?: string | null
+          order_number?: string
+          payment_terms?: string | null
+          retailer_id?: string
+          shipping_cost?: number | null
+          status?: Database["public"]["Enums"]["order_status"]
+          total_amount?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
       cms_banners: {
         Row: {
           created_at: string
@@ -419,6 +511,48 @@ export type Database = {
           stream_url?: string | null
           title?: string
           updated_at?: string
+        }
+        Relationships: []
+      }
+      manufacturer_distribution_settings: {
+        Row: {
+          auto_approve_orders: boolean | null
+          created_at: string
+          distribution_regions: string[] | null
+          id: string
+          is_distribution_enabled: boolean
+          manufacturer_id: string
+          minimum_order_quantity: number | null
+          payment_terms: string | null
+          shipping_cost_per_unit: number | null
+          updated_at: string
+          wholesale_discount_percentage: number | null
+        }
+        Insert: {
+          auto_approve_orders?: boolean | null
+          created_at?: string
+          distribution_regions?: string[] | null
+          id?: string
+          is_distribution_enabled?: boolean
+          manufacturer_id: string
+          minimum_order_quantity?: number | null
+          payment_terms?: string | null
+          shipping_cost_per_unit?: number | null
+          updated_at?: string
+          wholesale_discount_percentage?: number | null
+        }
+        Update: {
+          auto_approve_orders?: boolean | null
+          created_at?: string
+          distribution_regions?: string[] | null
+          id?: string
+          is_distribution_enabled?: boolean
+          manufacturer_id?: string
+          minimum_order_quantity?: number | null
+          payment_terms?: string | null
+          shipping_cost_per_unit?: number | null
+          updated_at?: string
+          wholesale_discount_percentage?: number | null
         }
         Relationships: []
       }
@@ -766,6 +900,57 @@ export type Database = {
           },
         ]
       }
+      product_categories: {
+        Row: {
+          created_at: string
+          description: string | null
+          id: string
+          is_active: boolean
+          manufacturer_id: string
+          name: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          description?: string | null
+          id?: string
+          is_active?: boolean
+          manufacturer_id: string
+          name: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          description?: string | null
+          id?: string
+          is_active?: boolean
+          manufacturer_id?: string
+          name?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      product_category_mappings: {
+        Row: {
+          category_id: string
+          created_at: string
+          id: string
+          product_id: string
+        }
+        Insert: {
+          category_id: string
+          created_at?: string
+          id?: string
+          product_id: string
+        }
+        Update: {
+          category_id?: string
+          created_at?: string
+          id?: string
+          product_id?: string
+        }
+        Relationships: []
+      }
       products: {
         Row: {
           category: string | null
@@ -777,8 +962,11 @@ export type Database = {
           is_active: boolean
           name: string
           price: number
+          qc_status: string | null
           retailer_id: string
+          sku: string | null
           stock_quantity: number
+          tags: string[] | null
           updated_at: string
         }
         Insert: {
@@ -791,8 +979,11 @@ export type Database = {
           is_active?: boolean
           name: string
           price: number
+          qc_status?: string | null
           retailer_id: string
+          sku?: string | null
           stock_quantity?: number
+          tags?: string[] | null
           updated_at?: string
         }
         Update: {
@@ -805,8 +996,11 @@ export type Database = {
           is_active?: boolean
           name?: string
           price?: number
+          qc_status?: string | null
           retailer_id?: string
+          sku?: string | null
           stock_quantity?: number
+          tags?: string[] | null
           updated_at?: string
         }
         Relationships: []
@@ -1018,6 +1212,10 @@ export type Database = {
           transaction_amount: number
         }
         Returns: number
+      }
+      generate_b2b_order_number: {
+        Args: Record<PropertyKey, never>
+        Returns: string
       }
       get_commission_rate: {
         Args: { user_role: Database["public"]["Enums"]["user_role"] }
