@@ -27,6 +27,8 @@ import { useManufacturerProducts } from '@/hooks/useManufacturerProducts';
 import { BulkPriceUpdateModal } from '@/components/products/BulkPriceUpdateModal';
 import { InventorySyncModal } from '@/components/products/InventorySyncModal';
 import { CategoryManagementModal } from '@/components/products/CategoryManagementModal';
+import { BulkUploadModal } from '@/components/products/BulkUploadModal';
+import { ProductFormModal } from '@/components/products/ProductFormModal';
 
 const ManufacturerProducts = () => {
   const [searchTerm, setSearchTerm] = useState('');
@@ -38,6 +40,8 @@ const ManufacturerProducts = () => {
   const [bulkPriceModalOpen, setBulkPriceModalOpen] = useState(false);
   const [inventorySyncModalOpen, setInventorySyncModalOpen] = useState(false);
   const [categoryModalOpen, setCategoryModalOpen] = useState(false);
+  const [bulkUploadModalOpen, setBulkUploadModalOpen] = useState(false);
+  const [addProductModalOpen, setAddProductModalOpen] = useState(false);
 
   const {
     products,
@@ -50,7 +54,12 @@ const ManufacturerProducts = () => {
     createCategory,
     updateCategory,
     deleteCategory,
+    fetchProducts,
   } = useManufacturerProducts();
+
+  const handleProductsRefresh = () => {
+    fetchProducts();
+  };
 
   const getStatusBadge = (product: any) => {
     if (product.stock_quantity === 0) {
@@ -129,11 +138,11 @@ const ManufacturerProducts = () => {
             <Download className="mr-2 h-4 w-4" />
             Download Template
           </Button>
-          <Button variant="outline">
+          <Button variant="outline" onClick={() => setBulkUploadModalOpen(true)}>
             <Upload className="mr-2 h-4 w-4" />
             Bulk Upload
           </Button>
-          <Button>
+          <Button onClick={() => setAddProductModalOpen(true)}>
             <Plus className="mr-2 h-4 w-4" />
             Add Product
           </Button>
@@ -416,6 +425,18 @@ const ManufacturerProducts = () => {
         onCreateCategory={createCategory}
         onUpdateCategory={updateCategory}
         onDeleteCategory={deleteCategory}
+      />
+
+      <BulkUploadModal
+        isOpen={bulkUploadModalOpen}
+        onClose={() => setBulkUploadModalOpen(false)}
+        onSuccess={handleProductsRefresh}
+      />
+
+      <ProductFormModal
+        isOpen={addProductModalOpen}
+        onClose={() => setAddProductModalOpen(false)}
+        onSuccess={handleProductsRefresh}
       />
     </div>
   );
