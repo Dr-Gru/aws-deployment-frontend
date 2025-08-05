@@ -39,41 +39,13 @@ export const useWishlist = () => {
 
     setLoading(true);
     try {
-      // Note: This assumes a wishlist table exists. If not, we'll create one via migration
-      const { data, error } = await supabase
-        .from('wishlist')
-        .select(`
-          *,
-          products (
-            id,
-            name,
-            price,
-            currency,
-            image_url,
-            retailer_id,
-            stock_quantity
-          ),
-          services (
-            id,
-            name,
-            price,
-            currency,
-            image_url,
-            vendor_id,
-            duration_minutes
-          )
-        `)
-        .eq('user_id', user.id)
-        .order('created_at', { ascending: false });
-
-      if (error) {
-        // Table might not exist yet
-        console.warn('Wishlist table not found:', error);
+      // For now, we'll use localStorage until the wishlist table types are available
+      const savedWishlist = localStorage.getItem(`urembo_wishlist_${user.id}`);
+      if (savedWishlist) {
+        setWishlistItems(JSON.parse(savedWishlist));
+      } else {
         setWishlistItems([]);
-        return;
       }
-
-      setWishlistItems(data || []);
     } catch (error) {
       console.error('Error fetching wishlist:', error);
       setWishlistItems([]);
@@ -93,25 +65,31 @@ export const useWishlist = () => {
     }
 
     try {
-      const { error } = await supabase
-        .from('wishlist')
-        .insert({
-          user_id: user.id,
-          item_id: itemId,
-          item_type: itemType,
-        });
+      // For now, use localStorage until wishlist table types are available
+      const newItem: WishlistItem = {
+        id: `wishlist_${Date.now()}`,
+        user_id: user.id,
+        item_id: itemId,
+        item_type: itemType,
+        created_at: new Date().toISOString(),
+      };
 
-      if (error) {
-        if (error.code === '23505') { // Unique constraint violation
-          toast({
-            title: "Item already in wishlist",
-            description: "This item is already in your wishlist",
-            variant: "destructive",
-          });
-          return false;
-        }
-        throw new Error(error.message);
+      const savedWishlist = localStorage.getItem(`urembo_wishlist_${user.id}`);
+      let currentItems: WishlistItem[] = savedWishlist ? JSON.parse(savedWishlist) : [];
+      
+      // Check if item already exists
+      const exists = currentItems.some(item => item.item_id === itemId && item.item_type === itemType);
+      if (exists) {
+        toast({
+          title: "Item already in wishlist",
+          description: "This item is already in your wishlist",
+          variant: "destructive",
+        });
+        return false;
       }
+
+      currentItems.push(newItem);
+      localStorage.setItem(`urembo_wishlist_${user.id}`, JSON.stringify(currentItems));
 
       toast({
         title: "Added to wishlist",
@@ -133,16 +111,15 @@ export const useWishlist = () => {
   };
 
   const removeFromWishlist = async (wishlistItemId: string): Promise<boolean> => {
-    try {
-      const { error } = await supabase
-        .from('wishlist')
-        .delete()
-        .eq('id', wishlistItemId)
-        .eq('user_id', user?.id);
+    if (!user) return false;
 
-      if (error) {
-        throw new Error(error.message);
-      }
+    try {
+      // For now, use localStorage until wishlist table types are available
+      const savedWishlist = localStorage.getItem(`urembo_wishlist_${user.id}`);
+      let currentItems: WishlistItem[] = savedWishlist ? JSON.parse(savedWishlist) : [];
+      
+      currentItems = currentItems.filter(item => item.id !== wishlistItemId);
+      localStorage.setItem(`urembo_wishlist_${user.id}`, JSON.stringify(currentItems));
 
       toast({
         title: "Removed from wishlist",
