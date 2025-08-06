@@ -82,8 +82,11 @@ export const Navigation = () => {
               
               {userProfile.role === 'vendor' && (
                 <>
-                  <Link to="/services" className="text-sm font-medium hover:text-primary transition-colors">
+                  <Link to="/vendor/services" className="text-sm font-medium hover:text-primary transition-colors">
                     My Services
+                  </Link>
+                  <Link to="/vendor/schedule" className="text-sm font-medium hover:text-primary transition-colors">
+                    Schedule
                   </Link>
                   <Link to="/appointments" className="text-sm font-medium hover:text-primary transition-colors">
                     Appointments
@@ -242,8 +245,11 @@ export const Navigation = () => {
                   
                   {userProfile?.role === 'vendor' && (
                     <>
-                      <Link to="/services" className="text-sm font-medium hover:text-primary transition-colors p-2 hover:bg-muted rounded" onClick={() => setMobileMenuOpen(false)}>
+                      <Link to="/vendor/services" className="text-sm font-medium hover:text-primary transition-colors p-2 hover:bg-muted rounded" onClick={() => setMobileMenuOpen(false)}>
                         My Services
+                      </Link>
+                      <Link to="/vendor/schedule" className="text-sm font-medium hover:text-primary transition-colors p-2 hover:bg-muted rounded" onClick={() => setMobileMenuOpen(false)}>
+                        Schedule
                       </Link>
                       <Link to="/appointments" className="text-sm font-medium hover:text-primary transition-colors p-2 hover:bg-muted rounded" onClick={() => setMobileMenuOpen(false)}>
                         Appointments

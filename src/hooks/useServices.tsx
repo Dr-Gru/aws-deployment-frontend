@@ -26,6 +26,9 @@ export interface CreateServiceData {
   currency?: string;
   category?: string;
   image_url?: string;
+  delivery_method?: string;
+  metadata?: any;
+  is_active?: boolean;
 }
 
 export const useServices = () => {

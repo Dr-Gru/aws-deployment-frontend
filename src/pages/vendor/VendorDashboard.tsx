@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { useAuth } from "@/contexts/AuthContext";
 import { CalendarDays, Clock, DollarSign, Star, Users, Calendar, BarChart3, MessageSquare } from "lucide-react";
+import { Link } from "react-router-dom";
 
 const VendorDashboard = () => {
   const { userProfile } = useAuth();
@@ -88,13 +89,17 @@ const VendorDashboard = () => {
           <p className="text-muted-foreground mt-2">Manage your services, appointments, and grow your business.</p>
         </div>
         <div className="flex gap-3">
-          <Button variant="outline">
-            <Calendar className="h-4 w-4 mr-2" />
-            View Calendar
+          <Button variant="outline" asChild>
+            <Link to="/vendor/schedule">
+              <Calendar className="h-4 w-4 mr-2" />
+              View Calendar
+            </Link>
           </Button>
-          <Button>
-            <CalendarDays className="h-4 w-4 mr-2" />
-            New Appointment
+          <Button asChild>
+            <Link to="/vendor/services">
+              <CalendarDays className="h-4 w-4 mr-2" />
+              Manage Services
+            </Link>
           </Button>
         </div>
       </div>
@@ -178,8 +183,10 @@ const VendorDashboard = () => {
                 </div>
               ))}
             </div>
-            <Button variant="outline" className="w-full mt-4">
-              View All Appointments
+            <Button variant="outline" className="w-full mt-4" asChild>
+              <Link to="/vendor/schedule">
+                View All Appointments
+              </Link>
             </Button>
           </CardContent>
         </Card>
@@ -207,8 +214,10 @@ const VendorDashboard = () => {
                 </div>
               ))}
             </div>
-            <Button variant="outline" className="w-full mt-4">
-              Manage Services
+            <Button variant="outline" className="w-full mt-4" asChild>
+              <Link to="/vendor/services">
+                Manage Services
+              </Link>
             </Button>
           </CardContent>
         </Card>
@@ -222,13 +231,17 @@ const VendorDashboard = () => {
         </CardHeader>
         <CardContent>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-            <Button variant="outline" className="h-16 flex-col">
-              <Users className="h-5 w-5 mb-2" />
-              Manage Services
+            <Button variant="outline" className="h-16 flex-col" asChild>
+              <Link to="/vendor/services">
+                <Users className="h-5 w-5 mb-2" />
+                Manage Services
+              </Link>
             </Button>
-            <Button variant="outline" className="h-16 flex-col">
-              <CalendarDays className="h-5 w-5 mb-2" />
-              Schedule Management
+            <Button variant="outline" className="h-16 flex-col" asChild>
+              <Link to="/vendor/schedule">
+                <CalendarDays className="h-5 w-5 mb-2" />
+                Schedule Management
+              </Link>
             </Button>
             <Button variant="outline" className="h-16 flex-col">
               <BarChart3 className="h-5 w-5 mb-2" />

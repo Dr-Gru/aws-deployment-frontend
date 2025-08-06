@@ -29,6 +29,8 @@ import Appointments from "./pages/Appointments";
 import Staff from "./pages/Staff";
 import Search from "./pages/Search";
 import LiveShopping from "./pages/LiveShopping";
+import VendorServices from "./pages/vendor/VendorServices";
+import VendorSchedule from "./pages/vendor/VendorSchedule";
 
 const queryClient = new QueryClient();
 
@@ -93,6 +95,16 @@ const App = () => (
                 <Route path="/staff" element={
                   <ProtectedRoute requiredRole="vendor">
                     <Staff />
+                  </ProtectedRoute>
+                } />
+                <Route path="/vendor/services" element={
+                  <ProtectedRoute requiredRole="vendor">
+                    <VendorServices />
+                  </ProtectedRoute>
+                } />
+                <Route path="/vendor/schedule" element={
+                  <ProtectedRoute requiredRole="vendor">
+                    <VendorSchedule />
                   </ProtectedRoute>
                 } />
                 
