@@ -1125,11 +1125,13 @@ export type Database = {
           category: string | null
           created_at: string
           currency: string
+          delivery_method: string | null
           description: string | null
           duration_minutes: number
           id: string
           image_url: string | null
           is_active: boolean
+          metadata: Json | null
           name: string
           price: number
           updated_at: string
@@ -1139,11 +1141,13 @@ export type Database = {
           category?: string | null
           created_at?: string
           currency?: string
+          delivery_method?: string | null
           description?: string | null
           duration_minutes?: number
           id?: string
           image_url?: string | null
           is_active?: boolean
+          metadata?: Json | null
           name: string
           price: number
           updated_at?: string
@@ -1153,11 +1157,13 @@ export type Database = {
           category?: string | null
           created_at?: string
           currency?: string
+          delivery_method?: string | null
           description?: string | null
           duration_minutes?: number
           id?: string
           image_url?: string | null
           is_active?: boolean
+          metadata?: Json | null
           name?: string
           price?: number
           updated_at?: string

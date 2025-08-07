@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
@@ -45,6 +45,7 @@ export const ServiceFormModal = ({ open, onOpenChange, service, onSuccess }: Ser
   const { staff, fetchStaff } = useStaff();
   const [imageUrl, setImageUrl] = useState(service?.image_url || '');
   const [selectedStaff, setSelectedStaff] = useState<string[]>([]);
+  const [selectedDeliveryMethods, setSelectedDeliveryMethods] = useState<string[]>([]);
   const [isDraft, setIsDraft] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
 
@@ -60,17 +61,25 @@ export const ServiceFormModal = ({ open, onOpenChange, service, onSuccess }: Ser
     },
   });
 
+  // Fetch staff when modal opens
+  useEffect(() => {
+    if (open) {
+      fetchStaff();
+    }
+  }, [open, fetchStaff]);
+
   const onSubmit = async (data: CreateServiceData) => {
     setIsLoading(true);
     try {
       const serviceData = {
         ...data,
         image_url: imageUrl,
-        // Add metadata for delivery method and assigned staff
-          metadata: {
-            assigned_staff: selectedStaff,
-            is_draft: isDraft,
-          }
+        delivery_method: selectedDeliveryMethods.join(','),
+        metadata: {
+          assigned_staff: selectedStaff,
+          delivery_methods: selectedDeliveryMethods,
+        },
+        is_active: !isDraft
       };
 
       let result;
@@ -235,7 +244,14 @@ export const ServiceFormModal = ({ open, onOpenChange, service, onSuccess }: Ser
                   <div key={method.value} className="flex items-center space-x-2">
                     <Checkbox 
                       id={method.value}
-                      // Add delivery method handling logic
+                      checked={selectedDeliveryMethods.includes(method.value)}
+                      onCheckedChange={(checked) => {
+                        if (checked) {
+                          setSelectedDeliveryMethods([...selectedDeliveryMethods, method.value]);
+                        } else {
+                          setSelectedDeliveryMethods(selectedDeliveryMethods.filter(m => m !== method.value));
+                        }
+                      }}
                     />
                     <label htmlFor={method.value} className="text-sm">
                       {method.label}
