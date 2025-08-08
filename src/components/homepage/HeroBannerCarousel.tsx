@@ -58,7 +58,7 @@ export const HeroBannerCarousel: React.FC = () => {
   const currentBanner = activeBanners[currentIndex];
 
   return (
-    <section className="relative w-full h-[400px] md:h-[500px] overflow-hidden">
+    <section className="relative w-full h-[400px] md:h-[500px] overflow-hidden -mx-4 md:mx-0">
       {/* Banner Image */}
       <div className="absolute inset-0">
         <img

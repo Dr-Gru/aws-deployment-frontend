@@ -91,8 +91,10 @@ export default function Index() {
       {/* Main Navigation */}
       <MainNavigation />
 
-      {/* Hero Banner Carousel */}
-      <HeroBannerCarousel />
+      {/* Hero Banner Carousel - Full Width */}
+      <div className="w-full">
+        <HeroBannerCarousel />
+      </div>
 
       <div className="container mx-auto px-4 py-6 space-y-16">
 

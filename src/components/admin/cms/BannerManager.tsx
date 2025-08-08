@@ -22,6 +22,8 @@ export const BannerManager = () => {
     mobile_image_url: '',
     cta_text: '',
     cta_link: '',
+    cta_text_2: '',
+    cta_link_2: '',
     position: 0,
     is_active: true
   });
@@ -34,6 +36,8 @@ export const BannerManager = () => {
       mobile_image_url: '',
       cta_text: '',
       cta_link: '',
+      cta_text_2: '',
+      cta_link_2: '',
       position: 0,
       is_active: true
     });
@@ -48,6 +52,8 @@ export const BannerManager = () => {
       mobile_image_url: banner.mobile_image_url || '',
       cta_text: banner.cta_text || '',
       cta_link: banner.cta_link || '',
+      cta_text_2: banner.cta_text_2 || '',
+      cta_link_2: banner.cta_link_2 || '',
       position: banner.position,
       is_active: banner.is_active
     });
@@ -186,7 +192,7 @@ export const BannerManager = () => {
 
               <div className="grid gap-4 md:grid-cols-2">
                 <div className="space-y-2">
-                  <Label htmlFor="cta-text">CTA Text</Label>
+                  <Label htmlFor="cta-text">Primary CTA Text</Label>
                   <Input
                     id="cta-text"
                     value={formData.cta_text}
@@ -195,12 +201,33 @@ export const BannerManager = () => {
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="cta-link">CTA Link</Label>
+                  <Label htmlFor="cta-link">Primary CTA Link</Label>
                   <Input
                     id="cta-link"
                     value={formData.cta_link}
                     onChange={(e) => setFormData(prev => ({ ...prev, cta_link: e.target.value }))}
                     placeholder="/products"
+                  />
+                </div>
+              </div>
+
+              <div className="grid gap-4 md:grid-cols-2">
+                <div className="space-y-2">
+                  <Label htmlFor="cta-text-2">Secondary CTA Text</Label>
+                  <Input
+                    id="cta-text-2"
+                    value={formData.cta_text_2}
+                    onChange={(e) => setFormData(prev => ({ ...prev, cta_text_2: e.target.value }))}
+                    placeholder="Learn More"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="cta-link-2">Secondary CTA Link</Label>
+                  <Input
+                    id="cta-link-2"
+                    value={formData.cta_link_2}
+                    onChange={(e) => setFormData(prev => ({ ...prev, cta_link_2: e.target.value }))}
+                    placeholder="/about"
                   />
                 </div>
               </div>
@@ -268,15 +295,26 @@ export const BannerManager = () => {
                     {banner.subtitle && (
                       <p className="text-sm text-muted-foreground mb-2">{banner.subtitle}</p>
                     )}
-                    {banner.cta_text && (
-                      <div className="flex items-center gap-2 text-sm">
-                        <ExternalLink className="h-3 w-3" />
-                        <span>{banner.cta_text}</span>
-                        {banner.cta_link && (
-                          <span className="text-muted-foreground">→ {banner.cta_link}</span>
-                        )}
-                      </div>
-                    )}
+                    <div className="space-y-1">
+                      {banner.cta_text && (
+                        <div className="flex items-center gap-2 text-sm">
+                          <ExternalLink className="h-3 w-3" />
+                          <span>{banner.cta_text}</span>
+                          {banner.cta_link && (
+                            <span className="text-muted-foreground">→ {banner.cta_link}</span>
+                          )}
+                        </div>
+                      )}
+                      {banner.cta_text_2 && (
+                        <div className="flex items-center gap-2 text-sm">
+                          <ExternalLink className="h-3 w-3" />
+                          <span>{banner.cta_text_2}</span>
+                          {banner.cta_link_2 && (
+                            <span className="text-muted-foreground">→ {banner.cta_link_2}</span>
+                          )}
+                        </div>
+                      )}
+                    </div>
                   </div>
                   <div className="flex items-center gap-2">
                     <Button
