@@ -79,23 +79,23 @@ export const MainNavigation: React.FC = () => {
             ))}
             
             {/* Partner with Us Dropdown */}
-            <NavigationMenuItem>
+            <NavigationMenuItem className="relative">
               <NavigationMenuTrigger className="flex items-center space-x-2 h-10 px-4 bg-transparent hover:bg-accent hover:text-accent-foreground data-[state=open]:bg-accent data-[state=open]:text-accent-foreground">
                 <HandHeart className="h-4 w-4" />
                 <span>Partner with Us</span>
               </NavigationMenuTrigger>
-              <NavigationMenuContent className="min-w-[300px] bg-background border border-border shadow-lg z-50 absolute top-full left-0">
+              <NavigationMenuContent className="min-w-[280px] md:min-w-[320px] bg-popover border border-border rounded-md shadow-lg z-[100] p-0">
                 <div className="p-4 space-y-3">
-                  <div className="text-sm font-medium text-foreground mb-3">
+                  <div className="text-sm font-medium text-popover-foreground mb-3">
                     Join our marketplace
                   </div>
                   {partnerOptions.map((option) => (
                     <Link 
                       key={option.name}
                       to={option.href}
-                      className="block p-3 rounded-md hover:bg-accent hover:text-accent-foreground transition-colors"
+                      className="block p-3 rounded-md hover:bg-accent hover:text-accent-foreground transition-colors border border-transparent hover:border-border"
                     >
-                      <div className="font-medium text-sm text-foreground">
+                      <div className="font-medium text-sm text-popover-foreground">
                         {option.name}
                       </div>
                       <div className="text-xs text-muted-foreground mt-1">
