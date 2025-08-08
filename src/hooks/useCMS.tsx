@@ -11,6 +11,8 @@ export interface CMSBanner {
   mobile_image_url?: string;
   cta_text?: string;
   cta_link?: string;
+  cta_text_2?: string;
+  cta_link_2?: string;
   position: number;
   is_active: boolean;
   created_at: string;

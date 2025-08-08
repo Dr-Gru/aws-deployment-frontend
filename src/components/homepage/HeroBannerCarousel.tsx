@@ -1,157 +1,149 @@
 import React, { useState, useEffect } from 'react';
-import { ChevronLeft, ChevronRight, Play, Pause } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { useCMS } from '@/hooks/useCMS';
 
-export const HeroBannerCarousel = () => {
-  const { banners } = useCMS();
-  const [currentSlide, setCurrentSlide] = useState(0);
-  const [isAutoPlaying, setIsAutoPlaying] = useState(true);
+export const HeroBannerCarousel: React.FC = () => {
+  const { banners, loading } = useCMS();
+  const [currentIndex, setCurrentIndex] = useState(0);
+  const [isMobile, setIsMobile] = useState(false);
 
-  const activeBanners = banners.filter(banner => banner.is_active)
-    .sort((a, b) => a.position - b.position);
+  // Filter active banners and sort by position
+  const activeBanners = banners.filter(banner => banner.is_active).sort((a, b) => a.position - b.position);
 
   useEffect(() => {
-    if (!isAutoPlaying || activeBanners.length <= 1) return;
+    const checkMobile = () => setIsMobile(window.innerWidth < 768);
+    checkMobile();
+    window.addEventListener('resize', checkMobile);
+    return () => window.removeEventListener('resize', checkMobile);
+  }, []);
 
+  // Auto-advance carousel
+  useEffect(() => {
+    if (activeBanners.length <= 1) return;
+    
     const interval = setInterval(() => {
-      setCurrentSlide((prev) => (prev + 1) % activeBanners.length);
+      setCurrentIndex((prevIndex) => 
+        prevIndex === activeBanners.length - 1 ? 0 : prevIndex + 1
+      );
     }, 5000);
 
     return () => clearInterval(interval);
-  }, [isAutoPlaying, activeBanners.length]);
-
-  const goToSlide = (index: number) => {
-    setCurrentSlide(index);
-  };
+  }, [activeBanners.length]);
 
   const nextSlide = () => {
-    setCurrentSlide((prev) => (prev + 1) % activeBanners.length);
+    setCurrentIndex((prevIndex) => 
+      prevIndex === activeBanners.length - 1 ? 0 : prevIndex + 1
+    );
   };
 
   const prevSlide = () => {
-    setCurrentSlide((prev) => (prev - 1 + activeBanners.length) % activeBanners.length);
+    setCurrentIndex((prevIndex) => 
+      prevIndex === 0 ? activeBanners.length - 1 : prevIndex - 1
+    );
   };
 
-  if (activeBanners.length === 0) {
+  if (loading || activeBanners.length === 0) {
     return (
-      <section className="relative h-[400px] md:h-[500px] lg:h-[600px] bg-gradient-to-br from-primary/10 to-primary/5 rounded-2xl overflow-hidden mb-8">
-        <div className="absolute inset-0 flex items-center justify-center">
-          <div className="text-center space-y-4">
-            <h1 className="text-4xl md:text-6xl font-bold text-foreground">
-              Urembo Hub
-            </h1>
-            <p className="text-xl md:text-2xl text-muted-foreground max-w-2xl">
-              Kenya's Premier Beauty & Wellness Marketplace
-            </p>
-            <Button size="lg" className="mt-6">
-              Explore Now
-            </Button>
-          </div>
+      <section className="relative w-full h-[400px] md:h-[500px] bg-gradient-to-br from-purple-900 via-blue-900 to-indigo-900 flex items-center justify-center">
+        <div className="text-white text-center">
+          <h1 className="text-4xl md:text-6xl font-bold mb-4">Welcome to Urembo Hub</h1>
+          <p className="text-lg md:text-xl opacity-90">Your beauty marketplace is loading...</p>
         </div>
       </section>
     );
   }
 
-  const currentBanner = activeBanners[currentSlide];
+  const currentBanner = activeBanners[currentIndex];
 
   return (
-    <section className="relative h-[400px] md:h-[500px] lg:h-[600px] rounded-2xl overflow-hidden mb-8">
-      {/* Banner Images */}
-      <div className="relative w-full h-full">
-        {activeBanners.map((banner, index) => (
-          <div
-            key={banner.id}
-            className={`absolute inset-0 transition-transform duration-500 ease-in-out ${
-              index === currentSlide ? 'translate-x-0' : 
-              index < currentSlide ? '-translate-x-full' : 'translate-x-full'
-            }`}
-          >
-            <picture>
-              <source 
-                media="(max-width: 768px)" 
-                srcSet={banner.mobile_image_url || banner.image_url} 
-              />
-              <img
-                src={banner.image_url}
-                alt={banner.title}
-                className="w-full h-full object-cover"
-                loading={index === 0 ? 'eager' : 'lazy'}
-              />
-            </picture>
-            
-            {/* Overlay */}
-            <div className="absolute inset-0 bg-black/30" />
-            
-            {/* Content */}
-            <div className="absolute inset-0 flex items-center">
-              <div className="container mx-auto px-6 md:px-12">
-                <div className="max-w-2xl text-white">
-                  <h1 className="text-3xl md:text-5xl lg:text-6xl font-bold mb-4 leading-tight">
-                    {banner.title}
-                  </h1>
-                  {banner.subtitle && (
-                    <p className="text-lg md:text-xl lg:text-2xl mb-8 text-white/90">
-                      {banner.subtitle}
-                    </p>
-                  )}
-                  {banner.cta_text && banner.cta_link && (
-                    <Button 
-                      size="lg" 
-                      className="bg-white text-primary hover:bg-white/90 text-base md:text-lg px-8 py-3"
-                      asChild
-                    >
-                      <a href={banner.cta_link}>
-                        {banner.cta_text}
-                      </a>
-                    </Button>
-                  )}
-                </div>
-              </div>
-            </div>
-          </div>
-        ))}
+    <section className="relative w-full h-[400px] md:h-[500px] overflow-hidden">
+      {/* Banner Image */}
+      <div className="absolute inset-0">
+        <img
+          src={isMobile && currentBanner.mobile_image_url ? currentBanner.mobile_image_url : currentBanner.image_url}
+          alt={currentBanner.title}
+          className="w-full h-full object-cover"
+        />
+        <div className="absolute inset-0 bg-black/40" />
       </div>
 
-      {/* Navigation Controls */}
+      {/* Content */}
+      <div className="relative z-10 container mx-auto px-4 h-full flex items-center">
+        <div className="max-w-3xl text-white">
+          <h1 className="text-4xl md:text-6xl font-bold mb-4 leading-tight">
+            {currentBanner.title}
+          </h1>
+          
+          {currentBanner.subtitle && (
+            <p className="text-lg md:text-xl mb-8 opacity-90 leading-relaxed">
+              {currentBanner.subtitle}
+            </p>
+          )}
+
+          {/* Action Buttons */}
+          <div className="flex flex-col sm:flex-row gap-4">
+            {currentBanner.cta_text && currentBanner.cta_link && (
+              <Button 
+                size="lg" 
+                className="px-8 py-3 bg-white text-black hover:bg-white/90 text-lg font-semibold"
+                asChild
+              >
+                <Link to={currentBanner.cta_link}>
+                  {currentBanner.cta_text}
+                </Link>
+              </Button>
+            )}
+            
+            {currentBanner.cta_text_2 && currentBanner.cta_link_2 && (
+              <Button 
+                size="lg" 
+                variant="outline" 
+                className="px-8 py-3 border-white/30 text-white hover:bg-white/10 text-lg backdrop-blur-sm"
+                asChild
+              >
+                <Link to={currentBanner.cta_link_2}>
+                  {currentBanner.cta_text_2}
+                </Link>
+              </Button>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* Navigation Controls - Only show if more than one banner */}
       {activeBanners.length > 1 && (
         <>
-          {/* Previous/Next Buttons */}
+          {/* Arrow Navigation */}
           <button
             onClick={prevSlide}
-            className="absolute left-4 top-1/2 -translate-y-1/2 bg-white/10 backdrop-blur-sm text-white p-2 rounded-full hover:bg-white/20 transition-colors"
-            aria-label="Previous slide"
+            className="absolute left-4 top-1/2 transform -translate-y-1/2 z-20 bg-black/20 hover:bg-black/40 text-white p-2 rounded-full transition-all backdrop-blur-sm"
+            aria-label="Previous banner"
           >
             <ChevronLeft className="h-6 w-6" />
           </button>
           
           <button
             onClick={nextSlide}
-            className="absolute right-4 top-1/2 -translate-y-1/2 bg-white/10 backdrop-blur-sm text-white p-2 rounded-full hover:bg-white/20 transition-colors"
-            aria-label="Next slide"
+            className="absolute right-4 top-1/2 transform -translate-y-1/2 z-20 bg-black/20 hover:bg-black/40 text-white p-2 rounded-full transition-all backdrop-blur-sm"
+            aria-label="Next banner"
           >
             <ChevronRight className="h-6 w-6" />
           </button>
 
-          {/* Play/Pause Button */}
-          <button
-            onClick={() => setIsAutoPlaying(!isAutoPlaying)}
-            className="absolute top-4 right-4 bg-white/10 backdrop-blur-sm text-white p-2 rounded-full hover:bg-white/20 transition-colors"
-            aria-label={isAutoPlaying ? "Pause autoplay" : "Start autoplay"}
-          >
-            {isAutoPlaying ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
-          </button>
-
-          {/* Slide Indicators */}
-          <div className="absolute bottom-6 left-1/2 -translate-x-1/2 flex space-x-2">
+          {/* Dot Indicators */}
+          <div className="absolute bottom-6 left-1/2 transform -translate-x-1/2 z-20 flex space-x-2">
             {activeBanners.map((_, index) => (
               <button
                 key={index}
-                onClick={() => goToSlide(index)}
-                className={`w-3 h-3 rounded-full transition-colors ${
-                  index === currentSlide ? 'bg-white' : 'bg-white/50'
+                onClick={() => setCurrentIndex(index)}
+                className={`w-3 h-3 rounded-full transition-all ${
+                  index === currentIndex
+                    ? 'bg-white'
+                    : 'bg-white/40 hover:bg-white/60'
                 }`}
-                aria-label={`Go to slide ${index + 1}`}
+                aria-label={`Go to banner ${index + 1}`}
               />
             ))}
           </div>

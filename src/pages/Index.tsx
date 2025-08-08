@@ -1,7 +1,7 @@
 import React from 'react';
 import { MainHeader } from '@/components/layout/MainHeader';
 import { MainNavigation } from '@/components/layout/MainNavigation';
-import { CosmosHeroBanner } from '@/components/layout/CosmosHeroBanner';
+import { HeroBannerCarousel } from '@/components/homepage/HeroBannerCarousel';
 import { CategoriesSection } from '@/components/homepage/CategoriesSection';
 import { FeaturedSections } from '@/components/homepage/FeaturedSections';
 import { LiveShoppingSection } from '@/components/homepage/LiveShoppingSection';
@@ -91,8 +91,8 @@ export default function Index() {
       {/* Main Navigation */}
       <MainNavigation />
 
-      {/* Cosmos Hero Banner */}
-      <CosmosHeroBanner />
+      {/* Hero Banner Carousel */}
+      <HeroBannerCarousel />
 
       <div className="container mx-auto px-4 py-6 space-y-16">
 

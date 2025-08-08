@@ -19,28 +19,28 @@ export const CategoriesSection = () => {
   const serviceCategories = [
     {
       name: 'Hair Services',
-      icon: <Scissors className="h-6 w-6" />,
+      image: 'https://images.unsplash.com/photo-1560066984-138dadb4c035?w=400&h=300&fit=crop&auto=format',
       color: 'bg-pink-100 text-pink-600 dark:bg-pink-900/20 dark:text-pink-400',
       href: '/category/beauty',
       count: '150+ providers'
     },
     {
       name: 'Beauty & Makeup',
-      icon: <Palette className="h-6 w-6" />,
+      image: 'https://images.unsplash.com/photo-1487412912498-0447578fcca8?w=400&h=300&fit=crop&auto=format',
       color: 'bg-purple-100 text-purple-600 dark:bg-purple-900/20 dark:text-purple-400',
       href: '/category/beauty',
       count: '200+ providers'
     },
     {
       name: 'Spa & Wellness',
-      icon: <Sparkles className="h-6 w-6" />,
+      image: 'https://images.unsplash.com/photo-1544161515-4ab6ce6db874?w=400&h=300&fit=crop&auto=format',
       color: 'bg-blue-100 text-blue-600 dark:bg-blue-900/20 dark:text-blue-400',
       href: '/category/fitness',
       count: '80+ providers'
     },
     {
       name: 'Nail Care',
-      icon: <Heart className="h-6 w-6" />,
+      image: 'https://images.unsplash.com/photo-1610992015732-2449b76344bc?w=400&h=300&fit=crop&auto=format',
       color: 'bg-red-100 text-red-600 dark:bg-red-900/20 dark:text-red-400',
       href: '/category/beauty',
       count: '120+ providers'
@@ -50,28 +50,28 @@ export const CategoriesSection = () => {
   const productCategories = [
     {
       name: 'Hair Products',
-      icon: <Package className="h-6 w-6" />,
+      image: 'https://images.unsplash.com/photo-1522338140262-f46f5913618a?w=400&h=300&fit=crop&auto=format',
       color: 'bg-green-100 text-green-600 dark:bg-green-900/20 dark:text-green-400',
       href: '/shop?category=hair',
       count: '1,000+ products'
     },
     {
       name: 'Skincare',
-      icon: <Sparkles className="h-6 w-6" />,
+      image: 'https://images.unsplash.com/photo-1556229010-8c5217ac6588?w=400&h=300&fit=crop&auto=format',
       color: 'bg-yellow-100 text-yellow-600 dark:bg-yellow-900/20 dark:text-yellow-400',
       href: '/shop?category=skincare',
       count: '800+ products'
     },
     {
       name: 'Makeup',
-      icon: <Palette className="h-6 w-6" />,
+      image: 'https://images.unsplash.com/photo-1596462502278-27bfdc403348?w=400&h=300&fit=crop&auto=format',
       color: 'bg-orange-100 text-orange-600 dark:bg-orange-900/20 dark:text-orange-400',
       href: '/shop?category=makeup',
       count: '1,200+ products'
     },
     {
       name: 'Accessories',
-      icon: <Gem className="h-6 w-6" />,
+      image: 'https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?w=400&h=300&fit=crop&auto=format',
       color: 'bg-indigo-100 text-indigo-600 dark:bg-indigo-900/20 dark:text-indigo-400',
       href: '/shop?category=accessories',
       count: '500+ products'
@@ -80,15 +80,22 @@ export const CategoriesSection = () => {
 
   const CategoryCard = ({ category }: { category: any }) => (
     <Link to={category.href}>
-      <Card className="group cursor-pointer hover:shadow-lg transition-all duration-300 hover:-translate-y-1">
-        <CardContent className="p-6 text-center">
-          <div className={`inline-flex p-4 rounded-2xl mb-4 transition-transform group-hover:scale-110 ${category.color}`}>
-            {category.icon}
+      <Card className="group cursor-pointer hover:shadow-lg transition-all duration-300 hover:-translate-y-1 overflow-hidden">
+        <CardContent className="p-0">
+          <div className="relative h-40 overflow-hidden">
+            <img 
+              src={category.image} 
+              alt={category.name}
+              className="w-full h-full object-cover transition-transform group-hover:scale-110"
+            />
+            <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
           </div>
-          <h3 className="font-semibold text-base mb-1 group-hover:text-primary transition-colors">
-            {category.name}
-          </h3>
-          <p className="text-sm text-muted-foreground">{category.count}</p>
+          <div className="p-4 text-center">
+            <h3 className="font-semibold text-base mb-1 group-hover:text-primary transition-colors">
+              {category.name}
+            </h3>
+            <p className="text-sm text-muted-foreground">{category.count}</p>
+          </div>
         </CardContent>
       </Card>
     </Link>

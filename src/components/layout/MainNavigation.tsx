@@ -83,9 +83,8 @@ export const MainNavigation: React.FC = () => {
               <NavigationMenuTrigger className="flex items-center space-x-2 h-10 px-4 bg-transparent hover:bg-accent hover:text-accent-foreground data-[state=open]:bg-accent data-[state=open]:text-accent-foreground">
                 <HandHeart className="h-4 w-4" />
                 <span>Partner with Us</span>
-                <ChevronDown className="h-3 w-3" />
               </NavigationMenuTrigger>
-              <NavigationMenuContent className="min-w-[300px] bg-popover border border-border shadow-lg">
+              <NavigationMenuContent className="min-w-[300px] bg-background border border-border shadow-lg z-50">
                 <div className="p-4 space-y-3">
                   <div className="text-sm font-medium text-foreground mb-3">
                     Join our marketplace
