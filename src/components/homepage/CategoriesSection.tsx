@@ -42,7 +42,7 @@ export const CategoriesSection = () => {
     .map(cat => ({
       name: cat.title,
       image: cat.image_url,
-      href: '/shop',
+      href: `/category/${cat.title.toLowerCase().replace(/\s+/g, '-')}`,
       count: `${cat.provider_count}+ product${cat.provider_count !== 1 ? 's' : ''}`
     }));
 
