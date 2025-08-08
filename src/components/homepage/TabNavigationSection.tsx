@@ -1,5 +1,5 @@
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -11,7 +11,12 @@ import { useServices } from '@/hooks/useServices';
 export const TabNavigationSection = () => {
   const [activeTab, setActiveTab] = useState<'products' | 'services'>('products');
   const { products } = useProducts();
-  const { services } = useServices();
+  const { services, fetchServices } = useServices();
+
+  // Fetch services on component mount
+  useEffect(() => {
+    fetchServices(); // Fetch all services (no vendorId to get all)
+  }, [fetchServices]);
 
   const featuredProducts = products.filter(p => p.is_active).slice(0, 6);
   const featuredServices = services.filter(s => s.is_active).slice(0, 6);

@@ -42,11 +42,14 @@ export const useServices = () => {
       let query = supabase
         .from('services')
         .select('*')
-        .eq('is_active', true)
         .order('created_at', { ascending: false });
 
       if (vendorId) {
+        // When fetching for a specific vendor, get all their services (active and inactive)
         query = query.eq('vendor_id', vendorId);
+      } else {
+        // When fetching for public display, only get active services
+        query = query.eq('is_active', true);
       }
 
       const { data, error } = await query;
