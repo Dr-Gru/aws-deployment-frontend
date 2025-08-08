@@ -126,7 +126,7 @@ export const HeroBannerCarousel: React.FC = () => {
               <Button 
                 size="lg" 
                 variant="outline" 
-                className="px-8 py-3 border-white/30 text-white hover:bg-white/10 text-lg backdrop-blur-sm"
+                className="px-8 py-3 border-white/30 text-black bg-white text-lg backdrop-blur-sm"
                 asChild
               >
                 <Link to={currentBanner.cta_link_2}>
