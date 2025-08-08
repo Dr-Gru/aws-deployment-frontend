@@ -84,7 +84,7 @@ export const MainNavigation: React.FC = () => {
                 <HandHeart className="h-4 w-4" />
                 <span>Partner with Us</span>
               </NavigationMenuTrigger>
-              <NavigationMenuContent className="min-w-[300px] bg-background border border-border shadow-lg z-50">
+              <NavigationMenuContent className="min-w-[300px] bg-background border border-border shadow-lg z-50 absolute top-full left-0">
                 <div className="p-4 space-y-3">
                   <div className="text-sm font-medium text-foreground mb-3">
                     Join our marketplace

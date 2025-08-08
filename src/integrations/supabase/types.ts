@@ -173,7 +173,9 @@ export type Database = {
         Row: {
           created_at: string
           cta_link: string | null
+          cta_link_2: string | null
           cta_text: string | null
+          cta_text_2: string | null
           id: string
           image_url: string
           is_active: boolean
@@ -186,7 +188,9 @@ export type Database = {
         Insert: {
           created_at?: string
           cta_link?: string | null
+          cta_link_2?: string | null
           cta_text?: string | null
+          cta_text_2?: string | null
           id?: string
           image_url: string
           is_active?: boolean
@@ -199,7 +203,9 @@ export type Database = {
         Update: {
           created_at?: string
           cta_link?: string | null
+          cta_link_2?: string | null
           cta_text?: string | null
+          cta_text_2?: string | null
           id?: string
           image_url?: string
           is_active?: boolean

@@ -68,7 +68,7 @@ export const VendorCard = ({
           )}
 
           {/* Vendor Logo Badge - Overlapping bottom center */}
-          <div className="absolute -bottom-6 left-1/2 transform -translate-x-1/2 z-10">
+          <div className="absolute -bottom-6 left-1/2 transform -translate-x-1/2 z-30">
             <div className="w-12 h-12 rounded-full bg-background border-2 border-background shadow-lg overflow-hidden">
               <img
                 src={logo_url}
