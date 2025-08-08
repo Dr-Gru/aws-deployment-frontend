@@ -12,7 +12,8 @@ import {
   Plus,
   Edit,
   Eye,
-  Users
+  Users,
+  ShoppingBag
 } from 'lucide-react';
 import { useCMS } from '@/hooks/useCMS';
 import { BannerManager } from './cms/BannerManager';
@@ -22,6 +23,7 @@ import { PageBannerManager } from './cms/PageBannerManager';
 import { PopupManager } from './cms/PopupManager';
 import { EnhancedThemeManager } from './cms/EnhancedThemeManager';
 import { OnboardingManager } from './cms/OnboardingManager';
+import { ProductsServicesManager } from './cms/ProductsServicesManager';
 
 export const CMSDashboard = () => {
   const { 
@@ -68,7 +70,7 @@ export const CMSDashboard = () => {
       </div>
 
       <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
-        <TabsList className="grid w-full grid-cols-8 gap-1">
+        <TabsList className="grid w-full grid-cols-9 gap-1">
           <TabsTrigger value="overview" className="flex items-center gap-2">
             <Eye className="h-4 w-4" />
             Overview
@@ -80,6 +82,10 @@ export const CMSDashboard = () => {
           <TabsTrigger value="featured" className="flex items-center gap-2">
             <Star className="h-4 w-4" />
             Featured
+          </TabsTrigger>
+          <TabsTrigger value="products-services" className="flex items-center gap-2">
+            <ShoppingBag className="h-4 w-4" />
+            Products/Services
           </TabsTrigger>
           <TabsTrigger value="footer" className="flex items-center gap-2">
             <Globe className="h-4 w-4" />
@@ -266,6 +272,10 @@ export const CMSDashboard = () => {
 
         <TabsContent value="featured" className="space-y-6">
           <FeaturedItemsManager />
+        </TabsContent>
+
+        <TabsContent value="products-services" className="space-y-6">
+          <ProductsServicesManager />
         </TabsContent>
 
         <TabsContent value="footer" className="space-y-6">

@@ -21,69 +21,30 @@ import {
   CarouselNext,
   CarouselPrevious,
 } from '@/components/ui/carousel';
+import { useCMS } from '@/hooks/useCMS';
 
 export const CategoriesSection = () => {
-  const serviceCategories = [
-    {
-      name: 'Hair Services',
-      image: 'https://images.unsplash.com/photo-1560066984-138dadb4c035?w=400&h=300&fit=crop&auto=format',
-      color: 'bg-pink-100 text-pink-600 dark:bg-pink-900/20 dark:text-pink-400',
-      href: '/category/beauty',
-      count: '150+ providers'
-    },
-    {
-      name: 'Beauty & Makeup',
-      image: 'https://images.unsplash.com/photo-1487412912498-0447578fcca8?w=400&h=300&fit=crop&auto=format',
-      color: 'bg-purple-100 text-purple-600 dark:bg-purple-900/20 dark:text-purple-400',
-      href: '/category/beauty',
-      count: '200+ providers'
-    },
-    {
-      name: 'Spa & Wellness',
-      image: 'https://images.unsplash.com/photo-1544161515-4ab6ce6db874?w=400&h=300&fit=crop&auto=format',
-      color: 'bg-blue-100 text-blue-600 dark:bg-blue-900/20 dark:text-blue-400',
-      href: '/category/fitness',
-      count: '80+ providers'
-    },
-    {
-      name: 'Nail Care',
-      image: 'https://images.unsplash.com/photo-1610992015732-2449b76344bc?w=400&h=300&fit=crop&auto=format',
-      color: 'bg-red-100 text-red-600 dark:bg-red-900/20 dark:text-red-400',
-      href: '/category/beauty',
-      count: '120+ providers'
-    }
-  ];
+  const { categories, loading } = useCMS();
+  
+  const serviceCategories = categories
+    .filter(cat => cat.category_type === 'service' && cat.is_active)
+    .sort((a, b) => a.position - b.position)
+    .map(cat => ({
+      name: cat.title,
+      image: cat.image_url,
+      href: '/browse',
+      count: `${cat.provider_count}+ provider${cat.provider_count !== 1 ? 's' : ''}`
+    }));
 
-  const productCategories = [
-    {
-      name: 'Hair Products',
-      image: 'https://images.unsplash.com/photo-1522338140262-f46f5913618a?w=400&h=300&fit=crop&auto=format',
-      color: 'bg-green-100 text-green-600 dark:bg-green-900/20 dark:text-green-400',
-      href: '/shop?category=hair',
-      count: '1,000+ products'
-    },
-    {
-      name: 'Skincare',
-      image: 'https://images.unsplash.com/photo-1556229010-8c5217ac6588?w=400&h=300&fit=crop&auto=format',
-      color: 'bg-yellow-100 text-yellow-600 dark:bg-yellow-900/20 dark:text-yellow-400',
-      href: '/shop?category=skincare',
-      count: '800+ products'
-    },
-    {
-      name: 'Makeup',
-      image: 'https://images.unsplash.com/photo-1596462502278-27bfdc403348?w=400&h=300&fit=crop&auto=format',
-      color: 'bg-orange-100 text-orange-600 dark:bg-orange-900/20 dark:text-orange-400',
-      href: '/shop?category=makeup',
-      count: '1,200+ products'
-    },
-    {
-      name: 'Accessories',
-      image: 'https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?w=400&h=300&fit=crop&auto=format',
-      color: 'bg-indigo-100 text-indigo-600 dark:bg-indigo-900/20 dark:text-indigo-400',
-      href: '/shop?category=accessories',
-      count: '500+ products'
-    }
-  ];
+  const productCategories = categories
+    .filter(cat => cat.category_type === 'product' && cat.is_active)
+    .sort((a, b) => a.position - b.position)
+    .map(cat => ({
+      name: cat.title,
+      image: cat.image_url,
+      href: '/shop',
+      count: `${cat.provider_count}+ product${cat.provider_count !== 1 ? 's' : ''}`
+    }));
 
   const CategoryCard = ({ category }: { category: any }) => (
     <Link to={category.href}>

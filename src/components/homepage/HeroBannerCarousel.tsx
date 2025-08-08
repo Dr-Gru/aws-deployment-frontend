@@ -113,7 +113,7 @@ export const HeroBannerCarousel: React.FC = () => {
             {currentBanner.cta_text && currentBanner.cta_link && (
               <Button 
                 size="lg" 
-                className="px-8 py-3 bg-white text-black hover:bg-white/90 text-lg font-semibold"
+                className="px-8 py-3 bg-white text-black hover:bg-white text-lg font-semibold"
                 asChild
               >
                 <Link to={currentBanner.cta_link}>

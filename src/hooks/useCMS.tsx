@@ -92,6 +92,18 @@ export interface CMSCategoryBanner {
   updated_at: string;
 }
 
+export interface CMSCategory {
+  id: string;
+  category_type: 'service' | 'product';
+  title: string;
+  image_url: string;
+  provider_count: number;
+  position: number;
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
 export const useCMS = () => {
   const [banners, setBanners] = useState<CMSBanner[]>([]);
   const [featuredItems, setFeaturedItems] = useState<CMSFeaturedItem[]>([]);
@@ -100,6 +112,7 @@ export const useCMS = () => {
   const [popups, setPopups] = useState<CMSPopup[]>([]);
   const [themeSettings, setThemeSettings] = useState<CMSThemeSetting[]>([]);
   const [categoryBanners, setCategoryBanners] = useState<CMSCategoryBanner[]>([]);
+  const [categories, setCategories] = useState<CMSCategory[]>([]);
   const [loading, setLoading] = useState(true);
   const { toast } = useToast();
 
@@ -108,13 +121,14 @@ export const useCMS = () => {
     try {
       setLoading(true);
       
-      const [bannersRes, featuredRes, footerRes, pageRes, popupsRes, themeRes] = await Promise.all([
+      const [bannersRes, featuredRes, footerRes, pageRes, popupsRes, themeRes, categoriesRes] = await Promise.all([
         supabase.from('cms_banners').select('*').order('position'),
         supabase.from('cms_featured_items').select('*').order('position'),
         supabase.from('cms_footer_content').select('*').order('position'),
         supabase.from('cms_page_banners').select('*').order('page_route'),
         supabase.from('cms_popups').select('*').order('created_at', { ascending: false }),
-        supabase.from('cms_theme_settings').select('*').order('setting_key')
+        supabase.from('cms_theme_settings').select('*').order('setting_key'),
+        supabase.from('cms_categories').select('*').order('position')
       ]);
 
       if (bannersRes.error) throw bannersRes.error;
@@ -123,6 +137,7 @@ export const useCMS = () => {
       if (pageRes.error) throw pageRes.error;
       if (popupsRes.error) throw popupsRes.error;
       if (themeRes.error) throw themeRes.error;
+      if (categoriesRes.error) throw categoriesRes.error;
 
       setBanners(bannersRes.data || []);
       setFeaturedItems((featuredRes.data as CMSFeaturedItem[]) || []);
@@ -130,6 +145,7 @@ export const useCMS = () => {
       setPageBanners(pageRes.data || []);
       setPopups((popupsRes.data as CMSPopup[]) || []);
       setThemeSettings((themeRes.data as CMSThemeSetting[]) || []);
+      setCategories((categoriesRes.data as CMSCategory[]) || []);
     } catch (error) {
       console.error('Error fetching CMS data:', error);
       toast({
@@ -459,6 +475,88 @@ export const useCMS = () => {
     fetchCMSData();
   }, []);
 
+  // Category management
+  const createCategory = async (category: Omit<CMSCategory, 'id' | 'created_at' | 'updated_at'>) => {
+    try {
+      const { data, error } = await supabase
+        .from('cms_categories')
+        .insert(category)
+        .select()
+        .single();
+
+      if (error) throw error;
+
+      setCategories(prev => [...prev, data as CMSCategory]);
+      toast({
+        title: "Success",
+        description: "Category created successfully",
+      });
+      return data;
+    } catch (error) {
+      console.error('Error creating category:', error);
+      toast({
+        title: "Error",
+        description: "Failed to create category",
+        variant: "destructive",
+      });
+      return null;
+    }
+  };
+
+  const updateCategory = async (id: string, updates: Partial<CMSCategory>) => {
+    try {
+      const { data, error } = await supabase
+        .from('cms_categories')
+        .update(updates)
+        .eq('id', id)
+        .select()
+        .single();
+
+      if (error) throw error;
+
+      setCategories(prev => prev.map(item => item.id === id ? data as CMSCategory : item));
+      toast({
+        title: "Success",
+        description: "Category updated successfully",
+      });
+      return data;
+    } catch (error) {
+      console.error('Error updating category:', error);
+      toast({
+        title: "Error",
+        description: "Failed to update category",
+        variant: "destructive",
+      });
+      return null;
+    }
+  };
+
+  const deleteCategory = async (id: string) => {
+    try {
+      const { error } = await supabase
+        .from('cms_categories')
+        .delete()
+        .eq('id', id);
+
+      if (error) throw error;
+
+      setCategories(prev => prev.filter(item => item.id !== id));
+      toast({
+        title: "Success",
+        description: "Category deleted successfully",
+      });
+      return true;
+    } catch (error) {
+      console.error('Error deleting category:', error);
+      toast({
+        title: "Error",
+        description: "Failed to delete category",
+        variant: "destructive",
+      });
+      return false;
+    }
+  };
+
   const fetchCategoryBanners = useCallback(async (categorySlug: string) => {
     try {
       const { data, error } = await supabase
@@ -489,6 +587,7 @@ export const useCMS = () => {
     popups,
     themeSettings,
     categoryBanners,
+    categories,
     loading,
     
     // Methods
@@ -505,5 +604,8 @@ export const useCMS = () => {
     updateThemeSetting,
     uploadImage,
     fetchCategoryBanners,
+    createCategory,
+    updateCategory,
+    deleteCategory,
   };
 };

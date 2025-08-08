@@ -217,6 +217,42 @@ export type Database = {
         }
         Relationships: []
       }
+      cms_categories: {
+        Row: {
+          category_type: string
+          created_at: string
+          id: string
+          image_url: string
+          is_active: boolean
+          position: number
+          provider_count: number
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          category_type: string
+          created_at?: string
+          id?: string
+          image_url: string
+          is_active?: boolean
+          position?: number
+          provider_count?: number
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          category_type?: string
+          created_at?: string
+          id?: string
+          image_url?: string
+          is_active?: boolean
+          position?: number
+          provider_count?: number
+          title?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       cms_category_banners: {
         Row: {
           category_slug: string
