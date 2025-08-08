@@ -1,4 +1,4 @@
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { toast } from '@/hooks/use-toast';
@@ -199,6 +199,11 @@ export const useServices = () => {
       return false;
     }
   };
+
+  // Auto-fetch all services on hook initialization
+  useEffect(() => {
+    fetchServices();
+  }, [fetchServices]);
 
   return {
     services,

@@ -12,7 +12,7 @@ import { Link } from 'react-router-dom';
 export const FeaturedSections = () => {
   const { featuredItems } = useCMS();
   const { products } = useProducts();
-  const { services } = useServices();
+  const { services, fetchServices } = useServices();
   const [vendors, setVendors] = React.useState<any[]>([]);
 
   React.useEffect(() => {
@@ -27,7 +27,8 @@ export const FeaturedSections = () => {
     };
     
     fetchVendors();
-  }, []);
+    fetchServices(); // Fetch all services for featured display
+  }, [fetchServices]);
 
   const activeFeaturedItems = featuredItems.filter(item => item.is_active)
     .sort((a, b) => a.position - b.position);

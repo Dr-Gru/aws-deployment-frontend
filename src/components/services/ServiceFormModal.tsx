@@ -43,7 +43,7 @@ const serviceCategories = [
 export const ServiceFormModal = ({ open, onOpenChange, service, onSuccess }: ServiceFormModalProps) => {
   const { createService, updateService } = useServices();
   const { staff, fetchStaff } = useStaff();
-  const [imageUrl, setImageUrl] = useState(service?.image_url || '');
+  const [imageUrl, setImageUrl] = useState('');
   const [selectedStaff, setSelectedStaff] = useState<string[]>([]);
   const [selectedDeliveryMethods, setSelectedDeliveryMethods] = useState<string[]>([]);
   const [isDraft, setIsDraft] = useState(false);
@@ -51,15 +51,49 @@ export const ServiceFormModal = ({ open, onOpenChange, service, onSuccess }: Ser
 
   const form = useForm<CreateServiceData>({
     defaultValues: {
-      name: service?.name || '',
-      category: service?.category || '',
-      description: service?.description || '',
-      price: service?.price || 0,
-      duration_minutes: service?.duration_minutes || 60,
-      currency: service?.currency || 'USD',
-      image_url: service?.image_url || '',
+      name: '',
+      category: '',
+      description: '',
+      price: 0,
+      duration_minutes: 60,
+      currency: 'USD',
+      image_url: '',
     },
   });
+
+  // Initialize form with service data when editing
+  useEffect(() => {
+    if (service && open) {
+      form.reset({
+        name: service.name || '',
+        category: service.category || '',
+        description: service.description || '',
+        price: service.price || 0,
+        duration_minutes: service.duration_minutes || 60,
+        currency: service.currency || 'USD',
+        image_url: service.image_url || '',
+      });
+      setImageUrl(service.image_url || '');
+      setSelectedStaff(service.metadata?.assigned_staff || []);
+      setSelectedDeliveryMethods(service.metadata?.delivery_methods || []);
+      setIsDraft(!service.is_active);
+    } else if (!service && open) {
+      // Reset form for new service
+      form.reset({
+        name: '',
+        category: '',
+        description: '',
+        price: 0,
+        duration_minutes: 60,
+        currency: 'USD',
+        image_url: '',
+      });
+      setImageUrl('');
+      setSelectedStaff([]);
+      setSelectedDeliveryMethods([]);
+      setIsDraft(false);
+    }
+  }, [service, open, form]);
 
   // Fetch staff when modal opens
   useEffect(() => {
