@@ -25,6 +25,7 @@ import ManufacturerOrders from "./pages/manufacturer/ManufacturerOrders";
 import ManufacturerPayments from "./pages/manufacturer/ManufacturerPayments";
 import NotFound from "./pages/NotFound";
 import Services from "./pages/Services";
+import Category from "./pages/Category";
 import Appointments from "./pages/Appointments";
 import Staff from "./pages/Staff";
 import Search from "./pages/Search";
@@ -165,6 +166,10 @@ const App = () => (
                     <Dashboard />
                   </ProtectedRoute>
                 } />
+                
+                {/* Category Routes */}
+                <Route path="/category/:slug" element={<Category />} />
+                <Route path="/services/:category" element={<Category />} />
                 
                 {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
                 <Route path="*" element={<NotFound />} />

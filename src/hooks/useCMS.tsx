@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 
@@ -75,6 +75,21 @@ export interface CMSThemeSetting {
   updated_at: string;
 }
 
+export interface CMSCategoryBanner {
+  id: string;
+  category_slug: string;
+  title: string;
+  subtitle?: string;
+  image_url: string;
+  mobile_image_url?: string;
+  cta_text?: string;
+  cta_url?: string;
+  position: number;
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
 export const useCMS = () => {
   const [banners, setBanners] = useState<CMSBanner[]>([]);
   const [featuredItems, setFeaturedItems] = useState<CMSFeaturedItem[]>([]);
@@ -82,6 +97,7 @@ export const useCMS = () => {
   const [pageBanners, setPageBanners] = useState<CMSPageBanner[]>([]);
   const [popups, setPopups] = useState<CMSPopup[]>([]);
   const [themeSettings, setThemeSettings] = useState<CMSThemeSetting[]>([]);
+  const [categoryBanners, setCategoryBanners] = useState<CMSCategoryBanner[]>([]);
   const [loading, setLoading] = useState(true);
   const { toast } = useToast();
 
@@ -441,6 +457,27 @@ export const useCMS = () => {
     fetchCMSData();
   }, []);
 
+  const fetchCategoryBanners = useCallback(async (categorySlug: string) => {
+    try {
+      const { data, error } = await supabase
+        .from('cms_category_banners')
+        .select('*')
+        .eq('is_active', true)
+        .eq('category_slug', categorySlug)
+        .order('position');
+
+      if (error) {
+        console.error('Error fetching category banners:', error);
+        return [];
+      }
+
+      return data || [];
+    } catch (error) {
+      console.error('Error fetching category banners:', error);
+      return [];
+    }
+  }, []);
+
   return {
     // Data
     banners,
@@ -449,6 +486,7 @@ export const useCMS = () => {
     pageBanners,
     popups,
     themeSettings,
+    categoryBanners,
     loading,
     
     // Methods
@@ -464,5 +502,6 @@ export const useCMS = () => {
     updatePopup,
     updateThemeSetting,
     uploadImage,
+    fetchCategoryBanners,
   };
 };

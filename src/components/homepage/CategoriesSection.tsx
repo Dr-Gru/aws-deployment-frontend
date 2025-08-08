@@ -21,28 +21,28 @@ export const CategoriesSection = () => {
       name: 'Hair Services',
       icon: <Scissors className="h-6 w-6" />,
       color: 'bg-pink-100 text-pink-600 dark:bg-pink-900/20 dark:text-pink-400',
-      href: '/browse?category=hair',
+      href: '/category/beauty',
       count: '150+ providers'
     },
     {
       name: 'Beauty & Makeup',
       icon: <Palette className="h-6 w-6" />,
       color: 'bg-purple-100 text-purple-600 dark:bg-purple-900/20 dark:text-purple-400',
-      href: '/browse?category=beauty',
+      href: '/category/beauty',
       count: '200+ providers'
     },
     {
       name: 'Spa & Wellness',
       icon: <Sparkles className="h-6 w-6" />,
       color: 'bg-blue-100 text-blue-600 dark:bg-blue-900/20 dark:text-blue-400',
-      href: '/browse?category=spa',
+      href: '/category/fitness',
       count: '80+ providers'
     },
     {
       name: 'Nail Care',
       icon: <Heart className="h-6 w-6" />,
       color: 'bg-red-100 text-red-600 dark:bg-red-900/20 dark:text-red-400',
-      href: '/browse?category=nails',
+      href: '/category/beauty',
       count: '120+ providers'
     }
   ];

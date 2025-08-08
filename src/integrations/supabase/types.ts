@@ -211,6 +211,51 @@ export type Database = {
         }
         Relationships: []
       }
+      cms_category_banners: {
+        Row: {
+          category_slug: string
+          created_at: string
+          cta_text: string | null
+          cta_url: string | null
+          id: string
+          image_url: string
+          is_active: boolean
+          mobile_image_url: string | null
+          position: number
+          subtitle: string | null
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          category_slug: string
+          created_at?: string
+          cta_text?: string | null
+          cta_url?: string | null
+          id?: string
+          image_url: string
+          is_active?: boolean
+          mobile_image_url?: string | null
+          position?: number
+          subtitle?: string | null
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          category_slug?: string
+          created_at?: string
+          cta_text?: string | null
+          cta_url?: string | null
+          id?: string
+          image_url?: string
+          is_active?: boolean
+          mobile_image_url?: string | null
+          position?: number
+          subtitle?: string | null
+          title?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       cms_featured_items: {
         Row: {
           created_at: string
