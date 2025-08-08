@@ -8,6 +8,7 @@ export const HeroBannerCarousel: React.FC = () => {
   const { banners, loading } = useCMS();
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isMobile, setIsMobile] = useState(false);
+  const [bannerHeight, setBannerHeight] = useState(500);
 
   // Filter active banners and sort by position
   const activeBanners = banners.filter(banner => banner.is_active).sort((a, b) => a.position - b.position);
@@ -18,6 +19,28 @@ export const HeroBannerCarousel: React.FC = () => {
     window.addEventListener('resize', checkMobile);
     return () => window.removeEventListener('resize', checkMobile);
   }, []);
+
+  // Calculate dynamic height based on image dimensions
+  useEffect(() => {
+    if (activeBanners.length === 0) return;
+    
+    const currentBanner = activeBanners[currentIndex];
+    const imageUrl = isMobile && currentBanner.mobile_image_url ? currentBanner.mobile_image_url : currentBanner.image_url;
+    
+    const img = new Image();
+    img.onload = () => {
+      const aspectRatio = img.height / img.width;
+      const viewportWidth = window.innerWidth;
+      const maxHeight = isMobile ? 400 : 600;
+      const minHeight = isMobile ? 300 : 400;
+      
+      let calculatedHeight = viewportWidth * aspectRatio;
+      calculatedHeight = Math.max(minHeight, Math.min(maxHeight, calculatedHeight));
+      
+      setBannerHeight(calculatedHeight);
+    };
+    img.src = imageUrl;
+  }, [activeBanners, currentIndex, isMobile]);
 
   // Auto-advance carousel
   useEffect(() => {
@@ -58,7 +81,10 @@ export const HeroBannerCarousel: React.FC = () => {
   const currentBanner = activeBanners[currentIndex];
 
   return (
-    <section className="relative w-full h-[400px] md:h-[500px] overflow-hidden -mx-4 md:mx-0">
+    <section 
+      className="relative w-full overflow-hidden -mx-4 md:mx-0" 
+      style={{ height: `${bannerHeight}px` }}
+    >
       {/* Banner Image */}
       <div className="absolute inset-0">
         <img
