@@ -61,44 +61,6 @@ export const ServiceFormModal = ({ open, onOpenChange, service, onSuccess }: Ser
     },
   });
 
-  // Reset form when service changes
-  useEffect(() => {
-    if (service) {
-      form.reset({
-        name: service.name || '',
-        category: service.category || '',
-        description: service.description || '',
-        price: service.price || 0,
-        duration_minutes: service.duration_minutes || 60,
-        currency: service.currency || 'USD',
-        image_url: service.image_url || '',
-      });
-      setImageUrl(service.image_url || '');
-      
-      // Reset other form states
-      if (service.metadata?.delivery_methods) {
-        setSelectedDeliveryMethods(service.metadata.delivery_methods);
-      }
-      if (service.metadata?.assigned_staff) {
-        setSelectedStaff(service.metadata.assigned_staff);
-      }
-    } else {
-      // Reset form for new service
-      form.reset({
-        name: '',
-        category: '',
-        description: '',
-        price: 0,
-        duration_minutes: 60,
-        currency: 'USD',
-        image_url: '',
-      });
-      setImageUrl('');
-      setSelectedDeliveryMethods([]);
-      setSelectedStaff([]);
-    }
-  }, [service, form]);
-
   // Fetch staff when modal opens
   useEffect(() => {
     if (open) {
