@@ -1,5 +1,7 @@
 import React from 'react';
-import { HeroBannerCarousel } from '@/components/homepage/HeroBannerCarousel';
+import { MainHeader } from '@/components/layout/MainHeader';
+import { MainNavigation } from '@/components/layout/MainNavigation';
+import { CosmosHeroBanner } from '@/components/layout/CosmosHeroBanner';
 import { CategoriesSection } from '@/components/homepage/CategoriesSection';
 import { FeaturedSections } from '@/components/homepage/FeaturedSections';
 import { LiveShoppingSection } from '@/components/homepage/LiveShoppingSection';
@@ -83,9 +85,16 @@ export default function Index() {
       {/* Popup Announcements */}
       <PopupAnnouncements />
 
+      {/* Main Header */}
+      <MainHeader />
+
+      {/* Main Navigation */}
+      <MainNavigation />
+
+      {/* Cosmos Hero Banner */}
+      <CosmosHeroBanner />
+
       <div className="container mx-auto px-4 py-6 space-y-16">
-        {/* Hero Banner Carousel */}
-        <HeroBannerCarousel />
 
         {/* Platform Statistics */}
         <section className="grid grid-cols-2 md:grid-cols-4 gap-4 md:gap-6">

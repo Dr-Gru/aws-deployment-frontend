@@ -7,6 +7,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { AuthProvider } from "@/contexts/AuthContext";
 import { CartProvider } from "@/hooks/useCart";
+
 import { Navigation } from "@/components/layout/Navigation";
 import { ProtectedRoute } from "@/components/auth/ProtectedRoute";
 import { OnboardingGuard } from "@/components/auth/OnboardingGuard";
@@ -44,137 +45,307 @@ const App = () => (
         <Sonner />
         <BrowserRouter>
           <div className="min-h-screen bg-background">
-            <Navigation />
             <OnboardingGuard>
-              <main className="container mx-auto px-4 py-6">
-                <Routes>
+              <Routes>
+                {/* Homepage with custom layout */}
                 <Route path="/" element={<Index />} />
-                <Route path="/auth" element={<Auth />} />
-                <Route path="/onboarding" element={<Onboarding />} />
+                
+                {/* All other routes with standard navigation */}
+                <Route path="/auth" element={
+                  <div>
+                    <Navigation />
+                    <main className="container mx-auto px-4 py-6">
+                      <Auth />
+                    </main>
+                  </div>
+                } />
+                <Route path="/onboarding" element={
+                  <div>
+                    <Navigation />
+                    <main className="container mx-auto px-4 py-6">
+                      <Onboarding />
+                    </main>
+                  </div>
+                } />
                 
                 {/* Public Routes */}
-                <Route path="/browse" element={<Browse />} />
-                <Route path="/shop" element={<Shop />} />
-                <Route path="/search" element={<Search />} />
-                <Route path="/live-shopping" element={<LiveShopping />} />
-                
+                <Route path="/browse" element={
+                  <div>
+                    <Navigation />
+                    <main className="container mx-auto px-4 py-6">
+                      <Browse />
+                    </main>
+                  </div>
+                } />
+                <Route path="/shop" element={
+                  <div>
+                    <Navigation />
+                    <main className="container mx-auto px-4 py-6">
+                      <Shop />
+                    </main>
+                  </div>
+                } />
+                <Route path="/search" element={
+                  <div>
+                    <Navigation />
+                    <main className="container mx-auto px-4 py-6">
+                      <Search />
+                    </main>
+                  </div>
+                } />
+                <Route path="/live-shopping" element={
+                  <div>
+                    <Navigation />
+                    <main className="container mx-auto px-4 py-6">
+                      <LiveShopping />
+                    </main>
+                  </div>
+                } />
+
                 {/* Protected Routes - Require Authentication */}
-                <Route path="/dashboard" element={<Dashboard />} />
+                <Route path="/dashboard" element={
+                  <div>
+                    <Navigation />
+                    <main className="container mx-auto px-4 py-6">
+                      <Dashboard />
+                    </main>
+                  </div>
+                } />
                 <Route path="/checkout" element={
                   <ProtectedRoute>
-                    <Checkout />
+                    <div>
+                      <Navigation />
+                      <main className="container mx-auto px-4 py-6">
+                        <Checkout />
+                      </main>
+                    </div>
                   </ProtectedRoute>
                 } />
                 <Route path="/appointments" element={
                   <ProtectedRoute>
-                    <Appointments />
+                    <div>
+                      <Navigation />
+                      <main className="container mx-auto px-4 py-6">
+                        <Appointments />
+                      </main>
+                    </div>
                   </ProtectedRoute>
                 } />
-                
+
                 {/* Role-Specific Protected Routes - ALL require onboarding approval */}
                 <Route path="/admin/*" element={
                   <ProtectedRoute requiredRole="admin">
-                    <Dashboard />
+                    <div>
+                      <Navigation />
+                      <main className="container mx-auto px-4 py-6">
+                        <Dashboard />
+                      </main>
+                    </div>
                   </ProtectedRoute>
                 } />
                 
                 <Route path="/vendor/*" element={
                   <ProtectedRoute requiredRole="vendor">
-                    <Dashboard />
+                    <div>
+                      <Navigation />
+                      <main className="container mx-auto px-4 py-6">
+                        <Dashboard />
+                      </main>
+                    </div>
                   </ProtectedRoute>
                 } />
                 <Route path="/vendor" element={
                   <ProtectedRoute requiredRole="vendor">
-                    <Dashboard />
+                    <div>
+                      <Navigation />
+                      <main className="container mx-auto px-4 py-6">
+                        <Dashboard />
+                      </main>
+                    </div>
                   </ProtectedRoute>
                 } />
                 <Route path="/services" element={
                   <ProtectedRoute requiredRole={["vendor", "client", "admin"]}>
-                    <Services />
+                    <div>
+                      <Navigation />
+                      <main className="container mx-auto px-4 py-6">
+                        <Services />
+                      </main>
+                    </div>
                   </ProtectedRoute>
                 } />
                 <Route path="/staff" element={
                   <ProtectedRoute requiredRole="vendor">
-                    <Staff />
+                    <div>
+                      <Navigation />
+                      <main className="container mx-auto px-4 py-6">
+                        <Staff />
+                      </main>
+                    </div>
                   </ProtectedRoute>
                 } />
                 <Route path="/vendor/services" element={
                   <ProtectedRoute requiredRole="vendor">
-                    <VendorServices />
+                    <div>
+                      <Navigation />
+                      <main className="container mx-auto px-4 py-6">
+                        <VendorServices />
+                      </main>
+                    </div>
                   </ProtectedRoute>
                 } />
                 <Route path="/vendor/schedule" element={
                   <ProtectedRoute requiredRole="vendor">
-                    <VendorSchedule />
+                    <div>
+                      <Navigation />
+                      <main className="container mx-auto px-4 py-6">
+                        <VendorSchedule />
+                      </main>
+                    </div>
                   </ProtectedRoute>
                 } />
                 
                 <Route path="/retailer/*" element={
                   <ProtectedRoute requiredRole="retailer">
-                    <Dashboard />
+                    <div>
+                      <Navigation />
+                      <main className="container mx-auto px-4 py-6">
+                        <Dashboard />
+                      </main>
+                    </div>
                   </ProtectedRoute>
                 } />
                 <Route path="/retailer" element={
                   <ProtectedRoute requiredRole="retailer">
-                    <Dashboard />
+                    <div>
+                      <Navigation />
+                      <main className="container mx-auto px-4 py-6">
+                        <Dashboard />
+                      </main>
+                    </div>
                   </ProtectedRoute>
                 } />
                 <Route path="/products" element={
                   <ProtectedRoute requiredRole="retailer">
-                    <Products />
+                    <div>
+                      <Navigation />
+                      <main className="container mx-auto px-4 py-6">
+                        <Products />
+                      </main>
+                    </div>
                   </ProtectedRoute>
                 } />
                 <Route path="/pos" element={
                   <ProtectedRoute requiredRole="retailer">
-                    <POSSystem />
+                    <div>
+                      <Navigation />
+                      <main className="container mx-auto px-4 py-6">
+                        <POSSystem />
+                      </main>
+                    </div>
                   </ProtectedRoute>
                 } />
                 <Route path="/b2b-orders" element={
                   <ProtectedRoute requiredRole="retailer">
-                    <B2BOrders />
+                    <div>
+                      <Navigation />
+                      <main className="container mx-auto px-4 py-6">
+                        <B2BOrders />
+                      </main>
+                    </div>
                   </ProtectedRoute>
                 } />
                 
                 <Route path="/manufacturer/*" element={
                   <ProtectedRoute requiredRole="manufacturer">
-                    <Dashboard />
+                    <div>
+                      <Navigation />
+                      <main className="container mx-auto px-4 py-6">
+                        <Dashboard />
+                      </main>
+                    </div>
                   </ProtectedRoute>
                 } />
                 <Route path="/manufacturer" element={
                   <ProtectedRoute requiredRole="manufacturer">
-                    <Dashboard />
+                    <div>
+                      <Navigation />
+                      <main className="container mx-auto px-4 py-6">
+                        <Dashboard />
+                      </main>
+                    </div>
                   </ProtectedRoute>
                 } />
                 <Route path="/manufacturer/products" element={
                   <ProtectedRoute requiredRole="manufacturer">
-                    <ManufacturerProducts />
+                    <div>
+                      <Navigation />
+                      <main className="container mx-auto px-4 py-6">
+                        <ManufacturerProducts />
+                      </main>
+                    </div>
                   </ProtectedRoute>
                 } />
                 <Route path="/manufacturer/orders" element={
                   <ProtectedRoute requiredRole="manufacturer">
-                    <ManufacturerOrders />
+                    <div>
+                      <Navigation />
+                      <main className="container mx-auto px-4 py-6">
+                        <ManufacturerOrders />
+                      </main>
+                    </div>
                   </ProtectedRoute>
                 } />
                 <Route path="/manufacturer/payments" element={
                   <ProtectedRoute requiredRole="manufacturer">
-                    <ManufacturerPayments />
+                    <div>
+                      <Navigation />
+                      <main className="container mx-auto px-4 py-6">
+                        <ManufacturerPayments />
+                      </main>
+                    </div>
                   </ProtectedRoute>
                 } />
                 
                 <Route path="/client/*" element={
                   <ProtectedRoute requiredRole="client">
-                    <Dashboard />
+                    <div>
+                      <Navigation />
+                      <main className="container mx-auto px-4 py-6">
+                        <Dashboard />
+                      </main>
+                    </div>
                   </ProtectedRoute>
                 } />
                 
                 {/* Category Routes */}
-                <Route path="/category/:slug" element={<Category />} />
-                <Route path="/services/:category" element={<Category />} />
+                <Route path="/category/:slug" element={
+                  <div>
+                    <Navigation />
+                    <main className="container mx-auto px-4 py-6">
+                      <Category />
+                    </main>
+                  </div>
+                } />
+                <Route path="/services/:category" element={
+                  <div>
+                    <Navigation />
+                    <main className="container mx-auto px-4 py-6">
+                      <Category />
+                    </main>
+                  </div>
+                } />
                 
                 {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
-                <Route path="*" element={<NotFound />} />
+                <Route path="*" element={
+                  <div>
+                    <Navigation />
+                    <main className="container mx-auto px-4 py-6">
+                      <NotFound />
+                    </main>
+                  </div>
+                } />
               </Routes>
-            </main>
             </OnboardingGuard>
           </div>
         </BrowserRouter>
