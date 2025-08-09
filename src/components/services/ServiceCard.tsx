@@ -21,6 +21,9 @@ export const ServiceCard = ({ service, onBookNow, showBookButton = true }: Servi
               src={service.image_url} 
               alt={service.name}
               className="w-full h-full object-cover"
+              onError={(e) => {
+                e.currentTarget.style.display = 'none';
+              }}
             />
           </div>
         )}
