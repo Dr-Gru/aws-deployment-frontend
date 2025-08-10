@@ -7,9 +7,11 @@ import { Badge } from '@/components/ui/badge';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
-import { Plus, Edit, Trash2, Image as ImageIcon, ShoppingBag, Briefcase } from 'lucide-react';
+import { Plus, Edit, Trash2, Image as ImageIcon, ShoppingBag, Briefcase, Settings, Folder } from 'lucide-react';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useCMS, CMSCategory } from '@/hooks/useCMS';
+import { ServiceCategoriesManager } from './ServiceCategoriesManager';
+import { ProductCategoriesManager } from './ProductCategoriesManager';
 
 interface CategoryFormData {
   category_type: 'service' | 'product';
@@ -297,26 +299,34 @@ export const ProductsServicesManager = () => {
         </Dialog>
       </div>
 
-      <Tabs defaultValue="services" className="space-y-6">
-        <TabsList>
-          <TabsTrigger value="services" className="flex items-center gap-2">
+      <Tabs defaultValue="homepage-services" className="space-y-6">
+        <TabsList className="grid w-full grid-cols-4">
+          <TabsTrigger value="homepage-services" className="flex items-center gap-2">
             <Briefcase className="h-4 w-4" />
-            Beauty Services ({services.length})
+            Homepage Services ({services.length})
           </TabsTrigger>
-          <TabsTrigger value="products" className="flex items-center gap-2">
+          <TabsTrigger value="homepage-products" className="flex items-center gap-2">
             <ShoppingBag className="h-4 w-4" />
-            Beauty Products ({products.length})
+            Homepage Products ({products.length})
+          </TabsTrigger>
+          <TabsTrigger value="actual-services" className="flex items-center gap-2">
+            <Settings className="h-4 w-4" />
+            Actual Services Categories
+          </TabsTrigger>
+          <TabsTrigger value="product-categories" className="flex items-center gap-2">
+            <Folder className="h-4 w-4" />
+            Products Categories
           </TabsTrigger>
         </TabsList>
 
-        <TabsContent value="services" className="space-y-4">
+        <TabsContent value="homepage-services" className="space-y-4">
           {services.length === 0 ? (
             <Card>
               <CardContent className="text-center py-8">
                 <Briefcase className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
-                <h3 className="text-lg font-semibold mb-2">No Service Categories</h3>
+                <h3 className="text-lg font-semibold mb-2">No Homepage Service Categories</h3>
                 <p className="text-muted-foreground mb-4">
-                  Create your first beauty service category to display on the homepage.
+                  Create categories to display in the homepage Beauty Services carousel.
                 </p>
                 <Button onClick={() => handleOpenDialog()}>
                   <Plus className="h-4 w-4 mr-2" />
@@ -333,14 +343,14 @@ export const ProductsServicesManager = () => {
           )}
         </TabsContent>
 
-        <TabsContent value="products" className="space-y-4">
+        <TabsContent value="homepage-products" className="space-y-4">
           {products.length === 0 ? (
             <Card>
               <CardContent className="text-center py-8">
                 <ShoppingBag className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
-                <h3 className="text-lg font-semibold mb-2">No Product Categories</h3>
+                <h3 className="text-lg font-semibold mb-2">No Homepage Product Categories</h3>
                 <p className="text-muted-foreground mb-4">
-                  Create your first beauty product category to display on the homepage.
+                  Create categories to display in the homepage Beauty Products carousel.
                 </p>
                 <Button onClick={() => handleOpenDialog()}>
                   <Plus className="h-4 w-4 mr-2" />
@@ -355,6 +365,14 @@ export const ProductsServicesManager = () => {
               ))}
             </div>
           )}
+        </TabsContent>
+
+        <TabsContent value="actual-services" className="space-y-4">
+          <ServiceCategoriesManager />
+        </TabsContent>
+
+        <TabsContent value="product-categories" className="space-y-4">
+          <ProductCategoriesManager />
         </TabsContent>
       </Tabs>
     </div>
