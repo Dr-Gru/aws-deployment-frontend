@@ -29,7 +29,7 @@ export const ProductCategoriesManager = () => {
     name: '',
     description: '',
     image_url: '',
-    parent_id: '',
+    parent_id: null,
     level: 1,
     position: 0,
     is_active: true
@@ -45,7 +45,7 @@ export const ProductCategoriesManager = () => {
         name: category.name,
         description: category.description || '',
         image_url: category.image_url || '',
-        parent_id: category.parent_id || '',
+        parent_id: category.parent_id || null,
         level: category.level,
         position: category.position,
         is_active: category.is_active
@@ -57,7 +57,7 @@ export const ProductCategoriesManager = () => {
         name: '',
         description: '',
         image_url: '',
-        parent_id: parentId || '',
+        parent_id: parentId || null,
         level,
         position: maxPosition + 1,
         is_active: true

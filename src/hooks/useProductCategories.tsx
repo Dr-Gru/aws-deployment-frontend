@@ -20,7 +20,7 @@ export interface ProductCategoryFormData {
   name: string;
   description?: string;
   image_url?: string;
-  parent_id?: string;
+  parent_id?: string | null;
   level: 1 | 2;
   position: number;
   is_active: boolean;
@@ -58,11 +58,10 @@ export const useProductCategories = () => {
     try {
       const slug = categoryData.name.toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '');
       
-      // Convert empty string parent_id to null for root categories
       const dataToInsert = {
         ...categoryData,
         slug,
-        parent_id: categoryData.parent_id === '' ? null : categoryData.parent_id
+        parent_id: categoryData.parent_id || null
       };
       
       const { data, error } = await supabase
@@ -97,8 +96,8 @@ export const useProductCategories = () => {
       if (updates.name) {
         updateData.slug = updates.name.toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '');
       }
-      // Convert empty string parent_id to null for root categories
-      if (updates.parent_id === '') {
+      // Ensure parent_id is null for root categories
+      if (updateData.parent_id === '' || updateData.parent_id === undefined) {
         updateData.parent_id = null;
       }
 
