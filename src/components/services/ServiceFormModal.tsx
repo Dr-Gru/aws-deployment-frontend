@@ -8,6 +8,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useServices, CreateServiceData } from '@/hooks/useServices';
 import { useStaff } from '@/hooks/useStaff';
+import { useServiceCategories } from '@/hooks/useServiceCategories';
 import { toast } from '@/hooks/use-toast';
 import { Upload, X } from 'lucide-react';
 import { Card } from '@/components/ui/card';
@@ -28,24 +29,20 @@ const deliveryMethods = [
   { value: 'online', label: 'Online' },
 ];
 
-const serviceCategories = [
-  'Beauty & Wellness',
-  'Hair Care',
-  'Skin Care',
-  'Nail Care',
-  'Massage',
-  'Fitness',
-  'Makeup',
-  'Consulting',
-  'Other'
-];
 
 export const ServiceFormModal = ({ open, onOpenChange, service, onSuccess }: ServiceFormModalProps) => {
   const { createService, updateService } = useServices();
   const { staff, fetchStaff } = useStaff();
+  const { categories, getRootCategories, getChildCategories } = useServiceCategories();
   const [imageUrl, setImageUrl] = useState('');
   const [selectedStaff, setSelectedStaff] = useState<string[]>([]);
   const [selectedDeliveryMethods, setSelectedDeliveryMethods] = useState<string[]>([]);
+  const [selectedCategory, setSelectedCategory] = useState<string>('');
+  const [selectedSubcategory, setSelectedSubcategory] = useState<string>('');
+  const [selectedActualService, setSelectedActualService] = useState<string>('');
+  const [customCategory, setCustomCategory] = useState('');
+  const [customSubcategory, setCustomSubcategory] = useState('');
+  const [customActualService, setCustomActualService] = useState('');
   const [isDraft, setIsDraft] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
 
@@ -58,6 +55,9 @@ export const ServiceFormModal = ({ open, onOpenChange, service, onSuccess }: Ser
       duration_minutes: 60,
       currency: 'USD',
       image_url: '',
+      category_id: undefined,
+      subcategory_id: undefined,
+      actual_service_id: undefined,
     },
   });
 
@@ -72,10 +72,16 @@ export const ServiceFormModal = ({ open, onOpenChange, service, onSuccess }: Ser
         duration_minutes: service.duration_minutes || 60,
         currency: service.currency || 'USD',
         image_url: service.image_url || '',
+        category_id: service.category_id,
+        subcategory_id: service.subcategory_id,
+        actual_service_id: service.actual_service_id,
       });
       setImageUrl(service.image_url || '');
       setSelectedStaff(service.metadata?.assigned_staff || []);
       setSelectedDeliveryMethods(service.metadata?.delivery_methods || []);
+      setSelectedCategory(service.category_id || '');
+      setSelectedSubcategory(service.subcategory_id || '');
+      setSelectedActualService(service.actual_service_id || '');
       setIsDraft(!service.is_active);
     } else if (!service && open) {
       // Reset form for new service
@@ -87,10 +93,19 @@ export const ServiceFormModal = ({ open, onOpenChange, service, onSuccess }: Ser
         duration_minutes: 60,
         currency: 'USD',
         image_url: '',
+        category_id: undefined,
+        subcategory_id: undefined,
+        actual_service_id: undefined,
       });
       setImageUrl('');
       setSelectedStaff([]);
       setSelectedDeliveryMethods([]);
+      setSelectedCategory('');
+      setSelectedSubcategory('');
+      setSelectedActualService('');
+      setCustomCategory('');
+      setCustomSubcategory('');
+      setCustomActualService('');
       setIsDraft(false);
     }
   }, [service, open, form]);
@@ -102,16 +117,70 @@ export const ServiceFormModal = ({ open, onOpenChange, service, onSuccess }: Ser
     }
   }, [open, fetchStaff]);
 
+  // Handle category selection changes
+  const handleCategoryChange = (categoryId: string) => {
+    setSelectedCategory(categoryId);
+    setSelectedSubcategory('');
+    setSelectedActualService('');
+    setCustomSubcategory('');
+    setCustomActualService('');
+  };
+
+  const handleSubcategoryChange = (subcategoryId: string) => {
+    setSelectedSubcategory(subcategoryId);
+    setSelectedActualService('');
+    setCustomActualService('');
+  };
+
+  // Get filtered categories
+  const rootCategories = getRootCategories();
+  const subcategories = selectedCategory ? getChildCategories(selectedCategory) : [];
+  const actualServices = selectedSubcategory ? getChildCategories(selectedSubcategory) : [];
+
   const onSubmit = async (data: CreateServiceData) => {
+    // Validation for custom fields
+    if (selectedCategory === 'other' && !customCategory.trim()) {
+      toast({
+        title: "Validation Error",
+        description: "Please enter a custom category name",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    if (selectedSubcategory === 'other' && !customSubcategory.trim()) {
+      toast({
+        title: "Validation Error", 
+        description: "Please enter a custom subcategory name",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    if (selectedActualService === 'other' && !customActualService.trim()) {
+      toast({
+        title: "Validation Error",
+        description: "Please enter a custom service name",
+        variant: "destructive",
+      });
+      return;
+    }
+
     setIsLoading(true);
     try {
       const serviceData = {
         ...data,
         image_url: imageUrl,
         delivery_method: selectedDeliveryMethods.join(','),
+        category_id: selectedCategory === 'other' ? null : (selectedCategory || null),
+        subcategory_id: selectedSubcategory === 'other' ? null : (selectedSubcategory || null),
+        actual_service_id: selectedActualService === 'other' ? null : (selectedActualService || null),
         metadata: {
           assigned_staff: selectedStaff,
           delivery_methods: selectedDeliveryMethods,
+          custom_category: selectedCategory === 'other' ? customCategory : null,
+          custom_subcategory: selectedSubcategory === 'other' ? customSubcategory : null,
+          custom_actual_service: selectedActualService === 'other' ? customActualService : null,
         },
         is_active: !isDraft
       };
@@ -186,28 +255,151 @@ export const ServiceFormModal = ({ open, onOpenChange, service, onSuccess }: Ser
             {/* Category */}
             <FormField
               control={form.control}
-              name="category"
+              name="category_id"
+              rules={{ required: "Category is required" }}
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Category</FormLabel>
-                  <Select onValueChange={field.onChange} defaultValue={field.value}>
+                  <FormLabel>Category *</FormLabel>
+                  <Select 
+                    onValueChange={(value) => {
+                      field.onChange(value);
+                      handleCategoryChange(value);
+                    }} 
+                    value={selectedCategory}
+                  >
                     <FormControl>
                       <SelectTrigger>
                         <SelectValue placeholder="Select category" />
                       </SelectTrigger>
                     </FormControl>
                     <SelectContent>
-                      {serviceCategories.map((category) => (
-                        <SelectItem key={category} value={category}>
-                          {category}
+                      {rootCategories.map((category) => (
+                        <SelectItem key={category.id} value={category.id}>
+                          {category.name}
                         </SelectItem>
                       ))}
+                      <SelectItem value="other">Other</SelectItem>
                     </SelectContent>
                   </Select>
                   <FormMessage />
                 </FormItem>
               )}
             />
+
+            {/* Custom Category Input */}
+            {selectedCategory === 'other' && (
+              <FormItem>
+                <FormLabel>Custom Category *</FormLabel>
+                <FormControl>
+                  <Input 
+                    placeholder="Enter custom category" 
+                    value={customCategory}
+                    onChange={(e) => setCustomCategory(e.target.value)}
+                  />
+                </FormControl>
+              </FormItem>
+            )}
+
+            {/* Subcategory */}
+            <FormField
+              control={form.control}
+              name="subcategory_id"
+              rules={{ required: "Subcategory is required" }}
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Subcategory *</FormLabel>
+                  <Select 
+                    onValueChange={(value) => {
+                      field.onChange(value);
+                      handleSubcategoryChange(value);
+                    }} 
+                    value={selectedSubcategory}
+                    disabled={!selectedCategory}
+                  >
+                    <FormControl>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select subcategory" />
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                      {subcategories.map((subcategory) => (
+                        <SelectItem key={subcategory.id} value={subcategory.id}>
+                          {subcategory.name}
+                        </SelectItem>
+                      ))}
+                      {selectedCategory && (
+                        <SelectItem value="other">Other</SelectItem>
+                      )}
+                    </SelectContent>
+                  </Select>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            {/* Custom Subcategory Input */}
+            {selectedSubcategory === 'other' && (
+              <FormItem>
+                <FormLabel>Custom Subcategory *</FormLabel>
+                <FormControl>
+                  <Input 
+                    placeholder="Enter custom subcategory" 
+                    value={customSubcategory}
+                    onChange={(e) => setCustomSubcategory(e.target.value)}
+                  />
+                </FormControl>
+              </FormItem>
+            )}
+
+            {/* Actual Service */}
+            <FormField
+              control={form.control}
+              name="actual_service_id"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Actual Service (Optional)</FormLabel>
+                  <Select 
+                    onValueChange={(value) => {
+                      field.onChange(value);
+                      setSelectedActualService(value);
+                    }} 
+                    value={selectedActualService}
+                    disabled={!selectedSubcategory}
+                  >
+                    <FormControl>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select specific service" />
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                      {actualServices.map((service) => (
+                        <SelectItem key={service.id} value={service.id}>
+                          {service.name}
+                        </SelectItem>
+                      ))}
+                      {selectedSubcategory && (
+                        <SelectItem value="other">Other</SelectItem>
+                      )}
+                    </SelectContent>
+                  </Select>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            {/* Custom Actual Service Input */}
+            {selectedActualService === 'other' && (
+              <FormItem>
+                <FormLabel>Custom Service</FormLabel>
+                <FormControl>
+                  <Input 
+                    placeholder="Enter custom service" 
+                    value={customActualService}
+                    onChange={(e) => setCustomActualService(e.target.value)}
+                  />
+                </FormControl>
+              </FormItem>
+            )}
 
             {/* Description */}
             <FormField

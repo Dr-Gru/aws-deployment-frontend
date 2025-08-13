@@ -1309,7 +1309,9 @@ export type Database = {
       }
       services: {
         Row: {
+          actual_service_id: string | null
           category: string | null
+          category_id: string | null
           created_at: string
           currency: string
           delivery_method: string | null
@@ -1321,11 +1323,14 @@ export type Database = {
           metadata: Json | null
           name: string
           price: number
+          subcategory_id: string | null
           updated_at: string
           vendor_id: string
         }
         Insert: {
+          actual_service_id?: string | null
           category?: string | null
+          category_id?: string | null
           created_at?: string
           currency?: string
           delivery_method?: string | null
@@ -1337,11 +1342,14 @@ export type Database = {
           metadata?: Json | null
           name: string
           price: number
+          subcategory_id?: string | null
           updated_at?: string
           vendor_id: string
         }
         Update: {
+          actual_service_id?: string | null
           category?: string | null
+          category_id?: string | null
           created_at?: string
           currency?: string
           delivery_method?: string | null
@@ -1353,10 +1361,33 @@ export type Database = {
           metadata?: Json | null
           name?: string
           price?: number
+          subcategory_id?: string | null
           updated_at?: string
           vendor_id?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "services_actual_service_id_fkey"
+            columns: ["actual_service_id"]
+            isOneToOne: false
+            referencedRelation: "service_categories"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "services_category_id_fkey"
+            columns: ["category_id"]
+            isOneToOne: false
+            referencedRelation: "service_categories"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "services_subcategory_id_fkey"
+            columns: ["subcategory_id"]
+            isOneToOne: false
+            referencedRelation: "service_categories"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       staff: {
         Row: {
