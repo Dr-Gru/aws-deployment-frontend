@@ -58,9 +58,16 @@ export const useProductCategories = () => {
     try {
       const slug = categoryData.name.toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '');
       
+      // Convert empty string parent_id to null for root categories
+      const dataToInsert = {
+        ...categoryData,
+        slug,
+        parent_id: categoryData.parent_id === '' ? null : categoryData.parent_id
+      };
+      
       const { data, error } = await supabase
         .from('product_categories_new')
-        .insert([{ ...categoryData, slug }])
+        .insert([dataToInsert])
         .select()
         .single();
 
@@ -89,6 +96,10 @@ export const useProductCategories = () => {
       const updateData: any = { ...updates };
       if (updates.name) {
         updateData.slug = updates.name.toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '');
+      }
+      // Convert empty string parent_id to null for root categories
+      if (updates.parent_id === '') {
+        updateData.parent_id = null;
       }
 
       const { data, error } = await supabase
