@@ -26,20 +26,18 @@ export const CategoriesSection = () => {
   const getCategoryInfo = (category: any) => {
     if (category.category_type === 'service') {
       const serviceCategory = serviceCategories.find(c => c.id === category.category_id);
-      const subcategory = serviceCategories.find(c => c.id === category.subcategory_id);
-      const categoryName = subcategory?.name || serviceCategory?.name || 'Unknown Category';
+      // Always show the main category name, not subcategory
+      const categoryName = serviceCategory?.name || 'Unknown Category';
       const providerCount = services.filter(s => 
-        s.category_id === category.category_id && 
-        (!subcategory || s.subcategory_id === category.subcategory_id)
+        s.category_id === category.category_id
       ).length;
       return { categoryName, providerCount, slug: serviceCategory?.slug || 'unknown' };
     } else {
       const productCategory = productCategories.find(c => c.id === category.product_category_id);
-      const subcategory = productCategories.find(c => c.id === category.product_subcategory_id);
-      const categoryName = subcategory?.name || productCategory?.name || 'Unknown Category';
+      // Always show the main category name, not subcategory
+      const categoryName = productCategory?.name || 'Unknown Category';
       const providerCount = products.filter(p => 
-        p.category === productCategory?.name && 
-        (!subcategory || p.category === subcategory?.name)
+        p.category === productCategory?.name
       ).length;
       return { categoryName, providerCount, slug: productCategory?.slug || 'unknown' };
     }

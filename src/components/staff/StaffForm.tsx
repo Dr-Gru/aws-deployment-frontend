@@ -10,6 +10,9 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { X, Plus } from "lucide-react";
 import { Staff, CreateStaffData, useStaff } from "@/hooks/useStaff";
 import { useServiceCategories } from "@/hooks/useServiceCategories";
+import { supabase } from '@/integrations/supabase/client';
+import { useAuth } from '@/contexts/AuthContext';
+import { toast } from '@/hooks/use-toast';
 
 interface StaffFormProps {
   staff?: Staff;
@@ -27,9 +30,50 @@ export const StaffForm = ({ staff, onClose, onSuccess }: StaffFormProps) => {
   const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
   const [selectedSubcategories, setSelectedSubcategories] = useState<string[]>([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [uploading, setUploading] = useState(false);
   
   const { createStaff, updateStaff } = useStaff();
   const { categories, getRootCategories, getChildCategories } = useServiceCategories();
+  const { user } = useAuth();
+
+  const handleImageUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file || !user) return;
+
+    setUploading(true);
+    try {
+      const fileExt = file.name.split('.').pop();
+      const fileName = `${user.id}/${Date.now()}.${fileExt}`;
+      
+      const { error: uploadError } = await supabase.storage
+        .from('cms-assets')
+        .upload(`staff/${fileName}`, file);
+
+      if (uploadError) {
+        throw uploadError;
+      }
+
+      const { data: { publicUrl } } = supabase.storage
+        .from('cms-assets')
+        .getPublicUrl(`staff/${fileName}`);
+
+      setFormData(prev => ({ ...prev, image_url: publicUrl }));
+      
+      toast({
+        title: "Image uploaded",
+        description: "Staff image uploaded successfully",
+      });
+    } catch (error) {
+      console.error('Error uploading image:', error);
+      toast({
+        title: "Upload failed",
+        description: "Failed to upload image",
+        variant: "destructive",
+      });
+    } finally {
+      setUploading(false);
+    }
+  };
 
   useEffect(() => {
     // Parse existing specialties on load if editing
@@ -146,16 +190,42 @@ export const StaffForm = ({ staff, onClose, onSuccess }: StaffFormProps) => {
             />
           </div>
 
-          {/* Image URL */}
+          {/* Image Upload */}
           <div className="space-y-2">
-            <Label htmlFor="image_url">Profile Image URL (Optional)</Label>
-            <Input
-              id="image_url"
-              type="url"
-              placeholder="https://example.com/image.jpg"
-              value={formData.image_url}
-              onChange={(e) => setFormData(prev => ({ ...prev, image_url: e.target.value }))}
-            />
+            <Label htmlFor="image_upload">Profile Image (Optional)</Label>
+            {formData.image_url ? (
+              <div className="relative w-32 h-32">
+                <img 
+                  src={formData.image_url} 
+                  alt="Staff preview" 
+                  className="w-full h-full object-cover rounded-lg border"
+                />
+                <Button
+                  type="button"
+                  variant="destructive"
+                  size="sm"
+                  className="absolute -top-2 -right-2 h-6 w-6 rounded-full p-0"
+                  onClick={() => setFormData(prev => ({ ...prev, image_url: '' }))}
+                >
+                  <X className="h-3 w-3" />
+                </Button>
+              </div>
+            ) : (
+              <div className="border-2 border-dashed border-muted-foreground/25 rounded-lg p-6">
+                <div className="text-center">
+                  <Plus className="mx-auto h-8 w-8 text-muted-foreground" />
+                  <p className="mt-2 text-sm text-muted-foreground">
+                    Upload staff image
+                  </p>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={handleImageUpload}
+                    className="mt-2"
+                  />
+                </div>
+              </div>
+            )}
           </div>
 
           {/* Bio */}

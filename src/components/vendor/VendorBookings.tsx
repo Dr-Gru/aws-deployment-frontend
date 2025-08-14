@@ -73,7 +73,7 @@ export const VendorBookings = () => {
         throw error;
       }
 
-      setAppointments(data || []);
+      setAppointments((data || []) as ServiceAppointment[]);
     } catch (error) {
       console.error('Error fetching appointments:', error);
       toast({

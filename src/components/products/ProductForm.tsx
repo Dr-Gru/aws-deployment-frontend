@@ -12,13 +12,15 @@ import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { toast } from '@/hooks/use-toast';
 import { Upload, X } from 'lucide-react';
+import { useProductCategories } from '@/hooks/useProductCategories';
 
 const productSchema = z.object({
   name: z.string().min(1, 'Product name is required'),
   description: z.string().optional(),
   price: z.number().min(0.01, 'Price must be greater than 0'),
   currency: z.string().min(1, 'Currency is required'),
-  category: z.string().optional(),
+  category_id: z.string().optional(),
+  subcategory_id: z.string().optional(),
   stock_quantity: z.number().min(0, 'Stock quantity must be 0 or greater'),
 });
 
@@ -37,21 +39,13 @@ const currencies = [
   { code: 'GHS', name: 'Ghanaian Cedi' },
 ];
 
-const categories = [
-  'Skincare',
-  'Makeup',
-  'Hair Care',
-  'Fragrance',
-  'Body Care',
-  'Tools & Accessories',
-  'Other'
-];
 
 export const ProductForm = ({ onSuccess }: ProductFormProps) => {
   const [uploading, setUploading] = useState(false);
   const [imageUrl, setImageUrl] = useState<string>('');
   const [imageFile, setImageFile] = useState<File | null>(null);
   const { user } = useAuth();
+  const { categories, getRootCategories, getChildCategories } = useProductCategories();
 
   const form = useForm<ProductFormData>({
     resolver: zodResolver(productSchema),
@@ -60,10 +54,15 @@ export const ProductForm = ({ onSuccess }: ProductFormProps) => {
       description: '',
       price: 0,
       currency: 'USD',
-      category: '',
+      category_id: '',
+      subcategory_id: '',
       stock_quantity: 0,
     },
   });
+
+  const selectedCategoryId = form.watch('category_id');
+  const rootCategories = getRootCategories();
+  const subcategories = selectedCategoryId ? getChildCategories(selectedCategoryId) : [];
 
   const handleImageUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -121,12 +120,15 @@ export const ProductForm = ({ onSuccess }: ProductFormProps) => {
     }
 
     try {
+      // Get category name for backward compatibility
+      const selectedCategory = categories.find(cat => cat.id === data.category_id);
+      
       const productData = {
         name: data.name,
         description: data.description,
         price: data.price,
         currency: data.currency,
-        category: data.category,
+        category: selectedCategory?.name || null,
         stock_quantity: data.stock_quantity,
         retailer_id: user.id,
         image_url: imageUrl || null,
@@ -206,7 +208,7 @@ export const ProductForm = ({ onSuccess }: ProductFormProps) => {
               )}
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               <FormField
                 control={form.control}
                 name="name"
@@ -223,22 +225,59 @@ export const ProductForm = ({ onSuccess }: ProductFormProps) => {
 
               <FormField
                 control={form.control}
-                name="category"
+                name="category_id"
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>Category</FormLabel>
-                    <Select onValueChange={field.onChange} defaultValue={field.value}>
+                    <Select 
+                      onValueChange={(value) => {
+                        field.onChange(value);
+                        form.setValue('subcategory_id', ''); // Reset subcategory when category changes
+                      }} 
+                      defaultValue={field.value}
+                    >
                       <FormControl>
                         <SelectTrigger>
                           <SelectValue placeholder="Select category" />
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent>
-                        {categories.map((category) => (
-                          <SelectItem key={category} value={category}>
-                            {category}
+                        {rootCategories.map((category) => (
+                          <SelectItem key={category.id} value={category.id}>
+                            {category.name}
                           </SelectItem>
                         ))}
+                      </SelectContent>
+                    </Select>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={form.control}
+                name="subcategory_id"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Subcategory (Optional)</FormLabel>
+                    <Select onValueChange={field.onChange} defaultValue={field.value}>
+                      <FormControl>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Select subcategory" />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        {subcategories.length > 0 ? (
+                          subcategories.map((subcategory) => (
+                            <SelectItem key={subcategory.id} value={subcategory.id}>
+                              {subcategory.name}
+                            </SelectItem>
+                          ))
+                        ) : (
+                          <SelectItem value="none" disabled>
+                            {selectedCategoryId ? 'No subcategories available' : 'Select a category first'}
+                          </SelectItem>
+                        )}
                       </SelectContent>
                     </Select>
                     <FormMessage />
@@ -264,7 +303,7 @@ export const ProductForm = ({ onSuccess }: ProductFormProps) => {
               )}
             />
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <FormField
                 control={form.control}
                 name="price"
