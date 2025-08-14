@@ -23,7 +23,7 @@ const ServiceDetails = () => {
   const [showGuestModal, setShowGuestModal] = useState(false);
 
   const service = services.find(s => s.id === id);
-  const isGuestCheckoutEnabled = getBooleanSetting('guest_checkout_enabled');
+  const isGuestCheckoutEnabled = getBooleanSetting('allow_checkout_without_login');
 
   const handleBookNow = () => {
     if (!user) {
