@@ -44,7 +44,7 @@ const ManufacturerProducts = () => {
   const [bulkUploadModalOpen, setBulkUploadModalOpen] = useState(false);
   const [addProductModalOpen, setAddProductModalOpen] = useState(false);
   const [editProductModalOpen, setEditProductModalOpen] = useState(false);
-  const [selectedProduct, setSelectedProduct] = useState(null);
+  const [selectedProduct, setSelectedProduct] = useState<any>(null);
 
   const {
     products,
@@ -67,8 +67,17 @@ const ManufacturerProducts = () => {
   };
 
   const handleEditProduct = (product: any) => {
-    setSelectedProduct(product);
+    console.log('Editing product:', product);
+    setSelectedProduct({ ...product }); // Create a copy to avoid reference issues
     setEditProductModalOpen(true);
+  };
+
+  const handleCloseEditModal = () => {
+    setEditProductModalOpen(false);
+    // Clear selected product after a small delay to prevent flash
+    setTimeout(() => {
+      setSelectedProduct(null);
+    }, 150);
   };
 
   const handleDeleteProduct = async (productId: string) => {
@@ -396,7 +405,7 @@ const ManufacturerProducts = () => {
       <ManufacturerProductEditModal
         product={selectedProduct}
         open={editProductModalOpen}
-        onOpenChange={setEditProductModalOpen}
+        onOpenChange={handleCloseEditModal}
         onUpdate={updateProduct}
         onProductUpdated={handleProductsRefresh}
       />

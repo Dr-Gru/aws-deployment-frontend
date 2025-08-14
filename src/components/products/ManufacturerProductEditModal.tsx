@@ -54,20 +54,34 @@ export const ManufacturerProductEditModal = ({
   const { currency, formatPrice } = useGlobalCurrency();
 
   useEffect(() => {
-    if (product) {
+    if (product && open) {
+      console.log('Setting form data with product:', product);
       setFormData({
-        name: product.name,
+        name: product.name || '',
         description: product.description || '',
-        price: product.price,
+        price: product.price || 0,
         category: product.category || '',
-        stock_quantity: product.stock_quantity,
-        qc_status: product.qc_status,
+        stock_quantity: product.stock_quantity || 0,
+        qc_status: product.qc_status || 'pending',
         sku: product.sku || '',
         tags: product.tags || []
       });
       setTagsInput((product.tags || []).join(', '));
+    } else if (!open) {
+      // Reset form when modal closes
+      setFormData({
+        name: '',
+        description: '',
+        price: 0,
+        category: '',
+        stock_quantity: 0,
+        qc_status: 'pending',
+        sku: '',
+        tags: []
+      });
+      setTagsInput('');
     }
-  }, [product]);
+  }, [product, open]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
