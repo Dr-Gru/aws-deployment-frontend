@@ -68,25 +68,33 @@ export const B2BRestockModal = ({ product, open, onOpenChange, onOrderPlaced }: 
         .from('products')
         .select('*')
         .eq('is_active', true)
-        .in('retailer_id', manufacturerIds)
+        .in('manufacturer_id', manufacturerIds)
         .neq('retailer_id', product.retailer_id) // Exclude our own products
         .or(`name.ilike.%${product.name}%,category.ilike.%${product.category || ''}%`)
         .gt('stock_quantity', 0);
 
       if (productsError) throw productsError;
 
-      // Combine product and manufacturer data with mock distribution settings
+      // Get distribution settings for manufacturers
+      const { data: distributionSettings } = await supabase
+        .from('manufacturer_distribution_settings')
+        .select('*')
+        .in('manufacturer_id', manufacturerIds)
+        .eq('is_distribution_enabled', true);
+
+      // Combine product and manufacturer data with real distribution settings
       const manufacturerProducts = (products || []).map(p => {
-        const manufacturer = manufacturers?.find(m => m.id === p.retailer_id);
+        const manufacturer = manufacturers?.find(m => m.id === p.manufacturer_id);
+        const distSettings = distributionSettings?.find(ds => ds.manufacturer_id === p.manufacturer_id);
         return {
           ...p,
           manufacturer_name: manufacturer?.full_name || 'Unknown Manufacturer',
           manufacturer_email: manufacturer?.email || '',
           distribution_settings: {
-            minimum_order_quantity: 5, // Mock data for now
-            wholesale_discount_percentage: 10,
-            shipping_cost_per_unit: 2.50,
-            payment_terms: 'net_30'
+            minimum_order_quantity: distSettings?.minimum_order_quantity || 1,
+            wholesale_discount_percentage: distSettings?.wholesale_discount_percentage || 0,
+            shipping_cost_per_unit: distSettings?.shipping_cost_per_unit || 0,
+            payment_terms: distSettings?.payment_terms || 'net_30'
           }
         };
       });
