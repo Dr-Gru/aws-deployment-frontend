@@ -5,6 +5,7 @@ import { Clock, DollarSign, User, ShoppingCart } from "lucide-react";
 import { Service } from "@/hooks/useServices";
 import { ReviewSummary } from "@/components/reviews/ReviewSummary";
 import { useCart } from "@/hooks/useCart";
+import { useGlobalCurrency } from "@/hooks/useGlobalCurrency";
 
 interface ServiceCardProps {
   service: Service;
@@ -15,6 +16,7 @@ interface ServiceCardProps {
 
 export const ServiceCard = ({ service, onBookNow, showBookButton = true, showAddToCart = true }: ServiceCardProps) => {
   const { addService } = useCart();
+  const { formatPrice } = useGlobalCurrency();
 
   const handleAddToCart = () => {
     addService(service);
@@ -44,11 +46,9 @@ export const ServiceCard = ({ service, onBookNow, showBookButton = true, showAdd
             )}
           </div>
           <div className="text-right">
-            <div className="flex items-center text-lg font-bold">
-              <DollarSign className="h-4 w-4" />
-              {service.price}
+            <div className="text-lg font-bold">
+              {formatPrice(service.price)}
             </div>
-            <span className="text-xs text-muted-foreground">{service.currency}</span>
           </div>
         </div>
       </CardHeader>

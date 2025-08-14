@@ -14,6 +14,7 @@ import { useCart } from '@/hooks/useCart';
 import { usePayments, PaymentProvider } from '@/hooks/usePayments';
 import { useAuth } from '@/contexts/AuthContext';
 import { useCMSSettings } from '@/hooks/useCMSSettings';
+import { useGlobalCurrency } from '@/hooks/useGlobalCurrency';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from '@/hooks/use-toast';
 import { UserX } from 'lucide-react';
@@ -38,8 +39,9 @@ export const CheckoutForm = () => {
   const { processPayment, loading } = usePayments();
   const { user, userProfile } = useAuth();
   const { getBooleanSetting } = useCMSSettings();
+  const { currency, formatPrice } = useGlobalCurrency();
   
-  const { totalAmount, currency } = getCartSummary();
+  const { totalAmount } = getCartSummary();
   const productItems = getProductItems();
   const serviceItems = getServiceItems();
   const allowGuestCheckout = getBooleanSetting('allow_checkout_without_login');
@@ -267,19 +269,19 @@ export const CheckoutForm = () => {
             {productItems.map((item) => (
               <div key={`product-${item.id}`} className="flex justify-between">
                 <span>{item.name} x {item.quantity}</span>
-                <span>{currency} {(item.price * item.quantity).toFixed(2)}</span>
+                <span>{formatPrice(item.price * item.quantity)}</span>
               </div>
             ))}
             {serviceItems.map((item) => (
               <div key={`service-${item.id}`} className="flex justify-between">
                 <span>{item.name} (Service)</span>
-                <span>{currency} {item.price.toFixed(2)}</span>
+                <span>{formatPrice(item.price)}</span>
               </div>
             ))}
             <div className="border-t pt-2 font-semibold">
               <div className="flex justify-between">
                 <span>Total</span>
-                <span>{currency} {totalAmount.toFixed(2)}</span>
+                <span>{formatPrice(totalAmount)}</span>
               </div>
             </div>
           </div>
@@ -400,7 +402,7 @@ export const CheckoutForm = () => {
                 {processing || loading ? (
                   "Processing..."
                 ) : (
-                  `Pay ${currency} ${totalAmount.toFixed(2)} (Test)`
+                  `Pay ${formatPrice(totalAmount)} (Test)`
                 )}
               </Button>
                 </form>

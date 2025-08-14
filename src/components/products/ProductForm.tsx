@@ -13,6 +13,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { toast } from '@/hooks/use-toast';
 import { Upload, X } from 'lucide-react';
 import { useProductCategories } from '@/hooks/useProductCategories';
+import { useGlobalCurrency } from '@/hooks/useGlobalCurrency';
 
 const productSchema = z.object({
   name: z.string().min(1, 'Product name is required'),
@@ -46,6 +47,7 @@ export const ProductForm = ({ onSuccess }: ProductFormProps) => {
   const [imageFile, setImageFile] = useState<File | null>(null);
   const { user } = useAuth();
   const { categories, getRootCategories, getChildCategories } = useProductCategories();
+  const { currency } = useGlobalCurrency();
 
   const form = useForm<ProductFormData>({
     resolver: zodResolver(productSchema),

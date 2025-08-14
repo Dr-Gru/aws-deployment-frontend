@@ -9,6 +9,7 @@ import { ServiceCard } from "./ServiceCard";
 import { BookingForm } from "../appointments/BookingForm";
 import { useServices, Service } from "@/hooks/useServices";
 import { useCMSSettings } from "@/hooks/useCMSSettings";
+import { useGlobalCurrency } from "@/hooks/useGlobalCurrency";
 import { useAuth } from "@/contexts/AuthContext";
 import { Search, Filter } from "lucide-react";
 
@@ -27,6 +28,7 @@ export const ServiceList = ({ showTitle = true, vendorId }: ServiceListProps) =>
   
   const { services, loading, fetchServices } = useServices();
   const { getBooleanSetting } = useCMSSettings();
+  const { formatPrice } = useGlobalCurrency();
   const { user } = useAuth();
 
   useEffect(() => {
