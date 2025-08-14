@@ -148,7 +148,52 @@ export default function Index() {
       <Footer />
 
       {/* Call to Action for Non-authenticated Users */}
-      
+      <div className="container mx-auto px-4 py-6">
+        {!user && (
+          <section className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-primary/10 to-primary/5 p-8 md:p-12 text-center">
+            <div className="relative z-10 space-y-6">
+              <div className="space-y-4">
+                <Badge variant="outline" className="px-4 py-2">
+                  Join Our Community
+                </Badge>
+                <h2 className="text-3xl md:text-4xl font-bold">
+                  Ready to Transform Your Beauty Journey?
+                </h2>
+                <p className="text-muted-foreground max-w-2xl mx-auto text-lg">
+                  Join thousands of satisfied customers and business owners who trust Urembo Hub 
+                  for their beauty and wellness needs
+                </p>
+              </div>
+              
+              <div className="flex flex-col sm:flex-row gap-4 justify-center items-center">
+                <Button size="lg" className="px-8" asChild>
+                  <Link to="/auth">
+                    Get Started Today
+                    <ArrowRight className="ml-2 h-5 w-5" />
+                  </Link>
+                </Button>
+                <Button size="lg" variant="outline" className="px-8" asChild>
+                  <Link to="/browse">
+                    Browse Services
+                  </Link>
+                </Button>
+              </div>
+              
+              <div className="flex items-center justify-center space-x-8 text-sm text-muted-foreground">
+                <div className="flex items-center space-x-2">
+                  <Shield className="h-4 w-4" />
+                  <span>Secure & Verified</span>
+                </div>
+                <div className="flex items-center space-x-2">
+                  <Star className="h-4 w-4" />
+                  <span>5-Star Rated</span>
+                </div>
+                <div className="flex items-center space-x-2">
+                  <Users className="h-4 w-4" />
+                  <span>25k+ Happy Users</span>
+                </div>
+              </div>
+            </div>
             
             {/* Decorative elements */}
             <div className="absolute inset-0 opacity-5">
