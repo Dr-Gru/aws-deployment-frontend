@@ -216,10 +216,9 @@ export const ServiceList = ({ showTitle = true, vendorId }: ServiceListProps) =>
           </div>
         ) : (
           filteredServices.map((service) => (
-            <ServiceCard
-              key={service.id}
-              service={service}
-              onBookNow={handleBookNow}
+            <ServiceCard 
+              key={service.id} 
+              service={service} 
             />
           ))
         )}

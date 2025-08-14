@@ -8,6 +8,8 @@ import { LiveShoppingSection } from '@/components/homepage/LiveShoppingSection';
 import { DealsSection } from '@/components/homepage/DealsSection';
 import { TestimonialsSection } from '@/components/homepage/TestimonialsSection';
 import { PopupAnnouncements } from '@/components/homepage/PopupAnnouncements';
+import { PartnerSection } from '@/components/homepage/PartnerSection';
+import { Footer } from '@/components/layout/Footer';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';

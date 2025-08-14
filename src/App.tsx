@@ -34,7 +34,10 @@ import LiveShopping from "./pages/LiveShopping";
 import VendorServices from "./pages/vendor/VendorServices";
 import VendorSchedule from "./pages/vendor/VendorSchedule";
 import PaymentSuccess from "./pages/PaymentSuccess";
+import ProductDetails from "./pages/ProductDetails";
+import ServiceDetails from "./pages/ServiceDetails";
 import { CartPage } from "@/components/cart/CartPage";
+import { Footer } from "@/components/layout/Footer";
 
 const queryClient = new QueryClient();
 
@@ -59,6 +62,7 @@ const App = () => (
                     <main className="container mx-auto px-4 py-6">
                       <Auth />
                     </main>
+                    <Footer />
                   </div>
                 } />
                 <Route path="/onboarding" element={
@@ -77,6 +81,7 @@ const App = () => (
                     <main className="container mx-auto px-4 py-6">
                       <Browse />
                     </main>
+                    <Footer />
                   </div>
                 } />
                 <Route path="/shop" element={
@@ -85,6 +90,7 @@ const App = () => (
                     <main className="container mx-auto px-4 py-6">
                       <Shop />
                     </main>
+                    <Footer />
                   </div>
                 } />
                 <Route path="/search" element={
@@ -170,6 +176,7 @@ const App = () => (
                       <main className="container mx-auto px-4 py-6">
                         <Services />
                       </main>
+                      <Footer />
                     </div>
                 } />
                 <Route path="/cart" element={
@@ -181,6 +188,24 @@ const App = () => (
                     </div>
                 } />
                 <Route path="/payment-success" element={<PaymentSuccess />} />
+                <Route path="/product/:id" element={
+                  <div>
+                    <Navigation />
+                    <main className="container mx-auto px-4 py-6">
+                      <ProductDetails />
+                    </main>
+                    <Footer />
+                  </div>
+                } />
+                <Route path="/service/:id" element={
+                  <div>
+                    <Navigation />
+                    <main className="container mx-auto px-4 py-6">
+                      <ServiceDetails />
+                    </main>
+                    <Footer />
+                  </div>
+                } />
                 <Route path="/staff" element={
                   <ProtectedRoute requiredRole="vendor">
                     <div>

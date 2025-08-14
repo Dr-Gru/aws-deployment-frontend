@@ -338,13 +338,12 @@ export const AdvancedSearch = ({ onProductSelect, onServiceSelect }: AdvancedSea
                     <div>
                       <h3 className="text-lg font-semibold mb-4">Products</h3>
                       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                        {results.products.slice(0, 6).map((product) => (
-                          <ProductCard
-                            key={product.id}
-                            product={product}
-                            showAddToCart={true}
-                          />
-                        ))}
+                         {results.products.slice(0, 6).map((product) => (
+                           <ProductCard
+                             key={product.id}
+                             product={product}
+                           />
+                         ))}
                       </div>
                     </div>
                   )}
@@ -353,13 +352,12 @@ export const AdvancedSearch = ({ onProductSelect, onServiceSelect }: AdvancedSea
                     <div>
                       <h3 className="text-lg font-semibold mb-4">Services</h3>
                       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                        {results.services.slice(0, 6).map((service) => (
-                          <ServiceCard
-                            key={service.id}
-                            service={service}
-                            onBookNow={() => onServiceSelect?.(service)}
-                          />
-                        ))}
+                         {results.services.slice(0, 6).map((service) => (
+                           <ServiceCard
+                             key={service.id}
+                             service={service}
+                           />
+                         ))}
                       </div>
                     </div>
                   )}
@@ -367,25 +365,23 @@ export const AdvancedSearch = ({ onProductSelect, onServiceSelect }: AdvancedSea
 
                 <TabsContent value="products">
                   <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                    {results.products.map((product) => (
-                      <ProductCard
-                        key={product.id}
-                        product={product}
-                        showAddToCart={true}
-                      />
-                    ))}
+                     {results.products.map((product) => (
+                       <ProductCard
+                         key={product.id}
+                         product={product}
+                       />
+                     ))}
                   </div>
                 </TabsContent>
 
                 <TabsContent value="services">
                   <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                    {results.services.map((service) => (
-                      <ServiceCard
-                        key={service.id}
-                        service={service}
-                        onBookNow={() => onServiceSelect?.(service)}
-                      />
-                    ))}
+                     {results.services.map((service) => (
+                       <ServiceCard
+                         key={service.id}
+                         service={service}
+                       />
+                     ))}
                   </div>
                 </TabsContent>
               </Tabs>

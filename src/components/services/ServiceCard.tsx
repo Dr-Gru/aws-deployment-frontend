@@ -1,28 +1,24 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Clock, DollarSign, User, ShoppingCart } from "lucide-react";
+import { Clock, User } from "lucide-react";
 import { Service } from "@/hooks/useServices";
 import { ReviewSummary } from "@/components/reviews/ReviewSummary";
-import { useCart } from "@/hooks/useCart";
 import { useGlobalCurrency } from "@/hooks/useGlobalCurrency";
+import { useNavigate } from "react-router-dom";
 
 interface ServiceCardProps {
   service: Service;
-  onBookNow?: (service: Service) => void;
-  showBookButton?: boolean;
-  showAddToCart?: boolean;
 }
 
-export const ServiceCard = ({ service, onBookNow, showBookButton = true, showAddToCart = true }: ServiceCardProps) => {
-  const { addService } = useCart();
+export const ServiceCard = ({ service }: ServiceCardProps) => {
   const { formatPrice } = useGlobalCurrency();
+  const navigate = useNavigate();
 
-  const handleAddToCart = () => {
-    addService(service);
+  const handleClick = () => {
+    navigate(`/service/${service.id}`);
   };
   return (
-    <Card className="hover:shadow-md transition-shadow">
+    <Card className="transition-shadow cursor-pointer" onClick={handleClick}>
       <CardHeader className="pb-4">
         {service.image_url && (
           <div className="w-full h-32 bg-muted rounded-md mb-4 overflow-hidden">
@@ -70,27 +66,6 @@ export const ServiceCard = ({ service, onBookNow, showBookButton = true, showAdd
             Professional
           </div>
           <ReviewSummary serviceId={service.id} />
-        </div>
-        
-        <div className="flex gap-2">
-          {showAddToCart && (
-            <Button 
-              variant="outline" 
-              className="flex-1" 
-              onClick={handleAddToCart}
-            >
-              <ShoppingCart className="h-4 w-4 mr-2" />
-              Add to Cart
-            </Button>
-          )}
-          {showBookButton && onBookNow && (
-            <Button 
-              className="flex-1" 
-              onClick={() => onBookNow(service)}
-            >
-              Book Now
-            </Button>
-          )}
         </div>
       </CardContent>
     </Card>

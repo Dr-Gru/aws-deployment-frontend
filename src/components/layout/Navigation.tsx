@@ -40,7 +40,7 @@ export const Navigation = () => {
   };
 
   return (
-    <header className="border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 sticky top-0 z-40">
+    <header className="border-b bg-background sticky top-0 z-50 shadow-sm">
       <div className="container flex h-16 items-center justify-between">
         <div className="flex items-center space-x-6">
           <Link to="/" className="flex items-center space-x-2">
@@ -52,16 +52,16 @@ export const Navigation = () => {
             <nav className="hidden lg:flex items-center space-x-4">
               {/* Only show dashboard link for approved users or non-business users */}
               {(userProfile.onboarding_status === 'approved' || !['vendor', 'retailer', 'manufacturer'].includes(userProfile.role)) && (
-                <Link to="/dashboard" className="text-sm font-medium hover:text-primary transition-colors">
+                <Link to="/dashboard" className="text-sm font-medium transition-colors">
                   Dashboard
                 </Link>
               )}
               
               {/* Common Links for All Users */}
-              <Link to="/search" className="text-sm font-medium hover:text-primary transition-colors">
+              <Link to="/search" className="text-sm font-medium transition-colors">
                 Search
               </Link>
-              <Link to="/live-shopping" className="text-sm font-medium hover:text-primary transition-colors">
+              <Link to="/live-shopping" className="text-sm font-medium transition-colors">
                 Live Shopping
               </Link>
               
