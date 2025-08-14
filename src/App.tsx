@@ -114,14 +114,12 @@ const App = () => (
                   </div>
                 } />
                 <Route path="/checkout" element={
-                  <ProtectedRoute>
                     <div>
                       <Navigation />
                       <main className="container mx-auto px-4 py-6">
                         <Checkout />
                       </main>
                     </div>
-                  </ProtectedRoute>
                 } />
                 <Route path="/appointments" element={
                   <ProtectedRoute>

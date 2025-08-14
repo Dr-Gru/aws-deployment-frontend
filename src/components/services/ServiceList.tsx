@@ -94,6 +94,8 @@ export const ServiceList = ({ showTitle = true, vendorId }: ServiceListProps) =>
   const handleBookingSuccess = () => {
     setShowBookingDialog(false);
     setSelectedService(null);
+    // Redirect to checkout with service in cart
+    window.location.href = '/checkout';
   };
 
   if (loading) {
@@ -232,6 +234,7 @@ export const ServiceList = ({ showTitle = true, vendorId }: ServiceListProps) =>
               service={selectedService}
               onClose={() => setShowBookingDialog(false)}
               onSuccess={handleBookingSuccess}
+              allowDirectCheckout={false}
             />
           )}
         </DialogContent>

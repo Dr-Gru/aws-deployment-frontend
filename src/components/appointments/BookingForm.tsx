@@ -29,7 +29,7 @@ export const BookingForm = ({ service, onClose, onSuccess, allowDirectCheckout =
   const [selectedStaff, setSelectedStaff] = useState<string>("");
   const [notes, setNotes] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [bookingOption, setBookingOption] = useState<'book' | 'cart'>('book');
+  const [bookingOption, setBookingOption] = useState<'book' | 'cart'>(allowDirectCheckout ? 'book' : 'cart');
   
   const { staff, fetchStaff } = useStaff();
   const { createAppointment } = useAppointments();
@@ -254,7 +254,7 @@ export const BookingForm = ({ service, onClose, onSuccess, allowDirectCheckout =
             />
           </div>
 
-          {/* Booking Options */}
+          {/* Booking Options - Only show if direct booking is allowed */}
           {allowDirectCheckout && (
             <div className="space-y-3">
               <Label>Booking Option</Label>

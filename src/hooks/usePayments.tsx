@@ -58,11 +58,13 @@ export const usePayments = () => {
           description: data.message || "Check your phone to complete the payment.",
         });
       } else if (data.payment_url) {
-        // For Stripe and Paystack, open payment URL in new tab
-        window.open(data.payment_url, '_blank');
+        // For demo/testing purposes, redirect to payment URL
+        setTimeout(() => {
+          window.location.href = data.payment_url;
+        }, 1000);
         toast({
           title: "Payment Started",
-          description: "Complete your payment in the new tab.",
+          description: "Redirecting to payment page...",
         });
       }
 

@@ -16,6 +16,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useCMSSettings } from '@/hooks/useCMSSettings';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from '@/hooks/use-toast';
+import { UserX } from 'lucide-react';
 
 const checkoutSchema = z.object({
   email: z.string().email('Please enter a valid email address'),
@@ -184,7 +185,7 @@ export const CheckoutForm = () => {
       setShowGuestModal(true);
     } else if (!user) {
       // Redirect to login if guest checkout is not allowed
-      window.location.href = '/auth?redirect=' + encodeURIComponent('/cart');
+      window.location.href = '/auth?redirect=' + encodeURIComponent('/checkout');
     } else {
       // User is logged in, proceed normally
       setCheckoutMode('user');
@@ -197,7 +198,7 @@ export const CheckoutForm = () => {
   };
 
   const handleSignInCheckout = () => {
-    window.location.href = '/auth?redirect=' + encodeURIComponent('/cart');
+    window.location.href = '/auth?redirect=' + encodeURIComponent('/checkout');
   };
 
   if (items.length === 0) {
@@ -213,8 +214,49 @@ export const CheckoutForm = () => {
     );
   }
 
+  // Check if we need to show guest checkout modal
+  const shouldShowCheckoutForm = user || (!user && allowGuestCheckout && checkoutMode === 'guest');
+
+  if (!user && !allowGuestCheckout) {
+    return (
+      <Card>
+        <CardHeader>
+          <CardTitle>Sign In Required</CardTitle>
+          <CardDescription>
+            You need to sign in to complete your purchase
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <Button asChild className="w-full">
+            <a href="/auth?redirect=/checkout">Sign In to Continue</a>
+          </Button>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  // Show guest modal if user is not logged in and checkout mode is 'user'
+  if (!user && allowGuestCheckout && checkoutMode === 'user' && !showGuestModal) {
+    setTimeout(() => setShowGuestModal(true), 100);
+  }
+
   return (
     <div className="space-y-6">
+      {/* Guest Checkout Notice */}
+      {!user && checkoutMode === 'guest' && (
+        <Card className="border-blue-200 bg-blue-50">
+          <CardContent className="pt-6">
+            <div className="flex items-center gap-2 text-blue-700">
+              <UserX className="h-5 w-5" />
+              <span className="font-medium">Checking out as guest</span>
+            </div>
+            <p className="text-sm text-blue-600 mt-1">
+              You'll receive order updates via email. Create an account for better order tracking.
+            </p>
+          </CardContent>
+        </Card>
+      )}
+
       {/* Order Summary */}
       <Card>
         <CardHeader>
@@ -251,14 +293,17 @@ export const CheckoutForm = () => {
         selectedProvider={selectedProvider}
       />
 
-      {/* Checkout Form */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Checkout Details</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <Form {...form}>
-            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+      {/* Show checkout form only when appropriate */}
+      {shouldShowCheckoutForm && (
+        <>
+          {/* Checkout Form */}
+          <Card>
+            <CardHeader>
+              <CardTitle>Checkout Details</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <Form {...form}>
+                <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
               <FormField
                 control={form.control}
                 name="email"
@@ -358,10 +403,12 @@ export const CheckoutForm = () => {
                   `Pay ${currency} ${totalAmount.toFixed(2)} (Test)`
                 )}
               </Button>
-            </form>
-          </Form>
-        </CardContent>
-      </Card>
+                </form>
+              </Form>
+            </CardContent>
+          </Card>
+        </>
+      )}
 
       <GuestCheckoutModal
         isOpen={showGuestModal}
