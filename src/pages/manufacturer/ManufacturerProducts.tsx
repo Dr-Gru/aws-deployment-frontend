@@ -74,10 +74,7 @@ const ManufacturerProducts = () => {
 
   const handleCloseEditModal = () => {
     setEditProductModalOpen(false);
-    // Clear selected product after a small delay to prevent flash
-    setTimeout(() => {
-      setSelectedProduct(null);
-    }, 150);
+    setSelectedProduct(null);
   };
 
   const handleDeleteProduct = async (productId: string) => {

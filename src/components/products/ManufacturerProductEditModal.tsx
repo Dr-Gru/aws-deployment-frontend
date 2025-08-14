@@ -8,21 +8,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Badge } from "@/components/ui/badge";
 import { ManufacturerProduct } from "@/hooks/useManufacturerProducts";
 import { useGlobalCurrency } from "@/hooks/useGlobalCurrency";
+import { useProductCategories } from "@/hooks/useProductCategories";
 import { toast } from "@/hooks/use-toast";
 import { CheckCircle, XCircle, Clock } from 'lucide-react';
-
-const categories = [
-  "Beauty & Personal Care",
-  "Hair Care",
-  "Skin Care", 
-  "Makeup",
-  "Fragrances",
-  "Health & Wellness",
-  "Fashion & Accessories",
-  "Home & Living",
-  "Electronics",
-  "Food & Beverages"
-];
 
 interface ManufacturerProductEditModalProps {
   product: ManufacturerProduct | null;
@@ -44,6 +32,7 @@ export const ManufacturerProductEditModal = ({
     description: '',
     price: 0,
     category: '',
+    subcategory: '',
     stock_quantity: 0,
     qc_status: 'pending' as 'pending' | 'passed' | 'rejected',
     sku: '',
@@ -52,40 +41,29 @@ export const ManufacturerProductEditModal = ({
   const [tagsInput, setTagsInput] = useState('');
   const [loading, setLoading] = useState(false);
   const { currency, formatPrice } = useGlobalCurrency();
+  const { categories, getCategoriesByLevel } = useProductCategories();
+  
+  // Get subcategories (level 2)
+  const subcategories = getCategoriesByLevel(2);
 
   useEffect(() => {
-    console.log('useEffect triggered:', { product: !!product, open, productId: product?.id });
-    
     if (product && open) {
-      console.log('Setting form data with product:', product);
+      // Set form data immediately when product and open are available
       const newFormData = {
         name: product.name || '',
         description: product.description || '',
         price: product.price || 0,
         category: product.category || '',
+        subcategory: '',
         stock_quantity: product.stock_quantity || 0,
         qc_status: (product.qc_status || 'pending') as 'pending' | 'passed' | 'rejected',
         sku: product.sku || '',
         tags: product.tags || []
       };
-      console.log('New form data:', newFormData);
       setFormData(newFormData);
       setTagsInput((product.tags || []).join(', '));
-    } else if (!open) {
-      // Reset form when modal closes
-      setFormData({
-        name: '',
-        description: '',
-        price: 0,
-        category: '',
-        stock_quantity: 0,
-        qc_status: 'pending',
-        sku: '',
-        tags: []
-      });
-      setTagsInput('');
     }
-  }, [product, open]);
+  }, [product?.id, open]); // Use product.id to prevent unnecessary re-renders
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -215,14 +193,14 @@ export const ManufacturerProductEditModal = ({
           <div className="grid grid-cols-2 gap-4">
             <div>
               <Label htmlFor="category">Category</Label>
-              <Select value={formData.category} onValueChange={(value) => setFormData({ ...formData, category: value })}>
+              <Select value={formData.category} onValueChange={(value) => setFormData({ ...formData, category: value, subcategory: '' })}>
                 <SelectTrigger>
                   <SelectValue placeholder="Select a category" />
                 </SelectTrigger>
                 <SelectContent>
                   {categories.map((category) => (
-                    <SelectItem key={category} value={category}>
-                      {category}
+                    <SelectItem key={category.id} value={category.name}>
+                      {category.name}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -230,20 +208,45 @@ export const ManufacturerProductEditModal = ({
             </div>
 
             <div>
-              <Label htmlFor="qc_status">QC Status</Label>
-              <div className="flex items-center space-x-2">
-                <Select value={formData.qc_status} onValueChange={(value: 'pending' | 'passed' | 'rejected') => setFormData({ ...formData, qc_status: value })}>
-                  <SelectTrigger>
-                    <SelectValue placeholder="Select QC status" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="pending">Pending</SelectItem>
-                    <SelectItem value="passed">Passed</SelectItem>
-                    <SelectItem value="rejected">Rejected</SelectItem>
-                  </SelectContent>
-                </Select>
-                {getQCBadge(formData.qc_status)}
-              </div>
+              <Label htmlFor="subcategory">Subcategory</Label>
+              <Select 
+                value={formData.subcategory} 
+                onValueChange={(value) => setFormData({ ...formData, subcategory: value })}
+                disabled={!formData.category}
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder="Select a subcategory" />
+                </SelectTrigger>
+                <SelectContent>
+                  {subcategories
+                    .filter(sub => {
+                      const parentCategory = categories.find(cat => cat.name === formData.category);
+                      return parentCategory ? sub.parent_id === parentCategory.id : false;
+                    })
+                    .map((subcategory) => (
+                      <SelectItem key={subcategory.id} value={subcategory.name}>
+                        {subcategory.name}
+                      </SelectItem>
+                    ))}
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+
+          <div>
+            <Label htmlFor="qc_status">QC Status</Label>
+            <div className="flex items-center space-x-2">
+              <Select value={formData.qc_status} onValueChange={(value: 'pending' | 'passed' | 'rejected') => setFormData({ ...formData, qc_status: value })}>
+                <SelectTrigger>
+                  <SelectValue placeholder="Select QC status" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="pending">Pending</SelectItem>
+                  <SelectItem value="passed">Passed</SelectItem>
+                  <SelectItem value="rejected">Rejected</SelectItem>
+                </SelectContent>
+              </Select>
+              {getQCBadge(formData.qc_status)}
             </div>
           </div>
 
