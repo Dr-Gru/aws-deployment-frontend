@@ -112,6 +112,8 @@ export const ProductsServicesManager = () => {
 
   const handleSubmit = async () => {
     try {
+      console.log('🔍 Form data before cleaning:', formData);
+      
       // Clean up the form data to ensure proper null values for foreign keys
       const cleanFormData = {
         category_type: formData.category_type,
@@ -126,15 +128,28 @@ export const ProductsServicesManager = () => {
         ...(formData.product_subcategory_id && formData.product_subcategory_id !== '' && { product_subcategory_id: formData.product_subcategory_id })
       };
 
+      console.log('🔍 Clean form data:', cleanFormData);
+
+      let result;
       if (editingCategory) {
-        await updateCategory(editingCategory.id, cleanFormData);
+        console.log('🔄 Updating existing category:', editingCategory.id);
+        result = await updateCategory(editingCategory.id, cleanFormData);
       } else {
-        await createCategory(cleanFormData);
+        console.log('➕ Creating new category');
+        result = await createCategory(cleanFormData);
       }
-      setShowDialog(false);
-      setEditingCategory(null);
+      
+      console.log('🔍 Operation result:', result);
+      
+      if (result) {
+        setShowDialog(false);
+        setEditingCategory(null);
+        console.log('✅ Category operation completed successfully');
+      } else {
+        console.log('❌ Category operation failed');
+      }
     } catch (error) {
-      console.error('Error saving category:', error);
+      console.error('❌ Error in handleSubmit:', error);
     }
   };
 

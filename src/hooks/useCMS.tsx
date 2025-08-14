@@ -481,14 +481,19 @@ export const useCMS = () => {
   // Category management
   const createCategory = async (category: Omit<CMSCategory, 'id' | 'created_at' | 'updated_at'>) => {
     try {
+      console.log('🔍 Creating category with data:', category);
       const { data, error } = await supabase
         .from('cms_categories')
         .insert(category)
         .select()
         .single();
 
-      if (error) throw error;
+      if (error) {
+        console.error('🚨 Database error creating category:', error);
+        throw error;
+      }
 
+      console.log('✅ Category created successfully:', data);
       setCategories(prev => [...prev, data as CMSCategory]);
       toast({
         title: "Success",
@@ -496,7 +501,7 @@ export const useCMS = () => {
       });
       return data;
     } catch (error) {
-      console.error('Error creating category:', error);
+      console.error('❌ Error creating category:', error);
       toast({
         title: "Error",
         description: "Failed to create category",
@@ -508,6 +513,7 @@ export const useCMS = () => {
 
   const updateCategory = async (id: string, updates: Partial<CMSCategory>) => {
     try {
+      console.log('🔍 Updating category', id, 'with data:', updates);
       const { data, error } = await supabase
         .from('cms_categories')
         .update(updates)
@@ -515,8 +521,12 @@ export const useCMS = () => {
         .select()
         .single();
 
-      if (error) throw error;
+      if (error) {
+        console.error('🚨 Database error updating category:', error);
+        throw error;
+      }
 
+      console.log('✅ Category updated successfully:', data);
       setCategories(prev => prev.map(item => item.id === id ? data as CMSCategory : item));
       toast({
         title: "Success",
@@ -524,7 +534,7 @@ export const useCMS = () => {
       });
       return data;
     } catch (error) {
-      console.error('Error updating category:', error);
+      console.error('❌ Error updating category:', error);
       toast({
         title: "Error",
         description: "Failed to update category",
