@@ -75,6 +75,7 @@ export const ServiceList = ({ showTitle = true, vendorId }: ServiceListProps) =>
     services
       .map(service => service.category)
       .filter(Boolean)
+      .filter(category => category && category.trim() !== '') // Filter out empty strings
   ));
 
   const handleBookNow = (service: Service) => {
@@ -155,14 +156,14 @@ export const ServiceList = ({ showTitle = true, vendorId }: ServiceListProps) =>
                 <SelectTrigger>
                   <SelectValue placeholder="All categories" />
                 </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">All Categories</SelectItem>
-                  {categories.map((category) => (
-                    <SelectItem key={category} value={category!.toLowerCase()}>
-                      {category}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
+                  <SelectContent>
+                   <SelectItem value="all">All Categories</SelectItem>
+                   {categories.map((category) => (
+                     <SelectItem key={category} value={category.toLowerCase()}>
+                       {category}
+                     </SelectItem>
+                   ))}
+                 </SelectContent>
               </Select>
             </div>
             
