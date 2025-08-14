@@ -314,8 +314,18 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const signOut = async () => {
     try {
+      // Clear local state first
+      setUser(null);
+      setSession(null);
+      setUserRole(null);
+      setUserProfile(null);
+      
+      // Then attempt to sign out from Supabase
       const { error } = await supabase.auth.signOut();
-      if (error) {
+      
+      // Handle sign out gracefully - don't show error for missing sessions
+      if (error && !error.message.includes('Session not found') && !error.message.includes('session id')) {
+        console.error('Sign out error:', error);
         toast({
           title: "Sign Out Error",
           description: error.message,
@@ -329,6 +339,16 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
     } catch (error) {
       console.error('Error signing out:', error);
+      // Clear local state even if there's an error
+      setUser(null);
+      setSession(null);
+      setUserRole(null);
+      setUserProfile(null);
+      
+      toast({
+        title: "Signed Out",
+        description: "You have been successfully signed out.",
+      });
     }
   };
 

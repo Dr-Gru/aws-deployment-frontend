@@ -280,11 +280,12 @@ export const useManufacturerProducts = () => {
 
   const updateProduct = async (productId: string, updates: Partial<ManufacturerProduct>) => {
     try {
+      // Check if user has manufacturer role or if this product belongs to them
       const { error } = await supabase
         .from('products')
         .update(updates)
         .eq('id', productId)
-        .eq('manufacturer_id', user?.id);
+        .or(`manufacturer_id.eq.${user?.id},retailer_id.eq.${user?.id}`);
 
       if (error) throw error;
 
