@@ -7,7 +7,7 @@ export type Json =
   | Json[]
 
 export type Database = {
-  // Allows to automatically instanciate createClient with right options
+  // Allows to automatically instantiate createClient with right options
   // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
   __InternalSupabase: {
     PostgrestVersion: "12.2.3 (519615d)"
@@ -435,6 +435,39 @@ export type Database = {
           start_date?: string | null
           target_pages?: string[] | null
           title?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      cms_settings: {
+        Row: {
+          created_at: string
+          description: string | null
+          id: string
+          is_active: boolean
+          setting_key: string
+          setting_type: string
+          setting_value: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          description?: string | null
+          id?: string
+          is_active?: boolean
+          setting_key: string
+          setting_type?: string
+          setting_value: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          description?: string | null
+          id?: string
+          is_active?: boolean
+          setting_key?: string
+          setting_type?: string
+          setting_value?: string
           updated_at?: string
         }
         Relationships: []
@@ -1425,6 +1458,39 @@ export type Database = {
         }
         Relationships: []
       }
+      vendor_schedule_slots: {
+        Row: {
+          appointment_id: string | null
+          created_at: string
+          id: string
+          is_blocked: boolean
+          slot_date: string
+          slot_time: string
+          updated_at: string
+          vendor_id: string
+        }
+        Insert: {
+          appointment_id?: string | null
+          created_at?: string
+          id?: string
+          is_blocked?: boolean
+          slot_date: string
+          slot_time: string
+          updated_at?: string
+          vendor_id: string
+        }
+        Update: {
+          appointment_id?: string | null
+          created_at?: string
+          id?: string
+          is_blocked?: boolean
+          slot_date?: string
+          slot_time?: string
+          updated_at?: string
+          vendor_id?: string
+        }
+        Relationships: []
+      }
       wishlist: {
         Row: {
           created_at: string
@@ -1456,8 +1522,8 @@ export type Database = {
     Functions: {
       calculate_commission: {
         Args: {
-          user_role: Database["public"]["Enums"]["user_role"]
           transaction_amount: number
+          user_role: Database["public"]["Enums"]["user_role"]
         }
         Returns: number
       }
@@ -1483,10 +1549,10 @@ export type Database = {
       }
       update_user_onboarding_status: {
         Args: {
-          target_user_id: string
-          new_status: Database["public"]["Enums"]["onboarding_status"]
           admin_notes?: string
+          new_status: Database["public"]["Enums"]["onboarding_status"]
           rejection_reason?: string
+          target_user_id: string
         }
         Returns: boolean
       }

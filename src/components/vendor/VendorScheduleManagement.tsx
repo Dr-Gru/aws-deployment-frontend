@@ -5,6 +5,7 @@ import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Calendar } from '@/components/ui/calendar';
 import { useAppointments } from '@/hooks/useAppointments';
+import { useVendorSchedule } from '@/hooks/useVendorSchedule';
 import { useAuth } from '@/contexts/AuthContext';
 import { toast } from '@/hooks/use-toast';
 import { Calendar as CalendarIcon, Clock, Users, Plus, Edit, X, CheckCircle } from 'lucide-react';
@@ -18,15 +19,16 @@ const timeSlots = [
 export const VendorScheduleManagement = () => {
   const { user } = useAuth();
   const { appointments, loading, fetchAppointments, updateAppointmentStatus } = useAppointments();
+  const { scheduleSlots, toggleSlotAvailability, fetchScheduleSlots, isSlotBlocked } = useVendorSchedule();
   const [selectedDate, setSelectedDate] = useState<Date>(new Date());
   const [viewMode, setViewMode] = useState<'week' | 'month'>('week');
-  const [blockedSlots, setBlockedSlots] = useState<Set<string>>(new Set());
 
   useEffect(() => {
     if (user) {
       fetchAppointments(user.id, 'vendor');
+      fetchScheduleSlots(user.id);
     }
-  }, [user, fetchAppointments]);
+  }, [user, fetchAppointments, fetchScheduleSlots]);
 
   const getWeekDays = () => {
     const start = startOfWeek(selectedDate);
@@ -48,25 +50,14 @@ export const VendorScheduleManagement = () => {
     });
   };
 
-  const handleToggleSlot = (date: Date, time: string) => {
-    const slotKey = `${format(date, 'yyyy-MM-dd')}_${time}`;
-    const newBlockedSlots = new Set(blockedSlots);
+  const handleToggleSlot = async (date: Date, time: string) => {
+    if (!user) return;
     
-    if (blockedSlots.has(slotKey)) {
-      newBlockedSlots.delete(slotKey);
-      toast({
-        title: "Slot Opened",
-        description: `${format(date, 'MMM dd')} at ${time} is now available`,
-      });
-    } else {
-      newBlockedSlots.add(slotKey);
-      toast({
-        title: "Slot Blocked",
-        description: `${format(date, 'MMM dd')} at ${time} is now blocked`,
-      });
-    }
+    const dateStr = format(date, 'yyyy-MM-dd');
+    const timeStr = time;
+    const currentlyBlocked = isSlotBlocked(user.id, dateStr, timeStr);
     
-    setBlockedSlots(newBlockedSlots);
+    await toggleSlotAvailability(dateStr, timeStr, !currentlyBlocked);
   };
 
   const handleRescheduleAppointment = (appointment: any) => {
@@ -106,9 +97,10 @@ export const VendorScheduleManagement = () => {
     }
   };
 
-  const isSlotBlocked = (date: Date, time: string) => {
-    const slotKey = `${format(date, 'yyyy-MM-dd')}_${time}`;
-    return blockedSlots.has(slotKey);
+  const isSlotBlockedForDate = (date: Date, time: string) => {
+    if (!user) return false;
+    const dateStr = format(date, 'yyyy-MM-dd');
+    return isSlotBlocked(user.id, dateStr, time);
   };
 
   const upcomingAppointments = appointments
@@ -204,7 +196,7 @@ export const VendorScheduleManagement = () => {
                       {/* Time slots */}
                       {timeSlots.map(time => {
                         const appointment = getAppointmentForSlot(day, time);
-                        const isBlocked = isSlotBlocked(day, time);
+                        const isBlocked = isSlotBlockedForDate(day, time);
                         
                         return (
                           <div
@@ -405,7 +397,7 @@ export const VendorScheduleManagement = () => {
                     <h4 className="font-medium">Time Slots for {format(selectedDate, 'MMM dd, yyyy')}</h4>
                     <div className="grid grid-cols-3 gap-2">
                       {timeSlots.map(time => {
-                        const isBlocked = isSlotBlocked(selectedDate, time);
+                        const isBlocked = isSlotBlockedForDate(selectedDate, time);
                         const appointment = getAppointmentForSlot(selectedDate, time);
                         
                         return (
@@ -443,8 +435,10 @@ export const VendorScheduleManagement = () => {
                   <div className="flex items-center justify-between p-3 bg-muted rounded">
                     <span>Blocked Slots</span>
                     <span className="font-semibold text-destructive">
-                      {Array.from(blockedSlots).filter(slot => 
-                        slot.startsWith(format(selectedDate, 'yyyy-MM-dd'))
+                      {scheduleSlots.filter(slot => 
+                        slot.vendor_id === user?.id &&
+                        slot.slot_date === format(selectedDate, 'yyyy-MM-dd') &&
+                        slot.is_blocked
                       ).length}
                     </span>
                   </div>
@@ -458,8 +452,10 @@ export const VendorScheduleManagement = () => {
                     <span>Available Slots</span>
                     <span className="font-semibold text-green-600">
                       {timeSlots.length - 
-                       Array.from(blockedSlots).filter(slot => 
-                         slot.startsWith(format(selectedDate, 'yyyy-MM-dd'))
+                       scheduleSlots.filter(slot => 
+                         slot.vendor_id === user?.id &&
+                         slot.slot_date === format(selectedDate, 'yyyy-MM-dd') &&
+                         slot.is_blocked
                        ).length - 
                        getAppointmentsForDate(selectedDate).length}
                     </span>

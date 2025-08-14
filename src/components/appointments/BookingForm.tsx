@@ -12,6 +12,7 @@ import { cn } from "@/lib/utils";
 import { Service } from "@/hooks/useServices";
 import { Staff, useStaff } from "@/hooks/useStaff";
 import { useAppointments, CreateAppointmentData } from "@/hooks/useAppointments";
+import { useVendorSchedule } from "@/hooks/useVendorSchedule";
 
 interface BookingFormProps {
   service: Service;
@@ -28,14 +29,19 @@ export const BookingForm = ({ service, onClose, onSuccess }: BookingFormProps) =
   
   const { staff, fetchStaff } = useStaff();
   const { createAppointment } = useAppointments();
+  const { getAvailableSlots, fetchScheduleSlots } = useVendorSchedule();
 
   useEffect(() => {
     // Fetch staff for this vendor
     fetchStaff(service.vendor_id);
-  }, [service.vendor_id, fetchStaff]);
+    // Fetch vendor schedule
+    fetchScheduleSlots(service.vendor_id);
+  }, [service.vendor_id, fetchStaff, fetchScheduleSlots]);
 
   // Generate time slots for the day (9 AM to 6 PM every 30 minutes)
   const generateTimeSlots = () => {
+    if (!selectedDate) return [];
+    
     const slots = [];
     for (let hour = 9; hour <= 18; hour++) {
       for (let minute = 0; minute < 60; minute += 30) {
@@ -47,7 +53,25 @@ export const BookingForm = ({ service, onClose, onSuccess }: BookingFormProps) =
     return slots;
   };
 
-  const timeSlots = generateTimeSlots();
+  const getAvailableTimeSlotsForDate = () => {
+    if (!selectedDate) return [];
+    
+    const allSlots = generateTimeSlots();
+    const dateStr = format(selectedDate, 'yyyy-MM-dd');
+    const availableSlots = getAvailableSlots(service.vendor_id, dateStr);
+    
+    // If no specific slots are blocked, show all slots
+    if (availableSlots.length === 0) {
+      return allSlots;
+    }
+    
+    // Only show time slots that are not blocked
+    return allSlots.filter(time => 
+      availableSlots.some(slot => slot.slot_time === time)
+    );
+  };
+
+  const timeSlots = getAvailableTimeSlotsForDate();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();

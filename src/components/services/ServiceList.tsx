@@ -8,6 +8,8 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { ServiceCard } from "./ServiceCard";
 import { BookingForm } from "../appointments/BookingForm";
 import { useServices, Service } from "@/hooks/useServices";
+import { useCMSSettings } from "@/hooks/useCMSSettings";
+import { useAuth } from "@/contexts/AuthContext";
 import { Search, Filter } from "lucide-react";
 
 interface ServiceListProps {
@@ -24,6 +26,8 @@ export const ServiceList = ({ showTitle = true, vendorId }: ServiceListProps) =>
   const [showBookingDialog, setShowBookingDialog] = useState(false);
   
   const { services, loading, fetchServices } = useServices();
+  const { getBooleanSetting } = useCMSSettings();
+  const { user } = useAuth();
 
   useEffect(() => {
     fetchServices(vendorId);
@@ -74,6 +78,14 @@ export const ServiceList = ({ showTitle = true, vendorId }: ServiceListProps) =>
   ));
 
   const handleBookNow = (service: Service) => {
+    const allowGuestCheckout = getBooleanSetting('allow_checkout_without_login');
+    
+    if (!user && !allowGuestCheckout) {
+      // Redirect to auth page if user not logged in and guest checkout disabled
+      window.location.href = '/auth?redirect=' + encodeURIComponent(window.location.pathname);
+      return;
+    }
+    
     setSelectedService(service);
     setShowBookingDialog(true);
   };
