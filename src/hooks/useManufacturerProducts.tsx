@@ -283,12 +283,12 @@ export const useManufacturerProducts = () => {
     try {
       console.log('Updating product:', productId, 'with updates:', updates);
       
-      // Check if user has manufacturer role or if this product belongs to them
+      // Update the product and return the updated data
       const { data, error } = await supabase
         .from('products')
         .update(updates)
         .eq('id', productId)
-        .or(`manufacturer_id.eq.${user?.id},retailer_id.eq.${user?.id}`)
+        .eq('manufacturer_id', user?.id) // Use manufacturer_id check since this is manufacturer dashboard
         .select()
         .single();
 
