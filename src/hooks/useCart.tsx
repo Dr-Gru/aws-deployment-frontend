@@ -8,7 +8,13 @@ export interface CartItem {
   currency: string;
   quantity: number;
   image_url?: string;
-  retailer_id: string;
+  retailer_id?: string;
+  type: 'product' | 'service';
+  // Service-specific fields
+  vendor_id?: string;
+  duration_minutes?: number;
+  appointment_date?: string;
+  staff_id?: string;
 }
 
 interface CartContextType {
@@ -16,10 +22,13 @@ interface CartContextType {
   totalItems: number;
   totalAmount: number;
   addItem: (item: Omit<CartItem, 'quantity'>) => void;
+  addService: (service: any, appointmentDetails?: { date: string; time: string; staff_id?: string }) => void;
   removeItem: (itemId: string) => void;
   updateQuantity: (itemId: string, quantity: number) => void;
   clearCart: () => void;
   getCartSummary: () => { totalItems: number; totalAmount: number; currency: string };
+  getProductItems: () => CartItem[];
+  getServiceItems: () => CartItem[];
 }
 
 const CartContext = createContext<CartContextType | undefined>(undefined);
@@ -82,6 +91,46 @@ export const CartProvider = ({ children }: CartProviderProps) => {
     });
   };
 
+  const addService = (service: any, appointmentDetails?: { date: string; time: string; staff_id?: string }) => {
+    const serviceItem: CartItem = {
+      id: service.id,
+      name: service.name,
+      price: service.price,
+      currency: service.currency,
+      quantity: 1,
+      image_url: service.image_url,
+      vendor_id: service.vendor_id,
+      duration_minutes: service.duration_minutes,
+      type: 'service',
+      appointment_date: appointmentDetails ? `${appointmentDetails.date}T${appointmentDetails.time}` : undefined,
+      staff_id: appointmentDetails?.staff_id,
+    };
+
+    setItems(currentItems => {
+      const existingItem = currentItems.find(cartItem => 
+        cartItem.id === service.id && cartItem.type === 'service'
+      );
+      
+      if (existingItem) {
+        toast({
+          title: "Service updated",
+          description: `${service.name} appointment updated in cart`,
+        });
+        return currentItems.map(cartItem =>
+          cartItem.id === service.id && cartItem.type === 'service'
+            ? { ...serviceItem }
+            : cartItem
+        );
+      } else {
+        toast({
+          title: "Service added",
+          description: `${service.name} appointment added to cart`,
+        });
+        return [...currentItems, serviceItem];
+      }
+    });
+  };
+
   const removeItem = (itemId: string) => {
     setItems(currentItems => {
       const item = currentItems.find(cartItem => cartItem.id === itemId);
@@ -131,15 +180,21 @@ export const CartProvider = ({ children }: CartProviderProps) => {
     };
   };
 
+  const getProductItems = () => items.filter(item => item.type === 'product');
+  const getServiceItems = () => items.filter(item => item.type === 'service');
+
   const value = {
     items,
     totalItems,
     totalAmount,
     addItem,
+    addService,
     removeItem,
     updateQuantity,
     clearCart,
     getCartSummary,
+    getProductItems,
+    getServiceItems,
   };
 
   return (

@@ -1,17 +1,24 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Clock, DollarSign, User } from "lucide-react";
+import { Clock, DollarSign, User, ShoppingCart } from "lucide-react";
 import { Service } from "@/hooks/useServices";
 import { ReviewSummary } from "@/components/reviews/ReviewSummary";
+import { useCart } from "@/hooks/useCart";
 
 interface ServiceCardProps {
   service: Service;
   onBookNow?: (service: Service) => void;
   showBookButton?: boolean;
+  showAddToCart?: boolean;
 }
 
-export const ServiceCard = ({ service, onBookNow, showBookButton = true }: ServiceCardProps) => {
+export const ServiceCard = ({ service, onBookNow, showBookButton = true, showAddToCart = true }: ServiceCardProps) => {
+  const { addService } = useCart();
+
+  const handleAddToCart = () => {
+    addService(service);
+  };
   return (
     <Card className="hover:shadow-md transition-shadow">
       <CardHeader className="pb-4">
@@ -65,14 +72,26 @@ export const ServiceCard = ({ service, onBookNow, showBookButton = true }: Servi
           <ReviewSummary serviceId={service.id} />
         </div>
         
-        {showBookButton && onBookNow && (
-          <Button 
-            className="w-full" 
-            onClick={() => onBookNow(service)}
-          >
-            Book Now
-          </Button>
-        )}
+        <div className="flex gap-2">
+          {showAddToCart && (
+            <Button 
+              variant="outline" 
+              className="flex-1" 
+              onClick={handleAddToCart}
+            >
+              <ShoppingCart className="h-4 w-4 mr-2" />
+              Add to Cart
+            </Button>
+          )}
+          {showBookButton && onBookNow && (
+            <Button 
+              className="flex-1" 
+              onClick={() => onBookNow(service)}
+            >
+              Book Now
+            </Button>
+          )}
+        </div>
       </CardContent>
     </Card>
   );

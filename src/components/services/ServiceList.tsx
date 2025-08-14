@@ -78,14 +78,6 @@ export const ServiceList = ({ showTitle = true, vendorId }: ServiceListProps) =>
   ));
 
   const handleBookNow = (service: Service) => {
-    const allowGuestCheckout = getBooleanSetting('allow_checkout_without_login');
-    
-    if (!user && !allowGuestCheckout) {
-      // Redirect to auth page if user not logged in and guest checkout disabled
-      window.location.href = '/auth?redirect=' + encodeURIComponent(window.location.pathname);
-      return;
-    }
-    
     setSelectedService(service);
     setShowBookingDialog(true);
   };

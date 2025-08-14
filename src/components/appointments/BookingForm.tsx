@@ -13,23 +13,29 @@ import { Service } from "@/hooks/useServices";
 import { Staff, useStaff } from "@/hooks/useStaff";
 import { useAppointments, CreateAppointmentData } from "@/hooks/useAppointments";
 import { useVendorSchedule } from "@/hooks/useVendorSchedule";
+import { useCart } from "@/hooks/useCart";
+import { useAuth } from "@/contexts/AuthContext";
 
 interface BookingFormProps {
   service: Service;
   onClose: () => void;
   onSuccess?: () => void;
+  allowDirectCheckout?: boolean;
 }
 
-export const BookingForm = ({ service, onClose, onSuccess }: BookingFormProps) => {
+export const BookingForm = ({ service, onClose, onSuccess, allowDirectCheckout = true }: BookingFormProps) => {
   const [selectedDate, setSelectedDate] = useState<Date>();
   const [selectedTime, setSelectedTime] = useState<string>("");
   const [selectedStaff, setSelectedStaff] = useState<string>("");
   const [notes, setNotes] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [bookingOption, setBookingOption] = useState<'book' | 'cart'>('book');
   
   const { staff, fetchStaff } = useStaff();
   const { createAppointment } = useAppointments();
   const { getAvailableSlots, fetchScheduleSlots } = useVendorSchedule();
+  const { addService } = useCart();
+  const { user } = useAuth();
 
   useEffect(() => {
     // Fetch staff for this vendor
@@ -80,10 +86,29 @@ export const BookingForm = ({ service, onClose, onSuccess }: BookingFormProps) =
       return;
     }
 
+    if (!user) {
+      // Redirect to auth for login
+      window.location.href = '/auth?redirect=' + encodeURIComponent(window.location.pathname);
+      return;
+    }
+
     setIsSubmitting(true);
 
     try {
-      // Combine date and time
+      if (bookingOption === 'cart') {
+        // Add to cart instead of booking directly
+        addService(service, {
+          date: selectedDate.toISOString().split('T')[0],
+          time: selectedTime,
+          staff_id: selectedStaff || undefined,
+        });
+        
+        onSuccess?.();
+        onClose();
+        return;
+      }
+
+      // Combine date and time for direct booking
       const appointmentDateTime = new Date(selectedDate);
       const [hours, minutes] = selectedTime.split(':').map(Number);
       appointmentDateTime.setHours(hours, minutes, 0, 0);
@@ -106,7 +131,7 @@ export const BookingForm = ({ service, onClose, onSuccess }: BookingFormProps) =
         onClose();
       }
     } catch (error) {
-      console.error('Error booking appointment:', error);
+      console.error('Error processing appointment:', error);
     } finally {
       setIsSubmitting(false);
     }
@@ -229,6 +254,37 @@ export const BookingForm = ({ service, onClose, onSuccess }: BookingFormProps) =
             />
           </div>
 
+          {/* Booking Options */}
+          {allowDirectCheckout && (
+            <div className="space-y-3">
+              <Label>Booking Option</Label>
+              <div className="grid grid-cols-2 gap-3">
+                <label className="flex items-center space-x-2 cursor-pointer">
+                  <input
+                    type="radio"
+                    name="bookingOption"
+                    value="book"
+                    checked={bookingOption === 'book'}
+                    onChange={() => setBookingOption('book')}
+                    className="form-radio"
+                  />
+                  <span>Book Now</span>
+                </label>
+                <label className="flex items-center space-x-2 cursor-pointer">
+                  <input
+                    type="radio"
+                    name="bookingOption"
+                    value="cart"
+                    checked={bookingOption === 'cart'}
+                    onChange={() => setBookingOption('cart')}
+                    className="form-radio"
+                  />
+                  <span>Add to Cart</span>
+                </label>
+              </div>
+            </div>
+          )}
+
           {/* Actions */}
           <div className="flex gap-3 pt-4">
             <Button type="button" variant="outline" onClick={onClose} className="flex-1">
@@ -239,7 +295,9 @@ export const BookingForm = ({ service, onClose, onSuccess }: BookingFormProps) =
               className="flex-1"
               disabled={!selectedDate || !selectedTime || isSubmitting}
             >
-              {isSubmitting ? "Booking..." : "Book Appointment"}
+              {isSubmitting ? "Processing..." : (
+                bookingOption === 'cart' ? "Add to Cart" : "Book Appointment"
+              )}
             </Button>
           </div>
         </form>
