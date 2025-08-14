@@ -282,7 +282,19 @@ export const useManufacturerProducts = () => {
 
   const updateProduct = async (productId: string, updates: Partial<ManufacturerProduct>) => {
     try {
-      console.log('Updating product:', productId, 'with updates:', updates);
+      console.log('=== QC UPDATE DEBUG ===');
+      console.log('Product ID:', productId);
+      console.log('Updates being sent:', updates);
+      console.log('User ID:', user?.id);
+      
+      // First, let's check what product we're trying to update
+      const { data: currentProduct } = await supabase
+        .from('products')
+        .select('*')
+        .eq('id', productId)
+        .single();
+      
+      console.log('Current product in DB:', currentProduct);
       
       // Update the product and return the updated data - check both manufacturer_id and retailer_id
       const { data, error } = await supabase
@@ -292,6 +304,8 @@ export const useManufacturerProducts = () => {
         .or(`manufacturer_id.eq.${user?.id},retailer_id.eq.${user?.id}`)
         .select()
         .single();
+
+      console.log('Update result:', { data, error });
 
       if (error) {
         console.error('Product update error:', error);
