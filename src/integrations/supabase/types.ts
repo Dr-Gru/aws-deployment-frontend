@@ -1213,6 +1213,7 @@ export type Database = {
           id: string
           image_url: string | null
           is_active: boolean
+          manufacturer_id: string | null
           name: string
           price: number
           qc_status: string | null
@@ -1230,6 +1231,7 @@ export type Database = {
           id?: string
           image_url?: string | null
           is_active?: boolean
+          manufacturer_id?: string | null
           name: string
           price: number
           qc_status?: string | null
@@ -1247,6 +1249,7 @@ export type Database = {
           id?: string
           image_url?: string | null
           is_active?: boolean
+          manufacturer_id?: string | null
           name?: string
           price?: number
           qc_status?: string | null
@@ -1314,6 +1317,71 @@ export type Database = {
           updated_at?: string | null
         }
         Relationships: []
+      }
+      restock_requests: {
+        Row: {
+          admin_notes: string | null
+          approved_quantity: number | null
+          created_at: string
+          fulfilled_at: string | null
+          id: string
+          manufacturer_id: string
+          product_id: string
+          request_notes: string | null
+          requested_at: string
+          requested_quantity: number
+          responded_at: string | null
+          retailer_id: string
+          status: string
+          total_amount: number | null
+          unit_price: number | null
+          updated_at: string
+        }
+        Insert: {
+          admin_notes?: string | null
+          approved_quantity?: number | null
+          created_at?: string
+          fulfilled_at?: string | null
+          id?: string
+          manufacturer_id: string
+          product_id: string
+          request_notes?: string | null
+          requested_at?: string
+          requested_quantity?: number
+          responded_at?: string | null
+          retailer_id: string
+          status?: string
+          total_amount?: number | null
+          unit_price?: number | null
+          updated_at?: string
+        }
+        Update: {
+          admin_notes?: string | null
+          approved_quantity?: number | null
+          created_at?: string
+          fulfilled_at?: string | null
+          id?: string
+          manufacturer_id?: string
+          product_id?: string
+          request_notes?: string | null
+          requested_at?: string
+          requested_quantity?: number
+          responded_at?: string | null
+          retailer_id?: string
+          status?: string
+          total_amount?: number | null
+          unit_price?: number | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "restock_requests_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       service_appointments: {
         Row: {

@@ -285,14 +285,15 @@ export const useManufacturerProducts = () => {
       'Price',
       'Stock',
       'Description',
-      'Category',
+      'Product Category',
+      'Product Sub-Category',
       'Images URL',
       'QC Required (Yes/No)',
       'Tags (comma-separated)'
     ];
 
     const csvContent = headers.join(',') + '\n' +
-      'Sample Product,SAMPLE-001,29.99,100,"Sample product description",Electronics,https://example.com/image.jpg,Yes,"tag1,tag2,tag3"';
+      'Sample Product,SAMPLE-001,29.99,100,"Sample product description","Electronics","Mobile Phones",https://example.com/image.jpg,Yes,"tag1,tag2,tag3"';
 
     const blob = new Blob([csvContent], { type: 'text/csv' });
     const url = window.URL.createObjectURL(blob);

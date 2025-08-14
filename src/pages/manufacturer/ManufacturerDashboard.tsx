@@ -1,9 +1,14 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Factory, Package, TrendingUp, Users } from 'lucide-react';
+import { Factory, Package, TrendingUp, Users, ShoppingCart, DollarSign, Clock, AlertTriangle } from 'lucide-react';
+import { useDashboardStats } from '@/hooks/useDashboardStats';
+import { useNavigate } from 'react-router-dom';
 
 const ManufacturerDashboard = () => {
+  const { stats, loading } = useDashboardStats();
+  const navigate = useNavigate();
+
   return (
     <div className="space-y-8">
       <div className="flex items-center justify-between">
@@ -18,48 +23,59 @@ const ManufacturerDashboard = () => {
       </div>
 
       {/* Stats Overview */}
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-5 gap-6">
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Production Volume</CardTitle>
+            <CardTitle className="text-sm font-medium">Total Products</CardTitle>
             <Package className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">2,350</div>
-            <p className="text-xs text-muted-foreground">Units this month</p>
+            <div className="text-2xl font-bold">{loading ? '...' : stats.totalProducts}</div>
+            <p className="text-xs text-muted-foreground">In catalog</p>
           </CardContent>
         </Card>
 
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Active Orders</CardTitle>
-            <TrendingUp className="h-4 w-4 text-muted-foreground" />
+            <CardTitle className="text-sm font-medium">B2B Orders</CardTitle>
+            <ShoppingCart className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">48</div>
-            <p className="text-xs text-muted-foreground">Pending production</p>
+            <div className="text-2xl font-bold">{loading ? '...' : stats.totalOrders}</div>
+            <p className="text-xs text-muted-foreground">{stats.pendingOrders} pending</p>
           </CardContent>
         </Card>
 
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Distribution Partners</CardTitle>
-            <Users className="h-4 w-4 text-muted-foreground" />
+            <CardTitle className="text-sm font-medium">Revenue</CardTitle>
+            <DollarSign className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">12</div>
-            <p className="text-xs text-muted-foreground">Active retailers</p>
+            <div className="text-2xl font-bold">${loading ? '...' : stats.totalRevenue.toLocaleString()}</div>
+            <p className="text-xs text-muted-foreground">Total sales</p>
           </CardContent>
         </Card>
 
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Quality Score</CardTitle>
-            <Factory className="h-4 w-4 text-muted-foreground" />
+            <CardTitle className="text-sm font-medium">Restock Requests</CardTitle>
+            <Clock className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">98.5%</div>
-            <p className="text-xs text-muted-foreground">Quality rating</p>
+            <div className="text-2xl font-bold">{loading ? '...' : stats.restockRequests || 0}</div>
+            <p className="text-xs text-muted-foreground">{stats.pendingRestockRequests || 0} pending</p>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Low Stock</CardTitle>
+            <AlertTriangle className="h-4 w-4 text-destructive" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold text-destructive">{loading ? '...' : stats.lowStockProducts}</div>
+            <p className="text-xs text-muted-foreground">Need attention</p>
           </CardContent>
         </Card>
       </div>
@@ -72,17 +88,17 @@ const ManufacturerDashboard = () => {
             <CardDescription>Manage your manufacturing processes</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
-            <Button className="w-full" variant="outline">
+            <Button className="w-full" variant="outline" onClick={() => navigate('/manufacturer/products')}>
               <Package className="mr-2 h-4 w-4" />
-              View Production Schedule
+              Manage Products
             </Button>
-            <Button className="w-full" variant="outline">
-              <Factory className="mr-2 h-4 w-4" />
-              Quality Control Center
+            <Button className="w-full" variant="outline" onClick={() => navigate('/manufacturer/orders')}>
+              <ShoppingCart className="mr-2 h-4 w-4" />
+              B2B Orders
             </Button>
-            <Button className="w-full" variant="outline">
-              <TrendingUp className="mr-2 h-4 w-4" />
-              Production Analytics
+            <Button className="w-full" variant="outline" onClick={() => navigate('/manufacturer/payments')}>
+              <DollarSign className="mr-2 h-4 w-4" />
+              Payment Management
             </Button>
           </CardContent>
         </Card>
@@ -93,17 +109,17 @@ const ManufacturerDashboard = () => {
             <CardDescription>Manage your retail partnerships</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
-            <Button className="w-full" variant="outline">
-              <Users className="mr-2 h-4 w-4" />
-              Partner Retailers
+            <Button className="w-full" variant="outline" onClick={() => navigate('/restock-requests')}>
+              <Clock className="mr-2 h-4 w-4" />
+              Restock Requests
             </Button>
-            <Button className="w-full" variant="outline">
-              <Package className="mr-2 h-4 w-4" />
-              Inventory Distribution
-            </Button>
-            <Button className="w-full" variant="outline">
+            <Button className="w-full" variant="outline" onClick={() => navigate('/analytics')}>
               <TrendingUp className="mr-2 h-4 w-4" />
-              Sales Performance
+              Analytics & Reports
+            </Button>
+            <Button className="w-full" variant="outline" onClick={() => navigate('/settings')}>
+              <Factory className="mr-2 h-4 w-4" />
+              Settings
             </Button>
           </CardContent>
         </Card>

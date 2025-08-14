@@ -153,7 +153,6 @@ const ManufacturerProducts = () => {
         <TabsList>
           <TabsTrigger value="products">Products</TabsTrigger>
           <TabsTrigger value="bulk">Bulk Operations</TabsTrigger>
-          <TabsTrigger value="categories">Categories</TabsTrigger>
         </TabsList>
 
         <TabsContent value="products" className="space-y-4">
@@ -340,67 +339,6 @@ const ManufacturerProducts = () => {
           </Card>
         </TabsContent>
 
-        <TabsContent value="categories">
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center justify-between">
-                Product Categories
-                <Button onClick={() => setCategoryModalOpen(true)}>
-                  <Plus className="mr-2 h-4 w-4" />
-                  Add Category
-                </Button>
-              </CardTitle>
-              <CardDescription>
-                Manage your product categories and classifications
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              {categories.length === 0 ? (
-                <div className="text-center py-8">
-                  <Package className="mx-auto h-12 w-12 text-muted-foreground" />
-                  <h3 className="mt-4 text-lg font-semibold">No Categories Yet</h3>
-                  <p className="text-muted-foreground">
-                    Create your first category to organize your products
-                  </p>
-                  <Button 
-                    className="mt-4"
-                    onClick={() => setCategoryModalOpen(true)}
-                  >
-                    <Plus className="mr-2 h-4 w-4" />
-                    Add Category
-                  </Button>
-                </div>
-              ) : (
-                <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-                  {categories.map((category) => (
-                    <Card key={category.id}>
-                      <CardHeader>
-                        <CardTitle className="text-lg">{category.name}</CardTitle>
-                        {category.description && (
-                          <CardDescription>{category.description}</CardDescription>
-                        )}
-                      </CardHeader>
-                      <CardContent>
-                        <div className="flex justify-between items-center">
-                          <p className="text-sm text-muted-foreground">
-                            Created: {new Date(category.created_at).toLocaleDateString()}
-                          </p>
-                          <Button 
-                            variant="outline" 
-                            size="sm"
-                            onClick={() => setCategoryModalOpen(true)}
-                          >
-                            <Edit className="h-4 w-4" />
-                          </Button>
-                        </div>
-                      </CardContent>
-                    </Card>
-                  ))}
-                </div>
-              )}
-            </CardContent>
-          </Card>
-        </TabsContent>
       </Tabs>
 
       {/* Modals */}
@@ -418,14 +356,6 @@ const ManufacturerProducts = () => {
         onUpdate={bulkUpdateStock}
       />
 
-      <CategoryManagementModal
-        isOpen={categoryModalOpen}
-        onClose={() => setCategoryModalOpen(false)}
-        categories={categories}
-        onCreateCategory={createCategory}
-        onUpdateCategory={updateCategory}
-        onDeleteCategory={deleteCategory}
-      />
 
       <BulkUploadModal
         isOpen={bulkUploadModalOpen}

@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { useAuth } from "@/contexts/AuthContext";
 import { useProducts } from "@/hooks/useProducts";
+import { useDashboardStats } from "@/hooks/useDashboardStats";
 import { useNavigate } from "react-router-dom";
 import { useEffect } from "react";
 import { 
@@ -21,7 +22,8 @@ import {
 
 const RetailerDashboard = () => {
   const { userProfile, user } = useAuth();
-  const { products, loading, fetchProducts } = useProducts();
+  const { products, loading: productsLoading, fetchProducts } = useProducts();
+  const { stats, loading: statsLoading } = useDashboardStats();
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -29,21 +31,6 @@ const RetailerDashboard = () => {
       fetchProducts(user.id);
     }
   }, [user, fetchProducts]);
-
-  // Calculate dynamic metrics from actual products
-  const totalProducts = products.length;
-  const activeProducts = products.filter(p => p.is_active && p.stock_quantity > 0).length;
-  const lowStockItems = products.filter(p => p.stock_quantity < 10 && p.stock_quantity > 0).length;
-  const outOfStockItems = products.filter(p => p.stock_quantity === 0).length;
-
-  // Mock data for sales (will be replaced with real data later)
-  const storeData = {
-    todaySales: 1245.50,
-    totalOrders: 23,
-    avgOrderValue: 54.15,
-    totalProducts,
-    lowStockItems,
-  };
 
   const recentOrders = [
     {
@@ -141,9 +128,9 @@ const RetailerDashboard = () => {
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">
-              ${storeData.todaySales.toLocaleString()}
+              ${statsLoading ? '...' : stats.todayRevenue.toLocaleString()}
             </div>
-            <p className="text-xs text-muted-foreground">+12% from yesterday</p>
+            <p className="text-xs text-muted-foreground">Today's sales</p>
           </CardContent>
         </Card>
 
@@ -153,8 +140,8 @@ const RetailerDashboard = () => {
             <ShoppingCart className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{storeData.totalOrders}</div>
-            <p className="text-xs text-muted-foreground">Today</p>
+            <div className="text-2xl font-bold">{statsLoading ? '...' : stats.totalOrders}</div>
+            <p className="text-xs text-muted-foreground">{stats.pendingOrders} pending</p>
           </CardContent>
         </Card>
 
@@ -164,8 +151,8 @@ const RetailerDashboard = () => {
             <TrendingUp className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">${storeData.avgOrderValue}</div>
-            <p className="text-xs text-muted-foreground">+5% this week</p>
+            <div className="text-2xl font-bold">${statsLoading ? '...' : (stats.totalOrders > 0 ? (stats.totalRevenue / stats.totalOrders).toFixed(2) : '0.00')}</div>
+            <p className="text-xs text-muted-foreground">Average order value</p>
           </CardContent>
         </Card>
 
@@ -175,7 +162,7 @@ const RetailerDashboard = () => {
             <Package className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{storeData.totalProducts}</div>
+            <div className="text-2xl font-bold">{statsLoading ? '...' : stats.totalProducts}</div>
             <p className="text-xs text-muted-foreground">Active listings</p>
           </CardContent>
         </Card>
@@ -186,7 +173,7 @@ const RetailerDashboard = () => {
             <Package className="h-4 w-4 text-destructive" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-destructive">{storeData.lowStockItems}</div>
+            <div className="text-2xl font-bold text-destructive">{statsLoading ? '...' : stats.lowStockProducts}</div>
             <p className="text-xs text-muted-foreground">Need restocking</p>
           </CardContent>
         </Card>
