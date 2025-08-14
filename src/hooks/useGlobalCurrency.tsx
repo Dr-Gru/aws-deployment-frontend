@@ -3,7 +3,7 @@ import { useCMSSettings } from '@/hooks/useCMSSettings';
 export const useGlobalCurrency = () => {
   const { getSetting } = useCMSSettings();
   
-  const currency = getSetting('global_currency') || 'USD';
+  const currency = getSetting('default_currency') || getSetting('global_currency') || 'USD';
   
   const formatPrice = (amount: number): string => {
     return new Intl.NumberFormat('en-US', {

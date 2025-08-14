@@ -6,6 +6,7 @@ import { ChevronRight, Star, MapPin, Clock, DollarSign, Users, Building, Package
 import { useCMS } from '@/hooks/useCMS';
 import { useProducts } from '@/hooks/useProducts';
 import { useServices } from '@/hooks/useServices';
+import { useGlobalCurrency } from '@/hooks/useGlobalCurrency';
 import { supabase } from '@/integrations/supabase/client';
 import { Link } from 'react-router-dom';
 
@@ -13,6 +14,7 @@ export const FeaturedSections = () => {
   const { featuredItems } = useCMS();
   const { products } = useProducts();
   const { services, fetchServices } = useServices();
+  const { formatPrice } = useGlobalCurrency();
   const [vendors, setVendors] = React.useState<any[]>([]);
 
   React.useEffect(() => {
@@ -51,12 +53,6 @@ export const FeaturedSections = () => {
     .filter(Boolean)
     .slice(0, 8);
 
-  const formatPrice = (price: number, currency: string = 'KES') => {
-    return new Intl.NumberFormat('en-KE', {
-      style: 'currency',
-      currency: currency === 'USD' ? 'USD' : 'KES',
-    }).format(price);
-  };
 
   const ProductCard = ({ product }: { product: any }) => (
     <Card className="group cursor-pointer hover:shadow-lg transition-all duration-300 flex-shrink-0 w-64">
@@ -72,7 +68,7 @@ export const FeaturedSections = () => {
         <h3 className="font-semibold text-sm mb-2 line-clamp-2">{product.name}</h3>
         <p className="text-xs text-muted-foreground mb-3 line-clamp-2">{product.description}</p>
         <div className="flex items-center justify-between">
-          <span className="font-bold text-primary">{formatPrice(product.price, product.currency)}</span>
+          <span className="font-bold text-primary">{formatPrice(product.price)}</span>
           <div className="flex items-center text-xs text-muted-foreground">
             <Package className="h-3 w-3 mr-1" />
             {product.stock_quantity} left
@@ -96,7 +92,7 @@ export const FeaturedSections = () => {
         <h3 className="font-semibold text-sm mb-2 line-clamp-2">{service.name}</h3>
         <p className="text-xs text-muted-foreground mb-3 line-clamp-2">{service.description}</p>
         <div className="flex items-center justify-between mb-2">
-          <span className="font-bold text-primary">{formatPrice(service.price, service.currency)}</span>
+          <span className="font-bold text-primary">{formatPrice(service.price)}</span>
           <div className="flex items-center text-xs text-muted-foreground">
             <Clock className="h-3 w-3 mr-1" />
             {service.duration_minutes}min

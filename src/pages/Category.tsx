@@ -284,7 +284,6 @@ const Category = () => {
                         subcategory={service.category || 'Service'}
                         price={service.price}
                         duration={service.duration_minutes}
-                        currency={service.currency}
                         vendor_id={service.vendor_id}
                         description={service.description || ''}
                       />
@@ -300,7 +299,6 @@ const Category = () => {
                         subcategory={product.category || 'Product'}
                         price={product.price}
                         duration={0}
-                        currency={product.currency}
                         vendor_id={product.retailer_id}
                         description={product.description || ''}
                       />

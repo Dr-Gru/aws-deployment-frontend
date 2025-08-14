@@ -6,15 +6,8 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Product, useProducts } from "@/hooks/useProducts";
+import { useGlobalCurrency } from "@/hooks/useGlobalCurrency";
 import { toast } from "@/hooks/use-toast";
-import { Currency } from "@/data/currencies";
-
-const currencies: Currency[] = [
-  { code: 'USD', name: 'US Dollar', symbol: '$' },
-  { code: 'EUR', name: 'Euro', symbol: '€' },
-  { code: 'GBP', name: 'British Pound', symbol: '£' },
-  { code: 'KES', name: 'Kenyan Shilling', symbol: 'KSh' },
-];
 
 const categories = [
   "Beauty & Personal Care",
@@ -39,12 +32,12 @@ export const ProductEditModal = ({ product, open, onOpenChange, onProductUpdated
     name: '',
     description: '',
     price: 0,
-    currency: 'USD',
     category: '',
     stock_quantity: 0
   });
   const [loading, setLoading] = useState(false);
   const { updateProduct } = useProducts();
+  const { currency, formatPrice } = useGlobalCurrency();
 
   useEffect(() => {
     if (product) {
@@ -52,7 +45,6 @@ export const ProductEditModal = ({ product, open, onOpenChange, onProductUpdated
         name: product.name,
         description: product.description || '',
         price: product.price,
-        currency: product.currency,
         category: product.category || '',
         stock_quantity: product.stock_quantity
       });
@@ -65,7 +57,7 @@ export const ProductEditModal = ({ product, open, onOpenChange, onProductUpdated
 
     setLoading(true);
     try {
-      const success = await updateProduct(product.id, formData);
+      const success = await updateProduct(product.id, { ...formData, currency });
       if (success) {
         toast({
           title: "Product Updated",
@@ -116,35 +108,20 @@ export const ProductEditModal = ({ product, open, onOpenChange, onProductUpdated
             />
           </div>
 
-          <div className="grid grid-cols-2 gap-4">
-            <div>
-              <Label htmlFor="price">Price</Label>
-              <Input
-                id="price"
-                type="number"
-                step="0.01"
-                min="0"
-                value={formData.price}
-                onChange={(e) => setFormData({ ...formData, price: parseFloat(e.target.value) })}
-                required
-              />
-            </div>
-            
-            <div>
-              <Label htmlFor="currency">Currency</Label>
-              <Select value={formData.currency} onValueChange={(value) => setFormData({ ...formData, currency: value })}>
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {currencies.map((currency) => (
-                    <SelectItem key={currency.code} value={currency.code}>
-                      {currency.code} - {currency.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
+          <div>
+            <Label htmlFor="price">Price ({currency})</Label>
+            <Input
+              id="price"
+              type="number"
+              step="0.01"
+              min="0"
+              value={formData.price}
+              onChange={(e) => setFormData({ ...formData, price: parseFloat(e.target.value) })}
+              required
+            />
+            <p className="text-xs text-muted-foreground mt-1">
+              Price will be displayed as: {formData.price > 0 ? formatPrice(formData.price) : formatPrice(0)}
+            </p>
           </div>
 
           <div>

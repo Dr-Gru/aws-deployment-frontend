@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
+import { useGlobalCurrency } from '@/hooks/useGlobalCurrency';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -256,11 +257,10 @@ const AnalyticsDashboard = () => {
     ];
   };
 
+  const { formatPrice } = useGlobalCurrency();
+  
   const formatCurrency = (value: number) => {
-    return new Intl.NumberFormat('en-US', {
-      style: 'currency',
-      currency: 'USD'
-    }).format(value);
+    return formatPrice(value);
   };
 
   const formatPercentage = (value: number) => {

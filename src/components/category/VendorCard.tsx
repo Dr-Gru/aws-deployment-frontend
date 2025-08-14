@@ -3,6 +3,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Badge } from '@/components/ui/badge';
+import { useGlobalCurrency } from '@/hooks/useGlobalCurrency';
 
 interface VendorCardProps {
   image_url: string;
@@ -11,7 +12,6 @@ interface VendorCardProps {
   subcategory: string;
   price: number;
   duration: number;
-  currency?: string;
   vendor_id: string;
   description?: string;
 }
@@ -23,10 +23,10 @@ export const VendorCard = ({
   subcategory,
   price,
   duration,
-  currency = 'USD',
   vendor_id,
   description
 }: VendorCardProps) => {
+  const { formatPrice } = useGlobalCurrency();
   const [showBookingModal, setShowBookingModal] = useState(false);
   const [imageLoaded, setImageLoaded] = useState(false);
 
@@ -37,15 +37,6 @@ export const VendorCard = ({
     return remainingMinutes > 0 ? `${hours}h ${remainingMinutes}m` : `${hours}h`;
   };
 
-  const formatPrice = (amount: number, curr: string) => {
-    const formatter = new Intl.NumberFormat('en-US', {
-      style: 'currency',
-      currency: curr,
-      minimumFractionDigits: 0,
-      maximumFractionDigits: 2,
-    });
-    return formatter.format(amount);
-  };
 
   return (
     <>
@@ -96,7 +87,7 @@ export const VendorCard = ({
           {/* Price and Duration */}
           <div className="flex items-center justify-center gap-2 text-muted-foreground text-sm mb-4">
             <span className="font-medium text-primary text-lg">
-              {formatPrice(price, currency)}
+              {formatPrice(price)}
             </span>
             <span>•</span>
             <span>{formatDuration(duration)}</span>
@@ -142,7 +133,7 @@ export const VendorCard = ({
               <div className="flex justify-between items-center">
                 <span className="text-sm text-muted-foreground">Price:</span>
                 <span className="font-semibold text-primary text-lg">
-                  {formatPrice(price, currency)}
+                  {formatPrice(price)}
                 </span>
               </div>
             </div>

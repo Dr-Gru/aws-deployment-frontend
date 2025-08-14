@@ -125,7 +125,10 @@ const B2BOrders = () => {
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">
-              USD {orders.reduce((sum, order) => sum + order.total_amount, 0).toFixed(2)}
+              {new Intl.NumberFormat('en-US', {
+                style: 'currency',
+                currency: 'USD'
+              }).format(orders.reduce((sum, order) => sum + order.total_amount, 0))}
             </div>
             <p className="text-xs text-muted-foreground">This month</p>
           </CardContent>

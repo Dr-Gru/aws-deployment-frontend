@@ -188,7 +188,6 @@ export const DynamicCategory = () => {
                   subcategory={vendor.subcategory}
                   price={45}
                   duration={60}
-                  currency={vendor.currency}
                 />
               ))}
             </div>

@@ -272,7 +272,10 @@ const POSSystem = () => {
             <div className="space-y-2">
               <div className="flex justify-between text-lg font-semibold">
                 <span>Total:</span>
-                <span>USD {getTotalAmount().toFixed(2)}</span>
+                <span>{new Intl.NumberFormat('en-US', {
+                  style: 'currency',
+                  currency: 'USD'
+                }).format(getTotalAmount())}</span>
               </div>
             </div>
 

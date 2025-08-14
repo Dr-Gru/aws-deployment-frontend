@@ -9,6 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { useServices, CreateServiceData } from '@/hooks/useServices';
 import { useStaff } from '@/hooks/useStaff';
 import { useServiceCategories } from '@/hooks/useServiceCategories';
+import { useGlobalCurrency } from '@/hooks/useGlobalCurrency';
 import { toast } from '@/hooks/use-toast';
 import { Upload, X } from 'lucide-react';
 import { Card } from '@/components/ui/card';
@@ -34,6 +35,7 @@ export const ServiceFormModal = ({ open, onOpenChange, service, onSuccess }: Ser
   const { createService, updateService } = useServices();
   const { staff, fetchStaff } = useStaff();
   const { categories, getRootCategories, getChildCategories } = useServiceCategories();
+  const { currency, formatPrice } = useGlobalCurrency();
   const [imageUrl, setImageUrl] = useState('');
   const [selectedStaff, setSelectedStaff] = useState<string[]>([]);
   const [selectedDeliveryMethods, setSelectedDeliveryMethods] = useState<string[]>([]);
@@ -53,7 +55,6 @@ export const ServiceFormModal = ({ open, onOpenChange, service, onSuccess }: Ser
       description: '',
       price: 0,
       duration_minutes: 60,
-      currency: 'USD',
       image_url: '',
       category_id: undefined,
       subcategory_id: undefined,
@@ -70,7 +71,6 @@ export const ServiceFormModal = ({ open, onOpenChange, service, onSuccess }: Ser
         description: service.description || '',
         price: service.price || 0,
         duration_minutes: service.duration_minutes || 60,
-        currency: service.currency || 'USD',
         image_url: service.image_url || '',
         category_id: service.category_id,
         subcategory_id: service.subcategory_id,
@@ -91,7 +91,6 @@ export const ServiceFormModal = ({ open, onOpenChange, service, onSuccess }: Ser
         description: '',
         price: 0,
         duration_minutes: 60,
-        currency: 'USD',
         image_url: '',
         category_id: undefined,
         subcategory_id: undefined,
@@ -196,6 +195,7 @@ export const ServiceFormModal = ({ open, onOpenChange, service, onSuccess }: Ser
     try {
       const serviceData = {
         ...data,
+        currency,
         image_url: imageUrl,
         delivery_method: selectedDeliveryMethods.join(','),
         category_id: selectedCategory === 'other' ? null : (selectedCategory || null),
