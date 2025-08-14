@@ -90,6 +90,48 @@ const ServiceDetails = () => {
         </div>
       </div>
 
+      {/* Service Price and Key Info */}
+      <div className="mb-8">
+        <div className="flex items-center justify-between mb-4">
+          <div className="text-3xl font-bold">
+            {formatPrice(service.price)}
+          </div>
+          <div className="flex items-center space-x-2">
+            <Star className="h-5 w-5 fill-yellow-400 text-yellow-400" />
+            <span className="text-sm text-muted-foreground">4.8 (89 reviews)</span>
+          </div>
+        </div>
+        
+        <div className="flex items-center gap-4 text-sm text-muted-foreground">
+          <div className="flex items-center gap-1">
+            <Clock className="h-4 w-4" />
+            {service.duration_minutes} minutes
+          </div>
+          <div className="flex items-center gap-1">
+            <User className="h-4 w-4" />
+            Professional Service
+          </div>
+        </div>
+      </div>
+
+      {/* Book Service - Prominent position for signed-in users */}
+      {user && (
+        <div className="mb-8">
+          <Button 
+            onClick={handleBookNow}
+            className="w-full py-6 text-lg"
+            size="lg"
+          >
+            <Calendar className="h-5 w-5 mr-2" />
+            Book This Service
+          </Button>
+          
+          <p className="text-sm text-muted-foreground text-center mt-2">
+            Book your appointment and pay securely online
+          </p>
+        </div>
+      )}
+
       {/* Service Details */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
         {/* Service Image */}
@@ -111,29 +153,6 @@ const ServiceDetails = () => {
 
         {/* Service Info */}
         <div className="space-y-6">
-          <div>
-            <div className="flex items-center justify-between mb-4">
-              <div className="text-3xl font-bold">
-                {formatPrice(service.price)}
-              </div>
-              <div className="flex items-center space-x-2">
-                <Star className="h-5 w-5 fill-yellow-400 text-yellow-400" />
-                <span className="text-sm text-muted-foreground">4.8 (89 reviews)</span>
-              </div>
-            </div>
-            
-            <div className="flex items-center gap-4 text-sm text-muted-foreground">
-              <div className="flex items-center gap-1">
-                <Clock className="h-4 w-4" />
-                {service.duration_minutes} minutes
-              </div>
-              <div className="flex items-center gap-1">
-                <User className="h-4 w-4" />
-                Professional Service
-              </div>
-            </div>
-          </div>
-
           {service.description && (
             <div>
               <h3 className="font-semibold mb-2">Description</h3>
@@ -166,21 +185,23 @@ const ServiceDetails = () => {
             </CardContent>
           </Card>
 
-          {/* Book Service */}
-          <div className="space-y-4">
-            <Button 
-              onClick={handleBookNow}
-              className="w-full py-6 text-lg"
-              size="lg"
-            >
-              <Calendar className="h-5 w-5 mr-2" />
-              Book This Service
-            </Button>
-            
-            <p className="text-sm text-muted-foreground text-center">
-              Book your appointment and pay securely online
-            </p>
-          </div>
+          {/* Book Service for non-authenticated users */}
+          {!user && (
+            <div className="space-y-4">
+              <Button 
+                onClick={handleBookNow}
+                className="w-full py-6 text-lg"
+                size="lg"
+              >
+                <Calendar className="h-5 w-5 mr-2" />
+                Book This Service
+              </Button>
+              
+              <p className="text-sm text-muted-foreground text-center">
+                Book your appointment and pay securely online
+              </p>
+            </div>
+          )}
         </div>
       </div>
 

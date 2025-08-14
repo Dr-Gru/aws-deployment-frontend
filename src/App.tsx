@@ -71,6 +71,7 @@ const App = () => (
                     <main className="container mx-auto px-4 py-6">
                       <Onboarding />
                     </main>
+                    <Footer />
                   </div>
                 } />
                 
@@ -99,6 +100,7 @@ const App = () => (
                     <main className="container mx-auto px-4 py-6">
                       <Search />
                     </main>
+                    <Footer />
                   </div>
                 } />
                 <Route path="/live-shopping" element={
@@ -185,6 +187,7 @@ const App = () => (
                       <main className="container mx-auto px-4 py-6">
                         <CartPage />
                       </main>
+                      <Footer />
                     </div>
                 } />
                 <Route path="/payment-success" element={<PaymentSuccess />} />

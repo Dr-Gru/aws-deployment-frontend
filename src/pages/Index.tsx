@@ -142,8 +142,13 @@ export default function Index() {
 
         {/* Partner Section */}
         <PartnerSection />
+      </div>
 
-        {/* Call to Action for Non-authenticated Users */}
+      {/* Footer */}
+      <Footer />
+
+      {/* Call to Action for Non-authenticated Users */}
+      <div className="container mx-auto px-4 py-6">
         {!user && (
           <section className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-primary/10 to-primary/5 p-8 md:p-12 text-center">
             <div className="relative z-10 space-y-6">

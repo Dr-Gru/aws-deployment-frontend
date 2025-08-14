@@ -15,6 +15,7 @@ import { useAppointments, CreateAppointmentData } from "@/hooks/useAppointments"
 import { useVendorSchedule } from "@/hooks/useVendorSchedule";
 import { useCart } from "@/hooks/useCart";
 import { useAuth } from "@/contexts/AuthContext";
+import { useGlobalCurrency } from "@/hooks/useGlobalCurrency";
 
 interface BookingFormProps {
   service: Service;
@@ -36,6 +37,7 @@ export const BookingForm = ({ service, onClose, onSuccess, allowDirectCheckout =
   const { getAvailableSlots, fetchScheduleSlots } = useVendorSchedule();
   const { addService } = useCart();
   const { user } = useAuth();
+  const { formatPrice } = useGlobalCurrency();
 
   useEffect(() => {
     // Fetch staff for this vendor
@@ -157,7 +159,7 @@ export const BookingForm = ({ service, onClose, onSuccess, allowDirectCheckout =
               </div>
               <div className="flex items-center gap-1">
                 <DollarSign className="h-4 w-4" />
-                {service.price} {service.currency}
+                {formatPrice(service.price)}
               </div>
             </div>
           </div>
