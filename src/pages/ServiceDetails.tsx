@@ -146,9 +146,38 @@ const ServiceDetails = () => {
     }
   };
 
+  const processGuestBooking = async () => {
+    if (!service || !selectedDate || !selectedTime) return;
+    
+    setIsSubmitting(true);
+
+    try {
+      // For guest users, add service to cart with booking details
+      const appointmentDateTime = new Date(selectedDate);
+      const [hours, minutes] = selectedTime.split(':').map(Number);
+      appointmentDateTime.setHours(hours, minutes, 0, 0);
+
+      const serviceWithBookingDetails = {
+        ...service,
+        booking_details: {
+          appointment_date: appointmentDateTime.toISOString(),
+          staff_id: selectedStaff && selectedStaff !== "any" ? selectedStaff : undefined,
+          notes: notes || undefined,
+        }
+      };
+
+      addService(serviceWithBookingDetails);
+      navigate('/checkout');
+    } catch (error) {
+      console.error('Error processing guest booking:', error);
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
   const handleGuestBooking = () => {
     setShowGuestModal(false);
-    processBooking();
+    processGuestBooking();
   };
 
   const handleSignInBooking = () => {
