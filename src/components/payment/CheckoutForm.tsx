@@ -33,7 +33,11 @@ export const CheckoutForm = () => {
   const [selectedProvider, setSelectedProvider] = useState<PaymentProvider>();
   const [processing, setProcessing] = useState(false);
   const [showGuestModal, setShowGuestModal] = useState(false);
-  const [checkoutMode, setCheckoutMode] = useState<'guest' | 'user'>('user');
+  
+  // Check URL parameters for checkout mode
+  const urlParams = new URLSearchParams(window.location.search);
+  const urlMode = urlParams.get('mode') as 'guest' | 'user' | null;
+  const [checkoutMode, setCheckoutMode] = useState<'guest' | 'user'>(urlMode || 'user');
   
   const { items, getCartSummary, clearCart, getProductItems, getServiceItems } = useCart();
   const { processPayment, loading } = usePayments();
@@ -183,6 +187,9 @@ export const CheckoutForm = () => {
   };
 
   const handleCheckoutClick = () => {
+    // If URL already specifies the mode, don't show modal
+    if (urlMode) return;
+    
     if (!user && allowGuestCheckout) {
       setShowGuestModal(true);
     } else if (!user) {
@@ -237,8 +244,9 @@ export const CheckoutForm = () => {
     );
   }
 
-  // Show guest modal if user is not logged in and checkout mode is 'user'
-  if (!user && allowGuestCheckout && checkoutMode === 'user' && !showGuestModal) {
+  // Show guest modal only if user is not logged in, guest checkout is allowed, 
+  // checkout mode is 'user', and URL mode is not already specified
+  if (!user && allowGuestCheckout && checkoutMode === 'user' && !urlMode && !showGuestModal) {
     setTimeout(() => setShowGuestModal(true), 100);
   }
 

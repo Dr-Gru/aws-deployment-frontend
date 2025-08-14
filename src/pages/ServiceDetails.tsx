@@ -167,7 +167,7 @@ const ServiceDetails = () => {
       };
 
       addService(serviceWithBookingDetails);
-      navigate('/checkout');
+      navigate('/checkout?mode=guest');
     } catch (error) {
       console.error('Error processing guest booking:', error);
     } finally {
@@ -182,7 +182,7 @@ const ServiceDetails = () => {
 
   const handleSignInBooking = () => {
     setShowGuestModal(false);
-    navigate('/auth');
+    navigate('/auth?redirect=' + encodeURIComponent('/checkout?mode=user'));
   };
 
   if (loading) {
