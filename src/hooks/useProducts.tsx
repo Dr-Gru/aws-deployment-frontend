@@ -9,7 +9,7 @@ export interface Product {
   name: string;
   description?: string;
   price: number;
-  currency: string;
+  currency: string; // This will be ignored in favor of global currency
   category?: string;
   image_url?: string;
   stock_quantity: number;
@@ -198,8 +198,14 @@ export const useProducts = () => {
   };
 
   useEffect(() => {
-    fetchProducts();
-  }, []);
+    // For authenticated users, fetch only their products
+    // For public views, fetch all products
+    if (user) {
+      fetchProducts(user.id);
+    } else {
+      fetchProducts();
+    }
+  }, [user, fetchProducts]);
 
   return {
     products,

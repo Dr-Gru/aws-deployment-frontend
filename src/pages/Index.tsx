@@ -113,30 +113,6 @@ export default function Index() {
         {/* Live Shopping Section */}
         <LiveShoppingSection />
 
-        {/* Platform Benefits */}
-        <section className="space-y-8">
-          <div className="text-center space-y-4">
-            <h2 className="text-3xl font-bold">Why Choose Urembo Hub?</h2>
-            <p className="text-muted-foreground max-w-2xl mx-auto">
-              Experience the best of Kenya's beauty and wellness ecosystem with our comprehensive platform
-            </p>
-          </div>
-          
-          <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6">
-            {benefits.map((benefit, index) => (
-              <Card key={index} className="text-center p-6 hover:shadow-lg transition-all duration-300 hover:-translate-y-1">
-                <CardContent className="p-0">
-                  <div className="flex justify-center mb-4">
-                    {benefit.icon}
-                  </div>
-                  <h3 className="font-semibold text-lg mb-2">{benefit.title}</h3>
-                  <p className="text-sm text-muted-foreground">{benefit.description}</p>
-                </CardContent>
-              </Card>
-            ))}
-          </div>
-        </section>
-
         {/* Testimonials Section */}
         <TestimonialsSection />
 
