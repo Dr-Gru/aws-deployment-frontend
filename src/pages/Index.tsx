@@ -144,12 +144,9 @@ export default function Index() {
         <PartnerSection />
       </div>
 
-      {/* Footer */}
-      <Footer />
-
       {/* Call to Action for Non-authenticated Users */}
-      <div className="container mx-auto px-4 py-6">
-        {!user && (
+      {!user && (
+        <div className="container mx-auto px-4 py-6">
           <section className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-primary/10 to-primary/5 p-8 md:p-12 text-center">
             <div className="relative z-10 space-y-6">
               <div className="space-y-4">
@@ -202,10 +199,12 @@ export default function Index() {
               <div className="absolute top-1/2 left-1/4 w-12 h-12 bg-primary rounded-full animate-pulse delay-500" />
             </div>
           </section>
-        )}
+        </div>
+      )}
 
-        {/* Quick Access for Authenticated Users */}
-        {user && (
+      {/* Quick Access for Authenticated Users */}
+      {user && (
+        <div className="container mx-auto px-4 py-6">
           <section className="space-y-6">
             <div className="text-center">
               <h2 className="text-2xl font-bold mb-2">Welcome back!</h2>
@@ -232,8 +231,11 @@ export default function Index() {
               ))}
             </div>
           </section>
-        )}
-      </div>
+        </div>
+      )}
+
+      {/* Footer */}
+      <Footer />
     </div>
   );
 }

@@ -19,7 +19,6 @@ const productSchema = z.object({
   name: z.string().min(1, 'Product name is required'),
   description: z.string().optional(),
   price: z.number().min(0.01, 'Price must be greater than 0'),
-  currency: z.string().min(1, 'Currency is required'),
   category_id: z.string().optional(),
   subcategory_id: z.string().optional(),
   stock_quantity: z.number().min(0, 'Stock quantity must be 0 or greater'),
@@ -31,14 +30,6 @@ interface ProductFormProps {
   onSuccess?: () => void;
 }
 
-const currencies = [
-  { code: 'USD', name: 'US Dollar' },
-  { code: 'EUR', name: 'Euro' },
-  { code: 'GBP', name: 'British Pound' },
-  { code: 'KES', name: 'Kenyan Shilling' },
-  { code: 'NGN', name: 'Nigerian Naira' },
-  { code: 'GHS', name: 'Ghanaian Cedi' },
-];
 
 
 export const ProductForm = ({ onSuccess }: ProductFormProps) => {
@@ -55,7 +46,6 @@ export const ProductForm = ({ onSuccess }: ProductFormProps) => {
       name: '',
       description: '',
       price: 0,
-      currency: 'USD',
       category_id: '',
       subcategory_id: '',
       stock_quantity: 0,
@@ -129,7 +119,7 @@ export const ProductForm = ({ onSuccess }: ProductFormProps) => {
         name: data.name,
         description: data.description,
         price: data.price,
-        currency: data.currency,
+        currency: currency,
         category: selectedCategory?.name || null,
         stock_quantity: data.stock_quantity,
         retailer_id: user.id,
@@ -311,7 +301,7 @@ export const ProductForm = ({ onSuccess }: ProductFormProps) => {
                 name="price"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Price</FormLabel>
+                    <FormLabel>Price ({currency})</FormLabel>
                     <FormControl>
                       <Input 
                         type="number"
@@ -321,31 +311,6 @@ export const ProductForm = ({ onSuccess }: ProductFormProps) => {
                         onChange={(e) => field.onChange(parseFloat(e.target.value) || 0)}
                       />
                     </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-
-              <FormField
-                control={form.control}
-                name="currency"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Currency</FormLabel>
-                    <Select onValueChange={field.onChange} defaultValue={field.value}>
-                      <FormControl>
-                        <SelectTrigger>
-                          <SelectValue placeholder="Currency" />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        {currencies.map((currency) => (
-                          <SelectItem key={currency.code} value={currency.code}>
-                            {currency.code} - {currency.name}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
                     <FormMessage />
                   </FormItem>
                 )}

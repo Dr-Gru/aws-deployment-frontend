@@ -43,7 +43,7 @@ export const PartnerSectionManager: React.FC = () => {
 
   const handleSave = async () => {
     try {
-      await Promise.all([
+      const updates = [
         updateSetting('partner_section_title', formData.title),
         updateSetting('partner_section_subtitle', formData.subtitle),
         updateSetting('partner_section_background_image', formData.background_image),
@@ -51,13 +51,20 @@ export const PartnerSectionManager: React.FC = () => {
         updateSetting('partner_section_cta1_link', formData.cta1_link),
         updateSetting('partner_section_cta2_text', formData.cta2_text),
         updateSetting('partner_section_cta2_link', formData.cta2_link),
-      ]);
+      ];
 
-      toast({
-        title: "Success",
-        description: "Partner section updated successfully",
-      });
-      setIsEditing(false);
+      const results = await Promise.allSettled(updates);
+      const failed = results.filter(result => result.status === 'rejected');
+      
+      if (failed.length === 0) {
+        toast({
+          title: "Success",
+          description: "Partner section updated successfully",
+        });
+        setIsEditing(false);
+      } else {
+        throw new Error('Some updates failed');
+      }
     } catch (error) {
       toast({
         title: "Error",
