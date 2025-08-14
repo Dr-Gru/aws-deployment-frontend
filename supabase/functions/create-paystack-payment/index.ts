@@ -1,101 +1,99 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-};
-
 interface PaymentRequest {
   orderId: string;
-  amount: number;
+  amount?: number; // Allow optional amount for dummy payments
   currency: string;
   customerEmail: string;
   customerPhone?: string;
 }
 
+const corsHeaders = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+};
+
 serve(async (req) => {
-  if (req.method === "OPTIONS") {
+  // Handle CORS preflight requests
+  if (req.method === 'OPTIONS') {
     return new Response(null, { headers: corsHeaders });
   }
 
   try {
-    const { orderId, amount, currency, customerEmail }: PaymentRequest = await req.json();
+    const paymentRequest: PaymentRequest = await req.json();
+    console.log('Received payment request:', paymentRequest);
 
     // Validate required fields
-    if (!orderId || !amount || !currency || !customerEmail) {
-      throw new Error("Missing required fields: orderId, amount, currency, customerEmail");
+    if (!paymentRequest.orderId || !paymentRequest.customerEmail) {
+      throw new Error('Missing required fields: orderId, customerEmail');
     }
 
-    // Initialize Supabase client with service role for secure operations
-    const supabaseClient = createClient(
-      Deno.env.get("SUPABASE_URL") ?? "",
-      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "",
-      { auth: { persistSession: false } }
+    // Initialize Supabase client with service role key for database operations
+    const supabaseServiceClient = createClient(
+      Deno.env.get('SUPABASE_URL') ?? '',
+      Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
     );
 
     // Check if Paystack is configured and active
-    const { data: providerSettings } = await supabaseClient
+    const { data: paystackProvider, error: providerError } = await supabaseServiceClient
       .from('payment_provider_settings')
       .select('*')
       .eq('provider', 'paystack')
       .eq('is_active', true)
       .single();
 
-    if (!providerSettings) {
-      throw new Error("Paystack payment provider is not configured or active");
+    if (providerError || !paystackProvider) {
+      throw new Error('Paystack provider not configured or not active');
     }
 
-    // Check if currency is supported
-    if (!providerSettings.supported_currencies.includes(currency)) {
-      throw new Error(`Currency ${currency} is not supported by Paystack`);
+    // Check if the currency is supported
+    if (!paystackProvider.supported_currencies.includes(paymentRequest.currency.toUpperCase())) {
+      throw new Error(`Currency ${paymentRequest.currency} not supported by Paystack`);
     }
 
-    const paystackKey = Deno.env.get("PAYSTACK_SECRET_KEY");
-    if (!paystackKey) {
-      throw new Error("Paystack secret key not configured");
+    // Get Paystack secret key from environment
+    const paystackSecretKey = Deno.env.get('PAYSTACK_SECRET_KEY');
+    if (!paystackSecretKey) {
+      throw new Error('Paystack secret key not configured');
     }
 
-    // Get order details
-    const { data: order } = await supabaseClient
+    // Fetch order details from database
+    const { data: order, error: orderError } = await supabaseServiceClient
       .from('orders')
-      .select(`
-        *,
-        order_items (
-          *,
-          products (name, description)
-        )
-      `)
-      .eq('id', orderId)
+      .select('*')
+      .eq('id', paymentRequest.orderId)
       .single();
 
-    if (!order) {
-      throw new Error("Order not found");
+    if (orderError || !order) {
+      throw new Error('Order not found');
     }
 
-    // Convert amount to kobo (for NGN) or pesewas (for GHS) or cents (for USD)
-    const amountInSubunit = Math.round(amount * 100);
+    // Use dummy amount for testing if not provided
+    const amountInKobo = (paymentRequest.amount || 100) * 100; // Convert to kobo (Paystack's smallest unit)
+
+    console.log('Creating Paystack transaction with amount:', amountInKobo);
 
     // Initialize Paystack transaction
     const paystackResponse = await fetch('https://api.paystack.co/transaction/initialize', {
       method: 'POST',
       headers: {
-        'Authorization': `Bearer ${paystackKey}`,
+        'Authorization': `Bearer ${paystackSecretKey}`,
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({
-        email: customerEmail,
-        amount: amountInSubunit,
-        currency: currency,
-        reference: `order_${orderId}_${Date.now()}`,
-        callback_url: `${req.headers.get("origin")}/payment-success?order_id=${orderId}`,
+        email: paymentRequest.customerEmail,
+        amount: amountInKobo,
+        currency: paymentRequest.currency.toUpperCase(),
+        reference: `order_${paymentRequest.orderId}_${Date.now()}`,
+        callback_url: `${req.headers.get('origin')}/payment-success`,
         metadata: {
-          orderId: orderId,
+          order_id: paymentRequest.orderId,
           custom_fields: [
             {
               display_name: "Order ID",
               variable_name: "order_id",
-              value: orderId
+              value: paymentRequest.orderId
             }
           ]
         }
@@ -103,46 +101,54 @@ serve(async (req) => {
     });
 
     const paystackData = await paystackResponse.json();
+    console.log('Paystack response:', paystackData);
 
     if (!paystackData.status) {
       throw new Error(`Paystack error: ${paystackData.message}`);
     }
 
-    // Create payment record
-    await supabaseClient
+    // Create payment record in database
+    const { error: paymentError } = await supabaseServiceClient
       .from('payments')
       .insert({
-        order_id: orderId,
+        order_id: paymentRequest.orderId,
         provider: 'paystack',
+        amount: paymentRequest.amount || 1.00, // Store as decimal
+        currency: paymentRequest.currency,
         provider_transaction_id: paystackData.data.reference,
-        amount: amount,
-        currency: currency,
-        status: 'pending',
-        provider_response: paystackData.data,
+        provider_response: paystackData,
+        status: 'pending'
       });
 
+    if (paymentError) {
+      console.error('Error creating payment record:', paymentError);
+      // Don't fail the request, just log the error
+    }
+
     return new Response(
-      JSON.stringify({ 
-        success: true, 
+      JSON.stringify({
+        success: true,
         payment_url: paystackData.data.authorization_url,
-        reference: paystackData.data.reference 
+        reference: paystackData.data.reference,
+        message: 'Payment initialized successfully'
       }),
       {
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
         status: 200,
       }
     );
 
   } catch (error) {
-    console.error('Paystack payment error:', error);
+    console.error('Payment creation error:', error);
+    
     return new Response(
-      JSON.stringify({ 
-        success: false, 
-        error: error.message 
+      JSON.stringify({
+        success: false,
+        error: error instanceof Error ? error.message : 'An unknown error occurred'
       }),
       {
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-        status: 400,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        status: 500,
       }
     );
   }

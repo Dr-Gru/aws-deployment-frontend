@@ -33,6 +33,7 @@ import Search from "./pages/Search";
 import LiveShopping from "./pages/LiveShopping";
 import VendorServices from "./pages/vendor/VendorServices";
 import VendorSchedule from "./pages/vendor/VendorSchedule";
+import PaymentSuccess from "./pages/PaymentSuccess";
 import { CartPage } from "@/components/cart/CartPage";
 
 const queryClient = new QueryClient();
@@ -181,6 +182,7 @@ const App = () => (
                       </main>
                     </div>
                 } />
+                <Route path="/payment-success" element={<PaymentSuccess />} />
                 <Route path="/staff" element={
                   <ProtectedRoute requiredRole="vendor">
                     <div>

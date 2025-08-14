@@ -9,9 +9,11 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { PaymentProviderSelector } from './PaymentProviderSelector';
+import { GuestCheckoutModal } from '@/components/checkout/GuestCheckoutModal';
 import { useCart } from '@/hooks/useCart';
 import { usePayments, PaymentProvider } from '@/hooks/usePayments';
 import { useAuth } from '@/contexts/AuthContext';
+import { useCMSSettings } from '@/hooks/useCMSSettings';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from '@/hooks/use-toast';
 
@@ -28,12 +30,18 @@ type CheckoutFormData = z.infer<typeof checkoutSchema>;
 export const CheckoutForm = () => {
   const [selectedProvider, setSelectedProvider] = useState<PaymentProvider>();
   const [processing, setProcessing] = useState(false);
+  const [showGuestModal, setShowGuestModal] = useState(false);
+  const [checkoutMode, setCheckoutMode] = useState<'guest' | 'user'>('user');
   
-  const { items, getCartSummary, clearCart } = useCart();
+  const { items, getCartSummary, clearCart, getProductItems, getServiceItems } = useCart();
   const { processPayment, loading } = usePayments();
   const { user, userProfile } = useAuth();
+  const { getBooleanSetting } = useCMSSettings();
   
   const { totalAmount, currency } = getCartSummary();
+  const productItems = getProductItems();
+  const serviceItems = getServiceItems();
+  const allowGuestCheckout = getBooleanSetting('allow_checkout_without_login');
 
   const form = useForm<CheckoutFormData>({
     resolver: zodResolver(checkoutSchema),
@@ -92,29 +100,56 @@ export const CheckoutForm = () => {
         throw new Error(`Failed to create order: ${orderError.message}`);
       }
 
-      // Create order items
-      const orderItems = items.map(item => ({
-        order_id: order.id,
-        product_id: item.id,
-        quantity: item.quantity,
-        unit_price: item.price,
-        total_price: item.price * item.quantity,
-      }));
+      // Create order items for products
+      if (productItems.length > 0) {
+        const orderItems = productItems.map(item => ({
+          order_id: order.id,
+          product_id: item.id,
+          quantity: item.quantity,
+          unit_price: item.price,
+          total_price: item.price * item.quantity,
+        }));
 
-      const { error: itemsError } = await supabase
-        .from('order_items')
-        .insert(orderItems);
+        const { error: itemsError } = await supabase
+          .from('order_items')
+          .insert(orderItems);
 
-      if (itemsError) {
-        throw new Error(`Failed to create order items: ${itemsError.message}`);
+        if (itemsError) {
+          throw new Error(`Failed to create order items: ${itemsError.message}`);
+        }
       }
 
-      // Process payment
+      // Create service appointments for services
+      if (serviceItems.length > 0) {
+        const serviceAppointments = serviceItems.map(item => ({
+          order_id: order.id,
+          service_id: item.id,
+          vendor_id: item.vendor_id,
+          staff_id: item.staff_id,
+          appointment_date: item.appointment_date,
+          duration_minutes: item.duration_minutes,
+          service_price: item.price,
+          currency: item.currency,
+          status: 'pending',
+        }));
+
+        const { error: serviceError } = await supabase
+          .from('service_appointments')
+          .insert(serviceAppointments);
+
+        if (serviceError) {
+          throw new Error(`Failed to create service appointments: ${serviceError.message}`);
+        }
+      }
+
+      // Process payment with dummy amount for testing
       const paymentResult = await processPayment({
         orderId: order.id,
         paymentProvider: selectedProvider,
         customerEmail: data.email,
         customerPhone: data.phone,
+        amount: 1.00, // Dummy amount for testing
+        currency: currency,
       });
 
       if (paymentResult.success) {
@@ -144,6 +179,27 @@ export const CheckoutForm = () => {
     }
   };
 
+  const handleCheckoutClick = () => {
+    if (!user && allowGuestCheckout) {
+      setShowGuestModal(true);
+    } else if (!user) {
+      // Redirect to login if guest checkout is not allowed
+      window.location.href = '/auth?redirect=' + encodeURIComponent('/cart');
+    } else {
+      // User is logged in, proceed normally
+      setCheckoutMode('user');
+    }
+  };
+
+  const handleGuestCheckout = () => {
+    setCheckoutMode('guest');
+    setShowGuestModal(false);
+  };
+
+  const handleSignInCheckout = () => {
+    window.location.href = '/auth?redirect=' + encodeURIComponent('/cart');
+  };
+
   if (items.length === 0) {
     return (
       <Card>
@@ -166,10 +222,16 @@ export const CheckoutForm = () => {
         </CardHeader>
         <CardContent>
           <div className="space-y-2">
-            {items.map((item) => (
-              <div key={item.id} className="flex justify-between">
+            {productItems.map((item) => (
+              <div key={`product-${item.id}`} className="flex justify-between">
                 <span>{item.name} x {item.quantity}</span>
                 <span>{currency} {(item.price * item.quantity).toFixed(2)}</span>
+              </div>
+            ))}
+            {serviceItems.map((item) => (
+              <div key={`service-${item.id}`} className="flex justify-between">
+                <span>{item.name} (Service)</span>
+                <span>{currency} {item.price.toFixed(2)}</span>
               </div>
             ))}
             <div className="border-t pt-2 font-semibold">
@@ -293,13 +355,20 @@ export const CheckoutForm = () => {
                 {processing || loading ? (
                   "Processing..."
                 ) : (
-                  `Pay ${currency} ${totalAmount.toFixed(2)}`
+                  `Pay ${currency} ${totalAmount.toFixed(2)} (Test)`
                 )}
               </Button>
             </form>
           </Form>
         </CardContent>
       </Card>
+
+      <GuestCheckoutModal
+        isOpen={showGuestModal}
+        onClose={() => setShowGuestModal(false)}
+        onGuestCheckout={handleGuestCheckout}
+        onSignInCheckout={handleSignInCheckout}
+      />
     </div>
   );
 };

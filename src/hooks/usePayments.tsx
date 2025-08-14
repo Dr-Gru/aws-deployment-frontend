@@ -9,6 +9,8 @@ export interface PaymentRequest {
   paymentProvider: PaymentProvider;
   customerEmail: string;
   customerPhone?: string;
+  amount?: number;
+  currency?: string;
 }
 
 export interface PaymentResponse {
@@ -30,7 +32,14 @@ export const usePayments = () => {
     setLoading(true);
     
     try {
-      const { data, error } = await supabase.functions.invoke('process-payment', {
+      let functionName = 'process-payment';
+      
+      // Use specific Paystack function for Paystack payments
+      if (paymentRequest.paymentProvider === 'paystack') {
+        functionName = 'create-paystack-payment';
+      }
+
+      const { data, error } = await supabase.functions.invoke(functionName, {
         body: paymentRequest
       });
 
