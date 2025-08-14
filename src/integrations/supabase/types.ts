@@ -435,6 +435,51 @@ export type Database = {
         }
         Relationships: []
       }
+      cms_partner_sections: {
+        Row: {
+          background_image: string | null
+          created_at: string
+          cta1_link: string | null
+          cta1_text: string | null
+          cta2_link: string | null
+          cta2_text: string | null
+          id: string
+          is_active: boolean
+          position: number
+          subtitle: string | null
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          background_image?: string | null
+          created_at?: string
+          cta1_link?: string | null
+          cta1_text?: string | null
+          cta2_link?: string | null
+          cta2_text?: string | null
+          id?: string
+          is_active?: boolean
+          position?: number
+          subtitle?: string | null
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          background_image?: string | null
+          created_at?: string
+          cta1_link?: string | null
+          cta1_text?: string | null
+          cta2_link?: string | null
+          cta2_text?: string | null
+          id?: string
+          is_active?: boolean
+          position?: number
+          subtitle?: string | null
+          title?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       cms_popups: {
         Row: {
           content: string

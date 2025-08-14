@@ -4,16 +4,18 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import { Pencil, Save, X, Upload } from 'lucide-react';
+import { Pencil, Save, X, Upload, Plus, Trash2 } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { useCMSSettings } from '@/hooks/useCMSSettings';
+import { usePartnerSections, PartnerSection } from '@/hooks/usePartnerSections';
 import { useCMS } from '@/hooks/useCMS';
 import { toast } from '@/hooks/use-toast';
 
 export const PartnerSectionManager: React.FC = () => {
-  const { getSetting, updateSetting, loading } = useCMSSettings();
+  const { partnerSections, loading, createPartnerSection, updatePartnerSection, deletePartnerSection } = usePartnerSections();
   const { uploadImage } = useCMS();
   const [isEditing, setIsEditing] = useState(false);
+  const [isAdding, setIsAdding] = useState(false);
+  const [editingSection, setEditingSection] = useState<PartnerSection | null>(null);
   const [formData, setFormData] = useState({
     title: '',
     subtitle: '',
@@ -22,77 +24,87 @@ export const PartnerSectionManager: React.FC = () => {
     cta1_link: '',
     cta2_text: '',
     cta2_link: '',
+    position: 0,
   });
   const [uploading, setUploading] = useState(false);
 
-  React.useEffect(() => {
+  const resetFormData = () => {
     setFormData({
-      title: getSetting('partner_section_title') || '',
-      subtitle: getSetting('partner_section_subtitle') || '',
-      background_image: getSetting('partner_section_background_image') || '',
-      cta1_text: getSetting('partner_section_cta1_text') || '',
-      cta1_link: getSetting('partner_section_cta1_link') || '',
-      cta2_text: getSetting('partner_section_cta2_text') || '',
-      cta2_link: getSetting('partner_section_cta2_link') || '',
+      title: '',
+      subtitle: '',
+      background_image: '',
+      cta1_text: '',
+      cta1_link: '',
+      cta2_text: '',
+      cta2_link: '',
+      position: partnerSections.length,
     });
-  }, [getSetting]);
+  };
 
-  const handleEdit = () => {
+  const handleEdit = (section: PartnerSection) => {
+    setEditingSection(section);
+    setFormData({
+      title: section.title,
+      subtitle: section.subtitle || '',
+      background_image: section.background_image || '',
+      cta1_text: section.cta1_text || '',
+      cta1_link: section.cta1_link || '',
+      cta2_text: section.cta2_text || '',
+      cta2_link: section.cta2_link || '',
+      position: section.position,
+    });
     setIsEditing(true);
+  };
+
+  const handleAdd = () => {
+    resetFormData();
+    setEditingSection(null);
+    setIsAdding(true);
   };
 
   const handleSave = async () => {
     try {
-      const settingsToUpdate = [
-        { key: 'partner_section_title', value: formData.title },
-        { key: 'partner_section_subtitle', value: formData.subtitle },
-        { key: 'partner_section_background_image', value: formData.background_image },
-        { key: 'partner_section_cta1_text', value: formData.cta1_text },
-        { key: 'partner_section_cta1_link', value: formData.cta1_link },
-        { key: 'partner_section_cta2_text', value: formData.cta2_text },
-        { key: 'partner_section_cta2_link', value: formData.cta2_link },
-      ];
+      const sectionData = {
+        title: formData.title,
+        subtitle: formData.subtitle || null,
+        background_image: formData.background_image || null,
+        cta1_text: formData.cta1_text || null,
+        cta1_link: formData.cta1_link || null,
+        cta2_text: formData.cta2_text || null,
+        cta2_link: formData.cta2_link || null,
+        position: formData.position,
+        is_active: true,
+      };
 
-      let allSuccessful = true;
-      for (const setting of settingsToUpdate) {
-        const success = await updateSetting(setting.key, setting.value);
-        if (!success) {
-          allSuccessful = false;
-          break;
-        }
+      let success = false;
+      if (editingSection) {
+        success = await updatePartnerSection(editingSection.id, sectionData);
+      } else {
+        success = await createPartnerSection(sectionData);
       }
       
-      if (allSuccessful) {
-        toast({
-          title: "Success",
-          description: "Partner section updated successfully",
-        });
+      if (success) {
         setIsEditing(false);
-      } else {
-        throw new Error('Failed to update some settings');
+        setIsAdding(false);
+        setEditingSection(null);
+        resetFormData();
       }
     } catch (error) {
-      console.error('Error updating partner section:', error);
-      toast({
-        title: "Error",
-        description: "Failed to update partner section. Please try again.",
-        variant: "destructive",
-      });
+      console.error('Error saving partner section:', error);
     }
   };
 
   const handleCancel = () => {
-    // Reset form data
-    setFormData({
-      title: getSetting('partner_section_title') || '',
-      subtitle: getSetting('partner_section_subtitle') || '',
-      background_image: getSetting('partner_section_background_image') || '',
-      cta1_text: getSetting('partner_section_cta1_text') || '',
-      cta1_link: getSetting('partner_section_cta1_link') || '',
-      cta2_text: getSetting('partner_section_cta2_text') || '',
-      cta2_link: getSetting('partner_section_cta2_link') || '',
-    });
     setIsEditing(false);
+    setIsAdding(false);
+    setEditingSection(null);
+    resetFormData();
+  };
+
+  const handleDelete = async (section: PartnerSection) => {
+    if (window.confirm('Are you sure you want to delete this partner section?')) {
+      await deletePartnerSection(section.id);
+    }
   };
 
   const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -122,7 +134,7 @@ export const PartnerSectionManager: React.FC = () => {
     return (
       <Card>
         <CardHeader>
-          <CardTitle>Partner Section</CardTitle>
+          <CardTitle>Partner Sections</CardTitle>
           <CardDescription>Loading...</CardDescription>
         </CardHeader>
       </Card>
@@ -133,47 +145,68 @@ export const PartnerSectionManager: React.FC = () => {
     <Card>
       <CardHeader className="flex flex-row items-center justify-between">
         <div>
-          <CardTitle>Partner Section</CardTitle>
+          <CardTitle>Partner Sections</CardTitle>
           <CardDescription>
-            Manage the hero partner section on the homepage
+            Manage partner sections on the homepage
           </CardDescription>
         </div>
-        <Button onClick={handleEdit} size="sm" variant="outline">
-          <Pencil className="h-4 w-4 mr-2" />
-          Edit
+        <Button onClick={handleAdd} size="sm">
+          <Plus className="h-4 w-4 mr-2" />
+          Add Section
         </Button>
       </CardHeader>
       
       <CardContent>
         <div className="space-y-4">
-          <div>
-            <h4 className="font-medium mb-2">Current Content</h4>
-            <div className="space-y-2 text-sm">
-              <p><strong>Title:</strong> {getSetting('partner_section_title') || 'Not set'}</p>
-              <p><strong>Subtitle:</strong> {getSetting('partner_section_subtitle') || 'Not set'}</p>
-              <p><strong>CTA 1:</strong> {getSetting('partner_section_cta1_text') || 'Not set'} → {getSetting('partner_section_cta1_link') || 'Not set'}</p>
-              <p><strong>CTA 2:</strong> {getSetting('partner_section_cta2_text') || 'Not set'} → {getSetting('partner_section_cta2_link') || 'Not set'}</p>
-            </div>
-          </div>
-
-          {formData.background_image && (
-            <div>
-              <h4 className="font-medium mb-2">Background Image</h4>
-              <img 
-                src={formData.background_image} 
-                alt="Partner section background" 
-                className="w-full max-w-sm h-32 object-cover rounded-lg border"
-              />
-            </div>
+          {partnerSections.length === 0 ? (
+            <p className="text-muted-foreground">No partner sections found. Create your first section using the Add Section button.</p>
+          ) : (
+            partnerSections.map((section) => (
+              <Card key={section.id} className="border">
+                <CardContent className="p-4">
+                  <div className="flex items-start justify-between">
+                    <div className="space-y-2 flex-1">
+                      <h4 className="font-medium">{section.title}</h4>
+                      {section.subtitle && (
+                        <p className="text-sm text-muted-foreground">{section.subtitle}</p>
+                      )}
+                      <div className="text-xs text-muted-foreground space-y-1">
+                        {section.cta1_text && (
+                          <p><strong>Button 1:</strong> {section.cta1_text} → {section.cta1_link}</p>
+                        )}
+                        {section.cta2_text && (
+                          <p><strong>Button 2:</strong> {section.cta2_text} → {section.cta2_link}</p>
+                        )}
+                      </div>
+                      {section.background_image && (
+                        <img 
+                          src={section.background_image} 
+                          alt="Partner section background" 
+                          className="w-20 h-12 object-cover rounded border"
+                        />
+                      )}
+                    </div>
+                    <div className="flex space-x-2 ml-4">
+                      <Button onClick={() => handleEdit(section)} size="sm" variant="outline">
+                        <Pencil className="h-4 w-4" />
+                      </Button>
+                      <Button onClick={() => handleDelete(section)} size="sm" variant="outline">
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            ))
           )}
         </div>
       </CardContent>
 
-      {/* Edit Dialog */}
-      <Dialog open={isEditing} onOpenChange={(open) => open ? handleEdit() : handleCancel()}>
+      {/* Edit/Add Dialog */}
+      <Dialog open={isEditing || isAdding} onOpenChange={(open) => !open && handleCancel()}>
         <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle>Edit Partner Section</DialogTitle>
+            <DialogTitle>{editingSection ? 'Edit Partner Section' : 'Add Partner Section'}</DialogTitle>
           </DialogHeader>
           
           <div className="space-y-4">
