@@ -69,6 +69,10 @@ export const ManufacturerProductEditModal = ({
     e.preventDefault();
     if (!product) return;
 
+    console.log('=== FORM SUBMIT DEBUG ===');
+    console.log('Form data before submit:', formData);
+    console.log('Product being updated:', product);
+
     setLoading(true);
     try {
       const tagsArray = tagsInput.split(',').map(tag => tag.trim()).filter(tag => tag.length > 0);
@@ -87,9 +91,15 @@ export const ManufacturerProductEditModal = ({
         tags: tagsArray
       };
       
-      console.log('Updating product with payload:', updatePayload);
+      console.log('=== UPDATE PAYLOAD ===');
+      console.log('Payload being sent to update function:', updatePayload);
+      console.log('QC Status in payload:', updatePayload.qc_status);
       
       const success = await onUpdate(product.id, updatePayload);
+      
+      console.log('=== UPDATE RESULT ===');
+      console.log('Update function returned:', success);
+      
       if (success) {
         toast({
           title: "Product Updated",
@@ -260,7 +270,13 @@ export const ManufacturerProductEditModal = ({
           <div>
             <Label htmlFor="qc_status">QC Status</Label>
             <div className="flex items-center space-x-2">
-              <Select value={formData.qc_status} onValueChange={(value: 'pending' | 'passed' | 'rejected') => setFormData({ ...formData, qc_status: value })}>
+              <Select 
+                value={formData.qc_status} 
+                onValueChange={(value: 'pending' | 'passed' | 'rejected') => {
+                  console.log('QC Status dropdown changed to:', value);
+                  setFormData({ ...formData, qc_status: value });
+                }}
+              >
                 <SelectTrigger>
                   <SelectValue placeholder="Select QC status" />
                 </SelectTrigger>
