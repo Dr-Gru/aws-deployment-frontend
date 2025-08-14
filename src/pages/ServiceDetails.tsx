@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useServices } from '@/hooks/useServices';
 import { useGlobalCurrency } from '@/hooks/useGlobalCurrency';
@@ -7,10 +7,20 @@ import { useCMSSettings } from '@/hooks/useCMSSettings';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Clock, ArrowLeft, User, Star, Calendar } from 'lucide-react';
-import { BookingForm } from '@/components/appointments/BookingForm';
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Calendar } from "@/components/ui/calendar";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Clock, ArrowLeft, User, Star, CalendarIcon, DollarSign } from 'lucide-react';
+import { format } from "date-fns";
+import { cn } from "@/lib/utils";
+import { useStaff } from "@/hooks/useStaff";
+import { useAppointments, CreateAppointmentData } from "@/hooks/useAppointments";
+import { useVendorSchedule } from "@/hooks/useVendorSchedule";
+import { useCart } from "@/hooks/useCart";
 import { GuestCheckoutModal } from '@/components/checkout/GuestCheckoutModal';
-import { useState } from 'react';
+import { useEffect } from 'react';
 
 const ServiceDetails = () => {
   const { id } = useParams<{ id: string }>();
@@ -19,22 +29,131 @@ const ServiceDetails = () => {
   const { formatPrice } = useGlobalCurrency();
   const { user } = useAuth();
   const { getBooleanSetting } = useCMSSettings();
-  const [showBookingForm, setShowBookingForm] = useState(false);
   const [showGuestModal, setShowGuestModal] = useState(false);
+  
+  // Booking form state
+  const [selectedDate, setSelectedDate] = useState<Date>();
+  const [selectedTime, setSelectedTime] = useState<string>("");
+  const [selectedStaff, setSelectedStaff] = useState<string>("");
+  const [notes, setNotes] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  
+  // Hooks for booking functionality
+  const { staff, fetchStaff } = useStaff();
+  const { createAppointment } = useAppointments();
+  const { getAvailableSlots, fetchScheduleSlots } = useVendorSchedule();
+  const { addService } = useCart();
 
   const service = services.find(s => s.id === id);
   const isGuestCheckoutEnabled = getBooleanSetting('allow_checkout_without_login');
 
-  const handleBookNow = () => {
+  useEffect(() => {
+    if (service) {
+      // Fetch staff for this vendor
+      fetchStaff(service.vendor_id);
+      // Fetch vendor schedule
+      fetchScheduleSlots(service.vendor_id);
+    }
+  }, [service?.vendor_id, fetchStaff, fetchScheduleSlots]);
+
+  // Generate time slots for the day (9 AM to 6 PM every 30 minutes)
+  const generateTimeSlots = () => {
+    if (!selectedDate) return [];
+    
+    const slots = [];
+    for (let hour = 9; hour <= 18; hour++) {
+      for (let minute = 0; minute < 60; minute += 30) {
+        if (hour === 18 && minute > 0) break; // Stop at 6:00 PM
+        const time = `${hour.toString().padStart(2, '0')}:${minute.toString().padStart(2, '0')}`;
+        slots.push(time);
+      }
+    }
+    return slots;
+  };
+
+  const getAvailableTimeSlotsForDate = () => {
+    if (!selectedDate || !service) return [];
+    
+    const allSlots = generateTimeSlots();
+    const dateStr = format(selectedDate, 'yyyy-MM-dd');
+    const availableSlots = getAvailableSlots(service.vendor_id, dateStr);
+    
+    // If no specific slots are blocked, show all slots
+    if (availableSlots.length === 0) {
+      return allSlots;
+    }
+    
+    // Only show time slots that are not blocked
+    return allSlots.filter(time => 
+      availableSlots.some(slot => slot.slot_time === time)
+    );
+  };
+
+  const timeSlots = getAvailableTimeSlotsForDate();
+
+  const handleBookingSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    
+    if (!selectedDate || !selectedTime || !service) {
+      return;
+    }
+
+    // Show guest modal if user is not authenticated
     if (!user) {
       if (isGuestCheckoutEnabled) {
         setShowGuestModal(true);
       } else {
         navigate('/auth');
       }
-    } else {
-      setShowBookingForm(true);
+      return;
     }
+
+    // Process booking for authenticated users
+    await processBooking();
+  };
+
+  const processBooking = async () => {
+    if (!service || !selectedDate || !selectedTime) return;
+    
+    setIsSubmitting(true);
+
+    try {
+      // Combine date and time for booking
+      const appointmentDateTime = new Date(selectedDate);
+      const [hours, minutes] = selectedTime.split(':').map(Number);
+      appointmentDateTime.setHours(hours, minutes, 0, 0);
+
+      const appointmentData: CreateAppointmentData = {
+        vendor_id: service.vendor_id,
+        service_id: service.id,
+        staff_id: selectedStaff && selectedStaff !== "any" ? selectedStaff : undefined,
+        appointment_date: appointmentDateTime.toISOString(),
+        duration_minutes: service.duration_minutes,
+        total_amount: service.price,
+        currency: service.currency,
+        notes: notes || undefined,
+      };
+
+      const result = await createAppointment(appointmentData);
+      
+      if (result) {
+        navigate('/checkout');
+      }
+    } catch (error) {
+      console.error('Error processing appointment:', error);
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleGuestBooking = () => {
+    setShowGuestModal(false);
+    processBooking();
+  };
+
+  const handleSignInBooking = () => {
+    setShowGuestModal(false);
+    navigate('/auth');
   };
 
   if (loading) {
@@ -114,23 +233,6 @@ const ServiceDetails = () => {
         </div>
       </div>
 
-      {/* Book Service - Prominent position for signed-in users */}
-      {user && (
-        <div className="mb-8">
-          <Button 
-            onClick={handleBookNow}
-            className="w-full py-6 text-lg"
-            size="lg"
-          >
-            <Calendar className="h-5 w-5 mr-2" />
-            Book This Service
-          </Button>
-          
-          <p className="text-sm text-muted-foreground text-center mt-2">
-            Book your appointment and pay securely online
-          </p>
-        </div>
-      )}
 
       {/* Service Details */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
@@ -151,7 +253,7 @@ const ServiceDetails = () => {
           )}
         </div>
 
-        {/* Service Info */}
+        {/* Service Info and Booking Form */}
         <div className="space-y-6">
           {service.description && (
             <div>
@@ -185,44 +287,119 @@ const ServiceDetails = () => {
             </CardContent>
           </Card>
 
-          {/* Book Service for non-authenticated users */}
-          {!user && (
-            <div className="space-y-4">
-              <Button 
-                onClick={handleBookNow}
-                className="w-full py-6 text-lg"
-                size="lg"
-              >
-                <Calendar className="h-5 w-5 mr-2" />
-                Book This Service
-              </Button>
-              
-              <p className="text-sm text-muted-foreground text-center">
-                Book your appointment and pay securely online
-              </p>
-            </div>
-          )}
+          {/* Booking Form */}
+          <Card>
+            <CardHeader>
+              <CardTitle>Book Appointment</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <form onSubmit={handleBookingSubmit} className="space-y-6">
+                {/* Date Selection */}
+                <div className="space-y-2">
+                  <Label htmlFor="date">Select Date</Label>
+                  <Popover>
+                    <PopoverTrigger asChild>
+                      <Button
+                        variant="outline"
+                        className={cn(
+                          "w-full justify-start text-left font-normal",
+                          !selectedDate && "text-muted-foreground"
+                        )}
+                      >
+                        <CalendarIcon className="mr-2 h-4 w-4" />
+                        {selectedDate ? format(selectedDate, "PPP") : "Pick a date"}
+                      </Button>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-auto p-0">
+                      <Calendar
+                        mode="single"
+                        selected={selectedDate}
+                        onSelect={setSelectedDate}
+                        disabled={(date) => date < new Date() || date.getDay() === 0}
+                        initialFocus
+                      />
+                    </PopoverContent>
+                  </Popover>
+                </div>
+
+                {/* Time Selection */}
+                <div className="space-y-2">
+                  <Label htmlFor="time">Select Time</Label>
+                  <Select value={selectedTime} onValueChange={setSelectedTime}>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Choose a time slot" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {timeSlots.map((time) => (
+                        <SelectItem key={time} value={time}>
+                          {time}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                {/* Staff Selection */}
+                {staff.length > 0 && (
+                  <div className="space-y-2">
+                    <Label htmlFor="staff">Choose Your Preferred Staff (Optional)</Label>
+                    <Select value={selectedStaff} onValueChange={setSelectedStaff}>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Any available staff member" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="any">Any available staff member</SelectItem>
+                        {staff.map((member) => (
+                          <SelectItem key={member.id} value={member.id}>
+                            <div className="flex flex-col">
+                              <span className="font-medium">{member.name}</span>
+                              {member.specialties && member.specialties.length > 0 && (
+                                <span className="text-xs text-muted-foreground">
+                                  Specializes in: {member.specialties.join(', ')}
+                                </span>
+                              )}
+                            </div>
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                )}
+
+                {/* Notes */}
+                <div className="space-y-2">
+                  <Label htmlFor="notes">Additional Notes (Optional)</Label>
+                  <Textarea
+                    id="notes"
+                    placeholder="Any special requests or information..."
+                    value={notes}
+                    onChange={(e) => setNotes(e.target.value)}
+                    rows={3}
+                  />
+                </div>
+
+                {/* Submit Button */}
+                <Button 
+                  type="submit" 
+                  className="w-full py-6 text-lg"
+                  size="lg"
+                  disabled={!selectedDate || !selectedTime || isSubmitting}
+                >
+                  {isSubmitting ? "Processing..." : "Book Appointment"}
+                </Button>
+              </form>
+            </CardContent>
+          </Card>
         </div>
       </div>
-
-      {/* Booking Form Modal */}
-      {showBookingForm && service && (
-        <BookingForm
-          service={service}
-          onClose={() => setShowBookingForm(false)}
-        />
-      )}
 
       {/* Guest Checkout Modal */}
       {showGuestModal && (
         <GuestCheckoutModal
           isOpen={showGuestModal}
           onClose={() => setShowGuestModal(false)}
-          onGuestCheckout={() => {
-            setShowGuestModal(false);
-            setShowBookingForm(true);
-          }}
-          onSignInCheckout={() => navigate('/auth')}
+          onGuestCheckout={handleGuestBooking}
+          onSignInCheckout={handleSignInBooking}
         />
       )}
     </div>
