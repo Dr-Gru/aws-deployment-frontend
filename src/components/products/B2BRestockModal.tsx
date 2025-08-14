@@ -47,6 +47,9 @@ export const B2BRestockModal = ({ product, open, onOpenChange, onOrderPlaced }: 
     if (!product) return;
     
     setLoading(true);
+    console.log('=== B2B RESTOCK DEBUG ===');
+    console.log('Looking for restock options for product:', product);
+    
     try {
       // First get manufacturer profiles
       const { data: manufacturers, error: mfgError } = await supabase
@@ -54,51 +57,83 @@ export const B2BRestockModal = ({ product, open, onOpenChange, onOrderPlaced }: 
         .select('id, full_name, email')
         .eq('role', 'manufacturer');
 
-      if (mfgError) throw mfgError;
+      console.log('Found manufacturers:', manufacturers);
+      if (mfgError) {
+        console.error('Error fetching manufacturers:', mfgError);
+        throw mfgError;
+      }
 
       // Then get products from those manufacturers
       const manufacturerIds = manufacturers?.map(m => m.id) || [];
+      console.log('Manufacturer IDs:', manufacturerIds);
       
       if (manufacturerIds.length === 0) {
+        console.log('No manufacturers found');
         setManufacturerProducts([]);
         return;
       }
 
+      // Get products that match the search criteria
       const { data: products, error: productsError } = await supabase
         .from('products')
         .select('*')
         .eq('is_active', true)
         .in('manufacturer_id', manufacturerIds)
-        .neq('retailer_id', product.retailer_id) // Exclude our own products
-        .or(`name.ilike.%${product.name}%,category.ilike.%${product.category || ''}%`)
+        .neq('retailer_id', product.retailer_id || 'none') // Exclude our own products
         .gt('stock_quantity', 0);
 
-      if (productsError) throw productsError;
+      console.log('Found products before filtering:', products);
+      
+      if (productsError) {
+        console.error('Error fetching products:', productsError);
+        throw productsError;
+      }
 
-      // Get distribution settings for manufacturers
+      // Filter products that match name or category
+      const filteredProducts = (products || []).filter(p => {
+        const nameMatch = p.name.toLowerCase().includes(product.name.toLowerCase());
+        const categoryMatch = product.category && p.category && 
+          p.category.toLowerCase().includes(product.category.toLowerCase());
+        return nameMatch || categoryMatch;
+      });
+
+      console.log('Filtered products (matching name/category):', filteredProducts);
+
+      // Get distribution settings for manufacturers (optional)
       const { data: distributionSettings } = await supabase
         .from('manufacturer_distribution_settings')
         .select('*')
-        .in('manufacturer_id', manufacturerIds)
-        .eq('is_distribution_enabled', true);
+        .in('manufacturer_id', manufacturerIds);
 
-      // Combine product and manufacturer data with real distribution settings
-      const manufacturerProducts = (products || []).map(p => {
+      console.log('Distribution settings found:', distributionSettings);
+
+      // Combine product and manufacturer data with distribution settings (use defaults if none exist)
+      const manufacturerProducts = filteredProducts.map(p => {
         const manufacturer = manufacturers?.find(m => m.id === p.manufacturer_id);
         const distSettings = distributionSettings?.find(ds => ds.manufacturer_id === p.manufacturer_id);
+        
+        // Use default settings if manufacturer doesn't have distribution settings configured
+        const defaultSettings = {
+          minimum_order_quantity: 1,
+          wholesale_discount_percentage: 5, // Default 5% wholesale discount
+          shipping_cost_per_unit: 0,
+          payment_terms: 'net_30'
+        };
+
         return {
           ...p,
           manufacturer_name: manufacturer?.full_name || 'Unknown Manufacturer',
           manufacturer_email: manufacturer?.email || '',
-          distribution_settings: {
-            minimum_order_quantity: distSettings?.minimum_order_quantity || 1,
-            wholesale_discount_percentage: distSettings?.wholesale_discount_percentage || 0,
-            shipping_cost_per_unit: distSettings?.shipping_cost_per_unit || 0,
-            payment_terms: distSettings?.payment_terms || 'net_30'
-          }
+          distribution_settings: distSettings ? {
+            minimum_order_quantity: distSettings.minimum_order_quantity || 1,
+            wholesale_discount_percentage: distSettings.wholesale_discount_percentage || 0,
+            shipping_cost_per_unit: distSettings.shipping_cost_per_unit || 0,
+            payment_terms: distSettings.payment_terms || 'net_30'
+          } : defaultSettings
         };
       });
 
+      console.log('Final manufacturer products with settings:', manufacturerProducts);
       setManufacturerProducts(manufacturerProducts);
     } catch (error) {
       console.error('Error fetching manufacturer products:', error);
