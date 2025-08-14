@@ -60,10 +60,11 @@ export const ManufacturerProductEditModal = ({
         sku: product.sku || '',
         tags: product.tags || []
       };
+      console.log('Setting initial form data from product:', newFormData);
       setFormData(newFormData);
       setTagsInput((product.tags || []).join(', '));
     }
-  }, [product?.id, open, categories, subcategories]); // Added dependencies for category lookups
+  }, [product?.id, open]); // REMOVED categories and subcategories dependencies that were causing re-renders
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
