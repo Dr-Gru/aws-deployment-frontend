@@ -33,6 +33,7 @@ import Search from "./pages/Search";
 import LiveShopping from "./pages/LiveShopping";
 import VendorServices from "./pages/vendor/VendorServices";
 import VendorSchedule from "./pages/vendor/VendorSchedule";
+import { CartPage } from "@/components/cart/CartPage";
 
 const queryClient = new QueryClient();
 
@@ -165,14 +166,20 @@ const App = () => (
                   </ProtectedRoute>
                 } />
                 <Route path="/services" element={
-                  <ProtectedRoute requiredRole={["vendor", "client", "admin"]}>
                     <div>
                       <Navigation />
                       <main className="container mx-auto px-4 py-6">
                         <Services />
                       </main>
                     </div>
-                  </ProtectedRoute>
+                } />
+                <Route path="/cart" element={
+                    <div>
+                      <Navigation />
+                      <main className="container mx-auto px-4 py-6">
+                        <CartPage />
+                      </main>
+                    </div>
                 } />
                 <Route path="/staff" element={
                   <ProtectedRoute requiredRole="vendor">

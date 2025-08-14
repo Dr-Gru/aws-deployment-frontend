@@ -144,6 +144,9 @@ export const Navigation = () => {
               <Link to="/browse" className="text-sm font-medium hover:text-primary transition-colors">
                 Browse
               </Link>
+              <Link to="/services" className="text-sm font-medium hover:text-primary transition-colors">
+                Services
+              </Link>
               <Link to="/search" className="text-sm font-medium hover:text-primary transition-colors">
                 Search
               </Link>
@@ -176,7 +179,7 @@ export const Navigation = () => {
             </Button>
           </Link>
           
-          <Link to="/checkout" className="relative">
+          <Link to="/cart" className="relative">
             <Button variant="ghost" size="sm">
               <ShoppingCart className="h-4 w-4" />
               {totalItems > 0 && (

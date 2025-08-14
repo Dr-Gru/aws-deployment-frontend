@@ -35,6 +35,7 @@ export const WishlistManagement = () => {
         currency: item.product.currency,
         image_url: item.product.image_url,
         retailer_id: item.product.retailer_id,
+        type: 'product',
       });
       
       // Optionally remove from wishlist after adding to cart

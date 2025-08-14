@@ -21,6 +21,7 @@ export const ProductCard = ({ product, showAddToCart = true }: ProductCardProps)
       currency: product.currency,
       image_url: product.image_url,
       retailer_id: product.retailer_id,
+      type: 'product',
     });
   };
 
