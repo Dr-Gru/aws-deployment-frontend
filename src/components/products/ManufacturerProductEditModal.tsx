@@ -48,29 +48,13 @@ export const ManufacturerProductEditModal = ({
 
   useEffect(() => {
     if (product && open) {
-      // Find the subcategory name from the product's category relationship
-      let subcategoryName = '';
-      if (product.category) {
-        const parentCategory = categories.find(cat => cat.name === product.category);
-        if (parentCategory) {
-          // Look for a subcategory that might match - this is a fallback
-          // In a real scenario, we'd store subcategory ID in the product
-          const relatedSubcategories = subcategories.filter(sub => sub.parent_id === parentCategory.id);
-          if (relatedSubcategories.length > 0) {
-            // For now, we can't automatically determine the subcategory without it being stored
-            // This will be empty and the user will need to re-select
-            subcategoryName = '';
-          }
-        }
-      }
-      
       // Set form data immediately when product and open are available
       const newFormData = {
         name: product.name || '',
         description: product.description || '',
         price: product.price || 0,
         category: product.category || '',
-        subcategory: subcategoryName,
+        subcategory: product.subcategory || '', // Now we properly load the stored subcategory
         stock_quantity: product.stock_quantity || 0,
         qc_status: (product.qc_status || 'pending') as 'pending' | 'passed' | 'rejected',
         sku: product.sku || '',
@@ -100,11 +84,19 @@ export const ManufacturerProductEditModal = ({
         });
         onProductUpdated?.();
         onOpenChange(false);
+      } else {
+        // Show more specific error when update fails
+        toast({
+          title: "Update Failed",
+          description: "You may not have permission to update this product, or there was a database error.",
+          variant: "destructive",
+        });
       }
     } catch (error) {
+      console.error('Product update error:', error);
       toast({
         title: "Error",
-        description: "Failed to update product",
+        description: "Failed to update product. Please check your permissions and try again.",
         variant: "destructive",
       });
     } finally {

@@ -11,6 +11,7 @@ export interface ManufacturerProduct {
   price: number;
   currency: string;
   category?: string;
+  subcategory?: string; // Added subcategory field
   image_url?: string;
   stock_quantity: number;
   is_active: boolean;

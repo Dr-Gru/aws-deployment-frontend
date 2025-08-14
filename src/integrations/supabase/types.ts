@@ -1220,6 +1220,7 @@ export type Database = {
           retailer_id: string
           sku: string | null
           stock_quantity: number
+          subcategory: string | null
           tags: string[] | null
           updated_at: string
         }
@@ -1238,6 +1239,7 @@ export type Database = {
           retailer_id: string
           sku?: string | null
           stock_quantity?: number
+          subcategory?: string | null
           tags?: string[] | null
           updated_at?: string
         }
@@ -1256,6 +1258,7 @@ export type Database = {
           retailer_id?: string
           sku?: string | null
           stock_quantity?: number
+          subcategory?: string | null
           tags?: string[] | null
           updated_at?: string
         }
