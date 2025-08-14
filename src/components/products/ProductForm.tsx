@@ -123,6 +123,7 @@ export const ProductForm = ({ onSuccess }: ProductFormProps) => {
         category: selectedCategory?.name || null,
         stock_quantity: data.stock_quantity,
         retailer_id: user.id,
+        manufacturer_id: user.id, // Set manufacturer_id for manufacturer users
         image_url: imageUrl || null,
       };
 

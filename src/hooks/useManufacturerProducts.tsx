@@ -49,10 +49,11 @@ export const useManufacturerProducts = () => {
     
     setLoading(true);
     try {
+      // Fetch products where user is either manufacturer or retailer
       const { data, error } = await supabase
         .from('products')
         .select('*')
-        .eq('manufacturer_id', user.id)
+        .or(`manufacturer_id.eq.${user.id},retailer_id.eq.${user.id}`)
         .order('created_at', { ascending: false });
 
       if (error) throw error;
@@ -283,12 +284,12 @@ export const useManufacturerProducts = () => {
     try {
       console.log('Updating product:', productId, 'with updates:', updates);
       
-      // Update the product and return the updated data
+      // Update the product and return the updated data - check both manufacturer_id and retailer_id
       const { data, error } = await supabase
         .from('products')
         .update(updates)
         .eq('id', productId)
-        .eq('manufacturer_id', user?.id) // Use manufacturer_id check since this is manufacturer dashboard
+        .or(`manufacturer_id.eq.${user?.id},retailer_id.eq.${user?.id}`)
         .select()
         .single();
 
