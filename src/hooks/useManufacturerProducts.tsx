@@ -51,7 +51,7 @@ export const useManufacturerProducts = () => {
       const { data, error } = await supabase
         .from('products')
         .select('*')
-        .eq('retailer_id', user.id)
+        .eq('manufacturer_id', user.id)
         .order('created_at', { ascending: false });
 
       if (error) throw error;
@@ -197,7 +197,7 @@ export const useManufacturerProducts = () => {
             .from('products')
             .update({ price: Math.max(0, newPrice) })
             .eq('id', product.id)
-            .eq('retailer_id', user?.id);
+            .eq('manufacturer_id', user?.id);
         });
 
       await Promise.all(updates);
@@ -227,7 +227,7 @@ export const useManufacturerProducts = () => {
           .from('products')
           .update({ stock_quantity })
           .eq('id', product_id)
-          .eq('retailer_id', user?.id)
+          .eq('manufacturer_id', user?.id)
       );
 
       await Promise.all(stockUpdates);
@@ -256,7 +256,7 @@ export const useManufacturerProducts = () => {
         .from('products')
         .update({ qc_status })
         .eq('id', productId)
-        .eq('retailer_id', user?.id);
+        .eq('manufacturer_id', user?.id);
 
       if (error) throw error;
 
@@ -284,7 +284,7 @@ export const useManufacturerProducts = () => {
         .from('products')
         .update(updates)
         .eq('id', productId)
-        .eq('retailer_id', user?.id);
+        .eq('manufacturer_id', user?.id);
 
       if (error) throw error;
 
@@ -312,7 +312,7 @@ export const useManufacturerProducts = () => {
         .from('products')
         .update({ is_active: false })
         .eq('id', productId)
-        .eq('retailer_id', user?.id);
+        .eq('manufacturer_id', user?.id);
 
       if (error) throw error;
 
