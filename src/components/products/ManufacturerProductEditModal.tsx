@@ -54,18 +54,22 @@ export const ManufacturerProductEditModal = ({
   const { currency, formatPrice } = useGlobalCurrency();
 
   useEffect(() => {
+    console.log('useEffect triggered:', { product: !!product, open, productId: product?.id });
+    
     if (product && open) {
       console.log('Setting form data with product:', product);
-      setFormData({
+      const newFormData = {
         name: product.name || '',
         description: product.description || '',
         price: product.price || 0,
         category: product.category || '',
         stock_quantity: product.stock_quantity || 0,
-        qc_status: product.qc_status || 'pending',
+        qc_status: (product.qc_status || 'pending') as 'pending' | 'passed' | 'rejected',
         sku: product.sku || '',
         tags: product.tags || []
-      });
+      };
+      console.log('New form data:', newFormData);
+      setFormData(newFormData);
       setTagsInput((product.tags || []).join(', '));
     } else if (!open) {
       // Reset form when modal closes
