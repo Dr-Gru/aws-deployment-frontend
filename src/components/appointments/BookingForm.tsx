@@ -100,7 +100,7 @@ export const BookingForm = ({ service, onClose, onSuccess, allowDirectCheckout =
         addService(service, {
           date: selectedDate.toISOString().split('T')[0],
           time: selectedTime,
-          staff_id: selectedStaff || undefined,
+          staff_id: selectedStaff && selectedStaff !== "any" ? selectedStaff : undefined,
         });
         
         onSuccess?.();
@@ -116,7 +116,7 @@ export const BookingForm = ({ service, onClose, onSuccess, allowDirectCheckout =
       const appointmentData: CreateAppointmentData = {
         vendor_id: service.vendor_id,
         service_id: service.id,
-        staff_id: selectedStaff || undefined,
+         staff_id: selectedStaff && selectedStaff !== "any" ? selectedStaff : undefined,
         appointment_date: appointmentDateTime.toISOString(),
         duration_minutes: service.duration_minutes,
         total_amount: service.price,
@@ -219,7 +219,7 @@ export const BookingForm = ({ service, onClose, onSuccess, allowDirectCheckout =
                   <SelectValue placeholder="Any available staff member" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="">Any available staff member</SelectItem>
+                  <SelectItem value="any">Any available staff member</SelectItem>
                   {staff.map((member) => (
                     <SelectItem key={member.id} value={member.id}>
                       <div className="flex flex-col">
