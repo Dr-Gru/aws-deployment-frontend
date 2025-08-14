@@ -281,14 +281,23 @@ export const useManufacturerProducts = () => {
 
   const updateProduct = async (productId: string, updates: Partial<ManufacturerProduct>) => {
     try {
+      console.log('Updating product:', productId, 'with updates:', updates);
+      
       // Check if user has manufacturer role or if this product belongs to them
-      const { error } = await supabase
+      const { data, error } = await supabase
         .from('products')
         .update(updates)
         .eq('id', productId)
-        .or(`manufacturer_id.eq.${user?.id},retailer_id.eq.${user?.id}`);
+        .or(`manufacturer_id.eq.${user?.id},retailer_id.eq.${user?.id}`)
+        .select()
+        .single();
 
-      if (error) throw error;
+      if (error) {
+        console.error('Product update error:', error);
+        throw error;
+      }
+
+      console.log('Product updated successfully:', data);
 
       toast({
         title: "Success",

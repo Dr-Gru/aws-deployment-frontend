@@ -72,11 +72,24 @@ export const ManufacturerProductEditModal = ({
     setLoading(true);
     try {
       const tagsArray = tagsInput.split(',').map(tag => tag.trim()).filter(tag => tag.length > 0);
-      const success = await onUpdate(product.id, { 
-        ...formData, 
+      
+      // Prepare the update payload with all form data
+      const updatePayload = { 
+        name: formData.name,
+        description: formData.description,
+        price: formData.price,
+        category: formData.category,
+        subcategory: formData.subcategory || null, // Include subcategory
+        stock_quantity: formData.stock_quantity,
+        qc_status: formData.qc_status, // Explicitly include QC status
+        sku: formData.sku,
         currency,
         tags: tagsArray
-      });
+      };
+      
+      console.log('Updating product with payload:', updatePayload);
+      
+      const success = await onUpdate(product.id, updatePayload);
       if (success) {
         toast({
           title: "Product Updated",
@@ -218,14 +231,14 @@ export const ManufacturerProductEditModal = ({
             <div>
               <Label htmlFor="subcategory">Subcategory</Label>
               <Select 
-                value={formData.subcategory} 
+                value={formData.subcategory || ""} 
                 onValueChange={(value) => setFormData({ ...formData, subcategory: value })}
                 disabled={!formData.category}
               >
                 <SelectTrigger>
                   <SelectValue placeholder="Select a subcategory" />
                 </SelectTrigger>
-                <SelectContent>
+                <SelectContent className="bg-background border border-border shadow-lg z-50">
                   {subcategories
                     .filter(sub => {
                       const parentCategory = categories.find(cat => cat.name === formData.category);
@@ -238,6 +251,9 @@ export const ManufacturerProductEditModal = ({
                     ))}
                 </SelectContent>
               </Select>
+              <p className="text-xs text-muted-foreground mt-1">
+                Current value: {formData.subcategory || 'None selected'}
+              </p>
             </div>
           </div>
 
@@ -248,7 +264,7 @@ export const ManufacturerProductEditModal = ({
                 <SelectTrigger>
                   <SelectValue placeholder="Select QC status" />
                 </SelectTrigger>
-                <SelectContent>
+                <SelectContent className="bg-background border border-border shadow-lg z-50">
                   <SelectItem value="pending">Pending</SelectItem>
                   <SelectItem value="passed">Passed</SelectItem>
                   <SelectItem value="rejected">Rejected</SelectItem>
@@ -256,6 +272,9 @@ export const ManufacturerProductEditModal = ({
               </Select>
               {getQCBadge(formData.qc_status)}
             </div>
+            <p className="text-xs text-muted-foreground mt-1">
+              Current status: {formData.qc_status}
+            </p>
           </div>
 
           <div>
