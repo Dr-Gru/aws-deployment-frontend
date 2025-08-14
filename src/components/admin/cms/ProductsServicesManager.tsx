@@ -67,10 +67,10 @@ export const ProductsServicesManager = () => {
       setEditingCategory(category);
       setFormData({
         category_type: category.category_type,
-        category_id: (category as any).category_id || '',
-        subcategory_id: (category as any).subcategory_id || '',
-        product_category_id: (category as any).product_category_id || '',
-        product_subcategory_id: (category as any).product_subcategory_id || '',
+        category_id: (category as any).category_id || undefined,
+        subcategory_id: (category as any).subcategory_id || undefined,
+        product_category_id: (category as any).product_category_id || undefined,
+        product_subcategory_id: (category as any).product_subcategory_id || undefined,
         image_url: category.image_url,
         provider_count: category.provider_count,
         position: category.position,
@@ -80,10 +80,10 @@ export const ProductsServicesManager = () => {
       setEditingCategory(null);
       setFormData({
         category_type: 'service',
-        category_id: '',
-        subcategory_id: '',
-        product_category_id: '',
-        product_subcategory_id: '',
+        category_id: undefined,
+        subcategory_id: undefined,
+        product_category_id: undefined,
+        product_subcategory_id: undefined,
         image_url: '',
         provider_count: 0,
         position: Math.max(...categories.map(c => c.position), 0) + 1,
@@ -112,10 +112,24 @@ export const ProductsServicesManager = () => {
 
   const handleSubmit = async () => {
     try {
+      // Clean up the form data to ensure proper null values for foreign keys
+      const cleanFormData = {
+        category_type: formData.category_type,
+        image_url: formData.image_url,
+        provider_count: formData.provider_count,
+        position: formData.position,
+        is_active: formData.is_active,
+        // Only include foreign key fields if they have actual values
+        ...(formData.category_id && formData.category_id !== '' && { category_id: formData.category_id }),
+        ...(formData.subcategory_id && formData.subcategory_id !== '' && { subcategory_id: formData.subcategory_id }),
+        ...(formData.product_category_id && formData.product_category_id !== '' && { product_category_id: formData.product_category_id }),
+        ...(formData.product_subcategory_id && formData.product_subcategory_id !== '' && { product_subcategory_id: formData.product_subcategory_id })
+      };
+
       if (editingCategory) {
-        await updateCategory(editingCategory.id, formData);
+        await updateCategory(editingCategory.id, cleanFormData);
       } else {
-        await createCategory(formData);
+        await createCategory(cleanFormData);
       }
       setShowDialog(false);
       setEditingCategory(null);
