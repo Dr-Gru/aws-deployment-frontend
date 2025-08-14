@@ -110,12 +110,38 @@ export const ServiceFormModal = ({ open, onOpenChange, service, onSuccess }: Ser
     }
   }, [service, open, form]);
 
-  // Fetch staff when modal opens
+  // Fetch staff when modal opens and auto-link based on categories
   useEffect(() => {
     if (open) {
       fetchStaff();
     }
   }, [open, fetchStaff]);
+
+  // Auto-link staff based on selected categories
+  useEffect(() => {
+    if (selectedCategory || selectedSubcategory) {
+      const matchingStaff: string[] = [];
+      
+      staff.forEach(member => {
+        if (member.specialties) {
+          const hasMatchingSpecialty = member.specialties.some(specialty => {
+            // Check if specialty matches selected category or subcategory
+            const category = categories.find(cat => cat.name === specialty);
+            if (category) {
+              return category.id === selectedCategory || category.id === selectedSubcategory;
+            }
+            return false;
+          });
+          
+          if (hasMatchingSpecialty) {
+            matchingStaff.push(member.id);
+          }
+        }
+      });
+      
+      setSelectedStaff(matchingStaff);
+    }
+  }, [selectedCategory, selectedSubcategory, staff, categories]);
 
   // Handle category selection changes
   const handleCategoryChange = (categoryId: string) => {

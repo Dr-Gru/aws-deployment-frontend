@@ -1,12 +1,15 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Checkbox } from "@/components/ui/checkbox";
 import { X, Plus } from "lucide-react";
 import { Staff, CreateStaffData, useStaff } from "@/hooks/useStaff";
+import { useServiceCategories } from "@/hooks/useServiceCategories";
 
 interface StaffFormProps {
   staff?: Staff;
@@ -21,10 +24,57 @@ export const StaffForm = ({ staff, onClose, onSuccess }: StaffFormProps) => {
     specialties: staff?.specialties || [],
     image_url: staff?.image_url || '',
   });
-  const [newSpecialty, setNewSpecialty] = useState('');
+  const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
+  const [selectedSubcategories, setSelectedSubcategories] = useState<string[]>([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
   
   const { createStaff, updateStaff } = useStaff();
+  const { categories, getRootCategories, getChildCategories } = useServiceCategories();
+
+  useEffect(() => {
+    // Parse existing specialties on load if editing
+    if (staff?.specialties) {
+      const categoryIds: string[] = [];
+      const subcategoryIds: string[] = [];
+      
+      staff.specialties.forEach(specialty => {
+        // Check if specialty matches a category or subcategory name
+        const matchingCategory = categories.find(cat => cat.name === specialty);
+        if (matchingCategory) {
+          if (matchingCategory.level === 1) {
+            categoryIds.push(matchingCategory.id);
+          } else if (matchingCategory.level === 2) {
+            subcategoryIds.push(matchingCategory.id);
+          }
+        }
+      });
+      
+      setSelectedCategories(categoryIds);
+      setSelectedSubcategories(subcategoryIds);
+    }
+  }, [staff, categories]);
+
+  // Update specialties when categories/subcategories change
+  useEffect(() => {
+    const specialtyNames: string[] = [];
+    
+    // Add selected category names
+    selectedCategories.forEach(categoryId => {
+      const category = categories.find(cat => cat.id === categoryId);
+      if (category) specialtyNames.push(category.name);
+    });
+    
+    // Add selected subcategory names
+    selectedSubcategories.forEach(subcategoryId => {
+      const subcategory = categories.find(cat => cat.id === subcategoryId);
+      if (subcategory) specialtyNames.push(subcategory.name);
+    });
+    
+    setFormData(prev => ({
+      ...prev,
+      specialties: specialtyNames
+    }));
+  }, [selectedCategories, selectedSubcategories, categories]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -53,29 +103,26 @@ export const StaffForm = ({ staff, onClose, onSuccess }: StaffFormProps) => {
     }
   };
 
-  const addSpecialty = () => {
-    if (newSpecialty.trim() && !formData.specialties?.includes(newSpecialty.trim())) {
-      setFormData(prev => ({
-        ...prev,
-        specialties: [...(prev.specialties || []), newSpecialty.trim()]
-      }));
-      setNewSpecialty('');
+  const handleCategoryToggle = (categoryId: string, checked: boolean) => {
+    if (checked) {
+      setSelectedCategories(prev => [...prev, categoryId]);
+    } else {
+      setSelectedCategories(prev => prev.filter(id => id !== categoryId));
     }
   };
 
-  const removeSpecialty = (specialty: string) => {
-    setFormData(prev => ({
-      ...prev,
-      specialties: prev.specialties?.filter(s => s !== specialty) || []
-    }));
-  };
-
-  const handleKeyPress = (e: React.KeyboardEvent) => {
-    if (e.key === 'Enter') {
-      e.preventDefault();
-      addSpecialty();
+  const handleSubcategoryToggle = (subcategoryId: string, checked: boolean) => {
+    if (checked) {
+      setSelectedSubcategories(prev => [...prev, subcategoryId]);
+    } else {
+      setSelectedSubcategories(prev => prev.filter(id => id !== subcategoryId));
     }
   };
+
+  const rootCategories = getRootCategories();
+  const availableSubcategories = selectedCategories.flatMap(categoryId => 
+    getChildCategories(categoryId)
+  );
 
   return (
     <Card className="w-full max-w-2xl mx-auto">
@@ -123,39 +170,71 @@ export const StaffForm = ({ staff, onClose, onSuccess }: StaffFormProps) => {
             />
           </div>
 
-          {/* Specialties */}
-          <div className="space-y-2">
-            <Label htmlFor="specialties">Specialties</Label>
-            <div className="flex gap-2">
-              <Input
-                id="specialties"
-                placeholder="Add specialty (e.g., Hair Cutting, Makeup)"
-                value={newSpecialty}
-                onChange={(e) => setNewSpecialty(e.target.value)}
-                onKeyPress={handleKeyPress}
-              />
-              <Button type="button" onClick={addSpecialty} size="sm">
-                <Plus className="h-4 w-4" />
-              </Button>
-            </div>
-            
-            {formData.specialties && formData.specialties.length > 0 && (
-              <div className="flex flex-wrap gap-2 mt-2">
-                {formData.specialties.map((specialty, index) => (
-                  <Badge key={index} variant="outline" className="flex items-center gap-1">
-                    {specialty}
-                    <button
-                      type="button"
-                      onClick={() => removeSpecialty(specialty)}
-                      className="ml-1 hover:text-destructive"
-                    >
-                      <X className="h-3 w-3" />
-                    </button>
-                  </Badge>
-                ))}
+            {/* Service Category Specialties */}
+            <div className="space-y-4">
+              <Label>Service Specialties</Label>
+              <p className="text-sm text-muted-foreground">
+                Select the service categories this staff member specializes in
+              </p>
+              
+              {/* Main Categories */}
+              <div className="space-y-3">
+                <Label className="text-sm font-medium">Categories</Label>
+                <div className="grid grid-cols-2 gap-3">
+                  {rootCategories.map((category) => (
+                    <div key={category.id} className="flex items-center space-x-2">
+                      <Checkbox
+                        id={category.id}
+                        checked={selectedCategories.includes(category.id)}
+                        onCheckedChange={(checked) => 
+                          handleCategoryToggle(category.id, checked as boolean)
+                        }
+                      />
+                      <Label htmlFor={category.id} className="text-sm cursor-pointer">
+                        {category.name}
+                      </Label>
+                    </div>
+                  ))}
+                </div>
               </div>
-            )}
-          </div>
+
+              {/* Subcategories */}
+              {availableSubcategories.length > 0 && (
+                <div className="space-y-3">
+                  <Label className="text-sm font-medium">Subcategories</Label>
+                  <div className="grid grid-cols-2 gap-3">
+                    {availableSubcategories.map((subcategory) => (
+                      <div key={subcategory.id} className="flex items-center space-x-2">
+                        <Checkbox
+                          id={subcategory.id}
+                          checked={selectedSubcategories.includes(subcategory.id)}
+                          onCheckedChange={(checked) => 
+                            handleSubcategoryToggle(subcategory.id, checked as boolean)
+                          }
+                        />
+                        <Label htmlFor={subcategory.id} className="text-sm cursor-pointer">
+                          {subcategory.name}
+                        </Label>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Selected Specialties Display */}
+              {formData.specialties && formData.specialties.length > 0 && (
+                <div className="space-y-2">
+                  <Label className="text-sm font-medium">Selected Specialties</Label>
+                  <div className="flex flex-wrap gap-2">
+                    {formData.specialties.map((specialty, index) => (
+                      <Badge key={index} variant="secondary">
+                        {specialty}
+                      </Badge>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
 
           {/* Actions */}
           <div className="flex gap-3 pt-4">

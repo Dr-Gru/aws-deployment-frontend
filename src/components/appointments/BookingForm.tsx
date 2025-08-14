@@ -182,10 +182,13 @@ export const BookingForm = ({ service, onClose, onSuccess }: BookingFormProps) =
             </Select>
           </div>
 
-          {/* Staff Selection */}
+          {/* Staff Selection - Enhanced with specialties info */}
           {staff.length > 0 && (
             <div className="space-y-2">
-              <Label htmlFor="staff">Preferred Staff (Optional)</Label>
+              <Label htmlFor="staff">Choose Your Preferred Staff (Optional)</Label>
+              <p className="text-sm text-muted-foreground">
+                Select a staff member or leave empty for automatic assignment
+              </p>
               <Select value={selectedStaff} onValueChange={setSelectedStaff}>
                 <SelectTrigger>
                   <SelectValue placeholder="Any available staff member" />
@@ -194,12 +197,19 @@ export const BookingForm = ({ service, onClose, onSuccess }: BookingFormProps) =
                   <SelectItem value="">Any available staff member</SelectItem>
                   {staff.map((member) => (
                     <SelectItem key={member.id} value={member.id}>
-                      {member.name}
-                      {member.specialties && member.specialties.length > 0 && (
-                        <span className="text-muted-foreground ml-2">
-                          ({member.specialties.join(', ')})
-                        </span>
-                      )}
+                      <div className="flex flex-col">
+                        <span className="font-medium">{member.name}</span>
+                        {member.specialties && member.specialties.length > 0 && (
+                          <span className="text-xs text-muted-foreground">
+                            Specializes in: {member.specialties.join(', ')}
+                          </span>
+                        )}
+                        {member.bio && (
+                          <span className="text-xs text-muted-foreground line-clamp-1">
+                            {member.bio}
+                          </span>
+                        )}
+                      </div>
                     </SelectItem>
                   ))}
                 </SelectContent>
