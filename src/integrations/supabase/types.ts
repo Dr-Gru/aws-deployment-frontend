@@ -1270,6 +1270,54 @@ export type Database = {
         }
         Relationships: []
       }
+      service_appointments: {
+        Row: {
+          appointment_date: string
+          created_at: string
+          currency: string
+          duration_minutes: number
+          id: string
+          notes: string | null
+          order_id: string
+          service_id: string
+          service_price: number
+          staff_id: string | null
+          status: string
+          updated_at: string
+          vendor_id: string
+        }
+        Insert: {
+          appointment_date: string
+          created_at?: string
+          currency?: string
+          duration_minutes: number
+          id?: string
+          notes?: string | null
+          order_id: string
+          service_id: string
+          service_price: number
+          staff_id?: string | null
+          status?: string
+          updated_at?: string
+          vendor_id: string
+        }
+        Update: {
+          appointment_date?: string
+          created_at?: string
+          currency?: string
+          duration_minutes?: number
+          id?: string
+          notes?: string | null
+          order_id?: string
+          service_id?: string
+          service_price?: number
+          staff_id?: string | null
+          status?: string
+          updated_at?: string
+          vendor_id?: string
+        }
+        Relationships: []
+      }
       service_categories: {
         Row: {
           created_at: string
