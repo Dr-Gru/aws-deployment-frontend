@@ -1,37 +1,116 @@
-import React, { useEffect, useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
-import { useAppointments, type Appointment } from '@/hooks/useAppointments';
-import { format, isBefore, addHours } from 'date-fns';
-import { Calendar, Clock, User, MapPin, X, Star } from 'lucide-react';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { supabase } from '@/integrations/supabase/client';
+import { useAuth } from '@/contexts/AuthContext';
+import { format, isToday, isTomorrow, isThisWeek } from 'date-fns';
+import { Calendar, Clock, User, DollarSign, Star } from 'lucide-react';
 import { toast } from '@/hooks/use-toast';
 
+interface ServiceBooking {
+  id: string;
+  order_id: string;
+  service_id: string;
+  vendor_id: string;
+  staff_id?: string;
+  appointment_date: string;
+  duration_minutes: number;
+  service_price: number;
+  currency: string;
+  status: string;
+  notes?: string;
+  created_at: string;
+  updated_at: string;
+  services?: {
+    name: string;
+    description?: string;
+  } | null;
+  staff?: {
+    name: string;
+  } | null;
+  profiles?: {
+    business_name?: string;
+    full_name?: string;
+  } | null;
+}
+
 export const ServiceBookings = () => {
-  const { appointments, loading, fetchAppointments, updateAppointmentStatus } = useAppointments();
-  const [selectedAppointment, setSelectedAppointment] = useState<Appointment | null>(null);
+  const { user } = useAuth();
+  const [bookings, setBookings] = useState<ServiceBooking[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [selectedBooking, setSelectedBooking] = useState<ServiceBooking | null>(null);
   const [dialogOpen, setDialogOpen] = useState(false);
-  const [cancelDialogOpen, setCancelDialogOpen] = useState(false);
-  const [appointmentToCancel, setAppointmentToCancel] = useState<string | null>(null);
+
+  const fetchBookings = async () => {
+    if (!user) return;
+
+    try {
+      // First get orders for this user
+      const { data: ordersData, error: ordersError } = await supabase
+        .from('orders')
+        .select('id')
+        .eq('user_id', user.id);
+
+      if (ordersError) throw ordersError;
+
+      const orderIds = ordersData?.map(order => order.id) || [];
+
+      if (orderIds.length > 0) {
+        const { data: appointmentsData, error: appointmentsError } = await supabase
+          .from('service_appointments')
+          .select(`
+            *,
+            services (
+              name,
+              description
+            ),
+            staff:staff (
+              name
+            ),
+            profiles:vendor_id (
+              business_name,
+              full_name
+            )
+          `)
+          .in('order_id', orderIds)
+          .order('appointment_date', { ascending: true });
+
+        if (appointmentsError) throw appointmentsError;
+        setBookings((appointmentsData || []) as any);
+      } else {
+        setBookings([]);
+      }
+    } catch (error) {
+      console.error('Error fetching service bookings:', error);
+      toast({
+        title: "Error",
+        description: "Failed to fetch service bookings",
+        variant: "destructive",
+      });
+    } finally {
+      setLoading(false);
+    }
+  };
 
   useEffect(() => {
-    fetchAppointments();
-  }, [fetchAppointments]);
+    fetchBookings();
+  }, [user]);
 
   const getStatusColor = (status: string) => {
     switch (status.toLowerCase()) {
-      case 'completed':
-        return 'default';
       case 'confirmed':
-        return 'secondary';
+        return 'default';
       case 'pending':
+        return 'secondary';
+      case 'completed':
         return 'outline';
       case 'cancelled':
         return 'destructive';
       default:
-        return 'outline';
+        return 'secondary';
     }
   };
 
@@ -42,50 +121,89 @@ export const ServiceBookings = () => {
     }).format(amount);
   };
 
-  const canCancelAppointment = (appointment: Appointment) => {
-    const appointmentDate = new Date(appointment.appointment_date);
-    const now = new Date();
-    const cutoffTime = addHours(now, 24); // 24 hours before appointment
-    
-    return (
-      appointment.status !== 'cancelled' &&
-      appointment.status !== 'completed' &&
-      isBefore(cutoffTime, appointmentDate)
-    );
-  };
-
-  const handleViewDetails = (appointment: Appointment) => {
-    setSelectedAppointment(appointment);
-    setDialogOpen(true);
-  };
-
-  const handleCancelClick = (appointmentId: string) => {
-    setAppointmentToCancel(appointmentId);
-    setCancelDialogOpen(true);
-  };
-
-  const handleCancelConfirm = async () => {
-    if (!appointmentToCancel) return;
-
-    const success = await updateAppointmentStatus(appointmentToCancel, 'cancelled');
-    if (success) {
-      toast({
-        title: "Appointment cancelled",
-        description: "Your appointment has been cancelled successfully",
-      });
-      fetchAppointments(); // Refresh the list
+  const filterBookings = (filterType: string) => {
+    switch (filterType) {
+      case 'upcoming':
+        return bookings.filter(booking => 
+          new Date(booking.appointment_date) > new Date() && 
+          booking.status !== 'cancelled'
+        );
+      case 'past':
+        return bookings.filter(booking => 
+          new Date(booking.appointment_date) < new Date() ||
+          booking.status === 'completed'
+        );
+      case 'pending':
+        return bookings.filter(booking => booking.status === 'pending');
+      case 'confirmed':
+        return bookings.filter(booking => booking.status === 'confirmed');
+      case 'completed':
+        return bookings.filter(booking => booking.status === 'completed');
+      default:
+        return bookings;
     }
-    
-    setCancelDialogOpen(false);
-    setAppointmentToCancel(null);
   };
 
-  const upcomingAppointments = appointments.filter(apt => 
-    apt.status !== 'cancelled' && apt.status !== 'completed'
-  );
-  
-  const pastAppointments = appointments.filter(apt => 
-    apt.status === 'completed' || apt.status === 'cancelled'
+  const BookingCard = ({ booking }: { booking: ServiceBooking }) => (
+    <div className="border rounded-lg p-4 space-y-3">
+      <div className="flex items-start justify-between">
+        <div className="space-y-2">
+          <div className="flex items-center gap-2">
+            <span className="font-medium">{booking.services?.name || 'Service'}</span>
+            <Badge variant={getStatusColor(booking.status)} className="capitalize">
+              {booking.status}
+            </Badge>
+          </div>
+          <div className="flex items-center gap-4 text-sm text-muted-foreground">
+            <div className="flex items-center gap-1">
+              <Calendar className="h-3 w-3" />
+              {format(new Date(booking.appointment_date), 'MMM dd, yyyy')}
+            </div>
+            <div className="flex items-center gap-1">
+              <Clock className="h-3 w-3" />
+              {format(new Date(booking.appointment_date), 'HH:mm')}
+            </div>
+            <div className="flex items-center gap-1">
+              <DollarSign className="h-3 w-3" />
+              {formatCurrency(booking.service_price, booking.currency)}
+            </div>
+          </div>
+          <div className="flex items-center gap-4 text-sm text-muted-foreground">
+            <div className="flex items-center gap-1">
+              <User className="h-3 w-3" />
+              Provider: {booking.profiles?.business_name || booking.profiles?.full_name || 'N/A'}
+            </div>
+            {booking.staff?.name && (
+              <div className="flex items-center gap-1">
+                <User className="h-3 w-3" />
+                Staff: {booking.staff.name}
+              </div>
+            )}
+          </div>
+        </div>
+        <div className="flex gap-2">
+          <Button 
+            variant="outline" 
+            size="sm"
+            onClick={() => {
+              setSelectedBooking(booking);
+              setDialogOpen(true);
+            }}
+          >
+            View Details
+          </Button>
+          {booking.status === 'completed' && (
+            <Button 
+              variant="outline" 
+              size="sm"
+            >
+              <Star className="h-3 w-3 mr-1" />
+              Review
+            </Button>
+          )}
+        </div>
+      </div>
+    </div>
   );
 
   if (loading) {
@@ -94,9 +212,9 @@ export const ServiceBookings = () => {
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <Calendar className="h-5 w-5" />
-            Service Bookings
+            My Service Bookings
           </CardTitle>
-          <CardDescription>Your appointments and bookings</CardDescription>
+          <CardDescription>View and manage your service appointments</CardDescription>
         </CardHeader>
         <CardContent>
           <div className="space-y-4">
@@ -111,148 +229,78 @@ export const ServiceBookings = () => {
     );
   }
 
-  const AppointmentCard = ({ appointment, isPast = false }: { appointment: Appointment; isPast?: boolean }) => (
-    <div className="border rounded-lg p-4 space-y-3">
-      <div className="flex items-start justify-between">
-        <div className="space-y-2">
-          <div className="flex items-center gap-2">
-            <span className="font-medium">{appointment.service_id}</span>
-            <Badge variant={getStatusColor(appointment.status)} className="capitalize">
-              {appointment.status}
-            </Badge>
-          </div>
-          <div className="flex items-center gap-4 text-sm text-muted-foreground">
-            <div className="flex items-center gap-1">
-              <Calendar className="h-3 w-3" />
-              {format(new Date(appointment.appointment_date), 'MMM dd, yyyy')}
-            </div>
-            <div className="flex items-center gap-1">
-              <Clock className="h-3 w-3" />
-              {format(new Date(appointment.appointment_date), 'HH:mm')}
-            </div>
-          </div>
-          <div className="flex items-center gap-4 text-sm text-muted-foreground">
-            <div className="flex items-center gap-1">
-              <User className="h-3 w-3" />
-              Vendor: {appointment.vendor_id}
-            </div>
-            {appointment.staff_id && (
-              <div className="flex items-center gap-1">
-                <User className="h-3 w-3" />
-                Staff: {appointment.staff_id}
-              </div>
-            )}
-          </div>
-        </div>
-        <div className="flex gap-2">
-          <Button 
-            variant="outline" 
-            size="sm"
-            onClick={() => handleViewDetails(appointment)}
-          >
-            View Details
-          </Button>
-          {!isPast && canCancelAppointment(appointment) && (
-            <Button 
-              variant="outline" 
-              size="sm"
-              onClick={() => handleCancelClick(appointment.id)}
-            >
-              <X className="h-3 w-3 mr-1" />
-              Cancel
-            </Button>
-          )}
-          {isPast && appointment.status === 'completed' && (
-            <Button 
-              variant="outline" 
-              size="sm"
-            >
-              <Star className="h-3 w-3 mr-1" />
-              Rate
-            </Button>
-          )}
-        </div>
-      </div>
-      
-      <div className="pt-2 border-t">
-        <p className="text-sm font-medium">
-          Total: {formatCurrency(appointment.total_amount, appointment.currency)}
-        </p>
-        {appointment.duration_minutes && (
-          <p className="text-sm text-muted-foreground">
-            Duration: {appointment.duration_minutes} minutes
-          </p>
-        )}
-      </div>
-    </div>
-  );
-
   return (
     <>
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <Calendar className="h-5 w-5" />
-            Service Bookings
+            My Service Bookings
           </CardTitle>
-          <CardDescription>Your appointments and bookings</CardDescription>
+          <CardDescription>View and manage your service appointments</CardDescription>
         </CardHeader>
         <CardContent>
-          {appointments.length === 0 ? (
-            <div className="text-center py-8">
-              <Calendar className="mx-auto h-12 w-12 text-muted-foreground mb-4" />
-              <p className="text-muted-foreground">No bookings found</p>
-              <p className="text-sm text-muted-foreground">Your service bookings will appear here</p>
-            </div>
-          ) : (
-            <div className="space-y-6">
-              {upcomingAppointments.length > 0 && (
-                <div>
-                  <h3 className="font-semibold mb-3">Upcoming Appointments</h3>
-                  <div className="space-y-3">
-                    {upcomingAppointments.map((appointment) => (
-                      <AppointmentCard key={appointment.id} appointment={appointment} />
-                    ))}
-                  </div>
-                </div>
-              )}
+          <Tabs defaultValue="all" className="w-full">
+            <TabsList className="grid w-full grid-cols-6">
+              <TabsTrigger value="all">All</TabsTrigger>
+              <TabsTrigger value="upcoming">Upcoming</TabsTrigger>
+              <TabsTrigger value="past">Past</TabsTrigger>
+              <TabsTrigger value="pending">Pending</TabsTrigger>
+              <TabsTrigger value="confirmed">Confirmed</TabsTrigger>
+              <TabsTrigger value="completed">Completed</TabsTrigger>
+            </TabsList>
+
+            {['all', 'upcoming', 'past', 'pending', 'confirmed', 'completed'].map((filterType) => {
+              const filteredBookings = filterBookings(filterType);
               
-              {pastAppointments.length > 0 && (
-                <div>
-                  <h3 className="font-semibold mb-3">Past Appointments</h3>
-                  <div className="space-y-3">
-                    {pastAppointments.map((appointment) => (
-                      <AppointmentCard key={appointment.id} appointment={appointment} isPast />
-                    ))}
-                  </div>
-                </div>
-              )}
-            </div>
-          )}
+              return (
+                <TabsContent key={filterType} value={filterType} className="mt-6">
+                  {filteredBookings.length === 0 ? (
+                    <div className="text-center py-8">
+                      <Calendar className="mx-auto h-12 w-12 text-muted-foreground mb-4" />
+                      <p className="text-muted-foreground">No bookings found</p>
+                      <p className="text-sm text-muted-foreground">
+                        {filterType === 'all' 
+                          ? "Your service bookings will appear here" 
+                          : `No ${filterType} appointments`
+                        }
+                      </p>
+                    </div>
+                  ) : (
+                    <div className="space-y-4">
+                      {filteredBookings.map((booking) => (
+                        <BookingCard key={booking.id} booking={booking} />
+                      ))}
+                    </div>
+                  )}
+                </TabsContent>
+              );
+            })}
+          </Tabs>
         </CardContent>
       </Card>
 
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
         <DialogContent className="max-w-2xl">
           <DialogHeader>
-            <DialogTitle>Appointment Details</DialogTitle>
+            <DialogTitle>Booking Details</DialogTitle>
             <DialogDescription>
-              {selectedAppointment && format(new Date(selectedAppointment.appointment_date), 'EEEE, MMM dd, yyyy at HH:mm')}
+              {selectedBooking && format(new Date(selectedBooking.appointment_date), 'EEEE, MMM dd, yyyy at HH:mm')}
             </DialogDescription>
           </DialogHeader>
-          {selectedAppointment && (
+          {selectedBooking && (
             <div className="space-y-6">
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <p className="text-sm font-medium">Status</p>
-                  <Badge variant={getStatusColor(selectedAppointment.status)} className="capitalize">
-                    {selectedAppointment.status}
+                  <Badge variant={getStatusColor(selectedBooking.status)} className="capitalize">
+                    {selectedBooking.status}
                   </Badge>
                 </div>
                 <div>
-                  <p className="text-sm font-medium">Total Amount</p>
+                  <p className="text-sm font-medium">Service Price</p>
                   <p className="text-lg font-semibold">
-                    {formatCurrency(selectedAppointment.total_amount, selectedAppointment.currency)}
+                    {formatCurrency(selectedBooking.service_price, selectedBooking.currency)}
                   </p>
                 </div>
               </div>
@@ -260,41 +308,46 @@ export const ServiceBookings = () => {
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <p className="text-sm font-medium">Duration</p>
-                  <p>{selectedAppointment.duration_minutes} minutes</p>
+                  <p>{selectedBooking.duration_minutes} minutes</p>
                 </div>
                 <div>
                   <p className="text-sm font-medium">Service</p>
-                  <p>{selectedAppointment.service_id}</p>
+                  <p>{selectedBooking.services?.name}</p>
                 </div>
               </div>
 
-              {selectedAppointment.notes && (
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <p className="text-sm font-medium">Provider</p>
+                  <p>{selectedBooking.profiles?.business_name || selectedBooking.profiles?.full_name || 'N/A'}</p>
+                </div>
+                {selectedBooking.staff?.name && (
+                  <div>
+                    <p className="text-sm font-medium">Staff Member</p>
+                    <p>{selectedBooking.staff.name}</p>
+                  </div>
+                )}
+              </div>
+
+              {selectedBooking.notes && (
                 <div>
                   <h4 className="font-medium mb-2">Notes</h4>
-                  <p className="text-sm text-muted-foreground">{selectedAppointment.notes}</p>
+                  <p className="text-sm text-muted-foreground">{selectedBooking.notes}</p>
                 </div>
               )}
+
+              <div className="flex gap-3 pt-4">
+                {selectedBooking.status === 'completed' && (
+                  <Button className="flex-1">
+                    <Star className="h-4 w-4 mr-2" />
+                    Leave Review
+                  </Button>
+                )}
+              </div>
             </div>
           )}
         </DialogContent>
       </Dialog>
-
-      <AlertDialog open={cancelDialogOpen} onOpenChange={setCancelDialogOpen}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Cancel Appointment</AlertDialogTitle>
-            <AlertDialogDescription>
-              Are you sure you want to cancel this appointment? This action cannot be undone.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Keep Appointment</AlertDialogCancel>
-            <AlertDialogAction onClick={handleCancelConfirm}>
-              Cancel Appointment
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
     </>
   );
 };

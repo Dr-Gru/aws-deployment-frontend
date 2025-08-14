@@ -28,14 +28,14 @@ interface ServiceAppointment {
     customer_email: string;
     customer_phone?: string;
     user_id?: string;
-  };
+  } | null;
   services?: {
     name: string;
     description?: string;
-  };
+  } | null;
   staff?: {
     name: string;
-  };
+  } | null;
 }
 
 export const VendorBookings = () => {
@@ -73,7 +73,7 @@ export const VendorBookings = () => {
         throw error;
       }
 
-      setAppointments((data || []) as ServiceAppointment[]);
+      setAppointments((data || []) as any);
     } catch (error) {
       console.error('Error fetching appointments:', error);
       toast({
