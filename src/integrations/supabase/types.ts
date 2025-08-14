@@ -219,39 +219,77 @@ export type Database = {
       }
       cms_categories: {
         Row: {
+          category_id: string | null
           category_type: string
           created_at: string
           id: string
           image_url: string
           is_active: boolean
           position: number
+          product_category_id: string | null
+          product_subcategory_id: string | null
           provider_count: number
-          title: string
+          subcategory_id: string | null
           updated_at: string
         }
         Insert: {
+          category_id?: string | null
           category_type: string
           created_at?: string
           id?: string
           image_url: string
           is_active?: boolean
           position?: number
+          product_category_id?: string | null
+          product_subcategory_id?: string | null
           provider_count?: number
-          title: string
+          subcategory_id?: string | null
           updated_at?: string
         }
         Update: {
+          category_id?: string | null
           category_type?: string
           created_at?: string
           id?: string
           image_url?: string
           is_active?: boolean
           position?: number
+          product_category_id?: string | null
+          product_subcategory_id?: string | null
           provider_count?: number
-          title?: string
+          subcategory_id?: string | null
           updated_at?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "cms_categories_category_id_fkey"
+            columns: ["category_id"]
+            isOneToOne: false
+            referencedRelation: "service_categories"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "cms_categories_product_category_id_fkey"
+            columns: ["product_category_id"]
+            isOneToOne: false
+            referencedRelation: "product_categories_new"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "cms_categories_product_subcategory_id_fkey"
+            columns: ["product_subcategory_id"]
+            isOneToOne: false
+            referencedRelation: "product_categories_new"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "cms_categories_subcategory_id_fkey"
+            columns: ["subcategory_id"]
+            isOneToOne: false
+            referencedRelation: "service_categories"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       cms_category_banners: {
         Row: {

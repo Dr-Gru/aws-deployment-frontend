@@ -10,12 +10,19 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { Plus, Edit, Trash2, Image as ImageIcon, ShoppingBag, Briefcase, Settings, Folder } from 'lucide-react';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useCMS, CMSCategory } from '@/hooks/useCMS';
+import { useServiceCategories } from '@/hooks/useServiceCategories';
+import { useProductCategories } from '@/hooks/useProductCategories';
+import { useServices } from '@/hooks/useServices';
+import { useProducts } from '@/hooks/useProducts';
 import { ServiceCategoriesManager } from './ServiceCategoriesManager';
 import { ProductCategoriesManager } from './ProductCategoriesManager';
 
 interface CategoryFormData {
   category_type: 'service' | 'product';
-  title: string;
+  category_id?: string;
+  subcategory_id?: string;
+  product_category_id?: string;
+  product_subcategory_id?: string;
   image_url: string;
   provider_count: number;
   position: number;
@@ -31,12 +38,20 @@ export const ProductsServicesManager = () => {
     deleteCategory, 
     uploadImage 
   } = useCMS();
+  
+  const { categories: serviceCategories } = useServiceCategories();
+  const { categories: productCategories } = useProductCategories();
+  const { services } = useServices();
+  const { products } = useProducts();
 
   const [showDialog, setShowDialog] = useState(false);
   const [editingCategory, setEditingCategory] = useState<CMSCategory | null>(null);
   const [formData, setFormData] = useState<CategoryFormData>({
     category_type: 'service',
-    title: '',
+    category_id: '',
+    subcategory_id: '',
+    product_category_id: '',
+    product_subcategory_id: '',
     image_url: '',
     provider_count: 0,
     position: 0,
@@ -44,15 +59,18 @@ export const ProductsServicesManager = () => {
   });
   const [uploading, setUploading] = useState(false);
 
-  const services = categories.filter(cat => cat.category_type === 'service').sort((a, b) => a.position - b.position);
-  const products = categories.filter(cat => cat.category_type === 'product').sort((a, b) => a.position - b.position);
+  const cmsServices = categories.filter(cat => cat.category_type === 'service').sort((a, b) => a.position - b.position);
+  const cmsProducts = categories.filter(cat => cat.category_type === 'product').sort((a, b) => a.position - b.position);
 
   const handleOpenDialog = (category?: CMSCategory) => {
     if (category) {
       setEditingCategory(category);
       setFormData({
         category_type: category.category_type,
-        title: category.title,
+        category_id: (category as any).category_id || '',
+        subcategory_id: (category as any).subcategory_id || '',
+        product_category_id: (category as any).product_category_id || '',
+        product_subcategory_id: (category as any).product_subcategory_id || '',
         image_url: category.image_url,
         provider_count: category.provider_count,
         position: category.position,
@@ -62,7 +80,10 @@ export const ProductsServicesManager = () => {
       setEditingCategory(null);
       setFormData({
         category_type: 'service',
-        title: '',
+        category_id: '',
+        subcategory_id: '',
+        product_category_id: '',
+        product_subcategory_id: '',
         image_url: '',
         provider_count: 0,
         position: Math.max(...categories.map(c => c.position), 0) + 1,
@@ -111,36 +132,62 @@ export const ProductsServicesManager = () => {
     }
   };
 
-  const CategoryCard = ({ category }: { category: CMSCategory }) => (
-    <Card className="group hover:shadow-md transition-shadow">
-      <CardContent className="p-4">
-        <div className="flex items-center gap-4">
-          <div className="w-16 h-16 rounded-lg overflow-hidden bg-gray-100 flex-shrink-0">
-            {category.image_url ? (
-              <img 
-                src={category.image_url} 
-                alt={category.title}
-                className="w-full h-full object-cover"
-              />
-            ) : (
-              <div className="w-full h-full flex items-center justify-center text-gray-400">
-                <ImageIcon className="w-6 h-6" />
-              </div>
-            )}
-          </div>
-          
-          <div className="flex-1 min-w-0">
-            <div className="flex items-center gap-2 mb-1">
-              <h3 className="font-semibold text-base truncate">{category.title}</h3>
-              <Badge variant={category.is_active ? "default" : "secondary"}>
-                {category.is_active ? "Active" : "Inactive"}
-              </Badge>
+  // Helper functions to get category info and provider counts
+  const getCategoryInfo = (category: CMSCategory) => {
+    if (category.category_type === 'service') {
+      const serviceCategory = serviceCategories.find(c => c.id === (category as any).category_id);
+      const subcategory = serviceCategories.find(c => c.id === (category as any).subcategory_id);
+      const categoryName = subcategory?.name || serviceCategory?.name || 'Unknown Category';
+      const providerCount = services.filter(s => 
+        s.category_id === (category as any).category_id && 
+        (!subcategory || s.subcategory_id === (category as any).subcategory_id)
+      ).length;
+      return { categoryName, providerCount };
+    } else {
+      const productCategory = productCategories.find(c => c.id === (category as any).product_category_id);
+      const subcategory = productCategories.find(c => c.id === (category as any).product_subcategory_id);
+      const categoryName = subcategory?.name || productCategory?.name || 'Unknown Category';
+      const providerCount = products.filter(p => 
+        p.category === productCategory?.name && 
+        (!subcategory || p.category === subcategory?.name)
+      ).length;
+      return { categoryName, providerCount };
+    }
+  };
+
+  const CategoryCard = ({ category }: { category: CMSCategory }) => {
+    const { categoryName, providerCount } = getCategoryInfo(category);
+    
+    return (
+      <Card className="group hover:shadow-md transition-shadow">
+        <CardContent className="p-4">
+          <div className="flex items-center gap-4">
+            <div className="w-16 h-16 rounded-lg overflow-hidden bg-gray-100 flex-shrink-0">
+              {category.image_url ? (
+                <img 
+                  src={category.image_url} 
+                  alt={categoryName}
+                  className="w-full h-full object-cover"
+                />
+              ) : (
+                <div className="w-full h-full flex items-center justify-center text-gray-400">
+                  <ImageIcon className="w-6 h-6" />
+                </div>
+              )}
             </div>
-            <p className="text-sm text-muted-foreground">
-              {category.provider_count} provider{category.provider_count !== 1 ? 's' : ''}
-            </p>
-            <p className="text-xs text-muted-foreground">Position: {category.position}</p>
-          </div>
+            
+            <div className="flex-1 min-w-0">
+              <div className="flex items-center gap-2 mb-1">
+                <h3 className="font-semibold text-base truncate">{categoryName}</h3>
+                <Badge variant={category.is_active ? "default" : "secondary"}>
+                  {category.is_active ? "Active" : "Inactive"}
+                </Badge>
+              </div>
+              <p className="text-sm text-muted-foreground">
+                {providerCount} provider{providerCount !== 1 ? 's' : ''}
+              </p>
+              <p className="text-xs text-muted-foreground">Position: {category.position}</p>
+            </div>
           
           <div className="flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
             <Button
@@ -159,9 +206,9 @@ export const ProductsServicesManager = () => {
               <AlertDialogContent>
                 <AlertDialogHeader>
                   <AlertDialogTitle>Delete Category</AlertDialogTitle>
-                  <AlertDialogDescription>
-                    Are you sure you want to delete "{category.title}"? This action cannot be undone.
-                  </AlertDialogDescription>
+                <AlertDialogDescription>
+                  Are you sure you want to delete "{getCategoryInfo(category).categoryName}"? This action cannot be undone.
+                </AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>
                   <AlertDialogCancel>Cancel</AlertDialogCancel>
@@ -172,10 +219,11 @@ export const ProductsServicesManager = () => {
               </AlertDialogContent>
             </AlertDialog>
           </div>
-        </div>
-      </CardContent>
-    </Card>
-  );
+          </div>
+        </CardContent>
+      </Card>
+    );
+  };
 
   if (loading) {
     return (
@@ -218,7 +266,14 @@ export const ProductsServicesManager = () => {
                 <Select 
                   value={formData.category_type} 
                   onValueChange={(value: 'service' | 'product') => 
-                    setFormData(prev => ({ ...prev, category_type: value }))
+                    setFormData(prev => ({ 
+                      ...prev, 
+                      category_type: value,
+                      category_id: '',
+                      subcategory_id: '',
+                      product_category_id: '',
+                      product_subcategory_id: ''
+                    }))
                   }
                 >
                   <SelectTrigger>
@@ -231,26 +286,103 @@ export const ProductsServicesManager = () => {
                 </Select>
               </div>
 
-              <div className="space-y-2">
-                <Label htmlFor="title">Title</Label>
-                <Input
-                  id="title"
-                  value={formData.title}
-                  onChange={(e) => setFormData(prev => ({ ...prev, title: e.target.value }))}
-                  placeholder="e.g., Hair Services, Skincare Products"
-                />
-              </div>
+              {formData.category_type === 'service' ? (
+                <>
+                  <div className="space-y-2">
+                    <Label htmlFor="category">Category</Label>
+                    <Select 
+                      value={formData.category_id} 
+                      onValueChange={(value) => 
+                        setFormData(prev => ({ ...prev, category_id: value, subcategory_id: '' }))
+                      }
+                    >
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select a category" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {serviceCategories.filter(cat => cat.level === 1).map((category) => (
+                          <SelectItem key={category.id} value={category.id}>
+                            {category.name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
 
-              <div className="space-y-2">
-                <Label htmlFor="provider_count">Number of Providers</Label>
-                <Input
-                  id="provider_count"
-                  type="number"
-                  min="0"
-                  value={formData.provider_count}
-                  onChange={(e) => setFormData(prev => ({ ...prev, provider_count: parseInt(e.target.value) || 0 }))}
-                />
-              </div>
+                  {formData.category_id && (
+                    <div className="space-y-2">
+                      <Label htmlFor="subcategory">Subcategory (Optional)</Label>
+                      <Select 
+                        value={formData.subcategory_id} 
+                        onValueChange={(value) => 
+                          setFormData(prev => ({ ...prev, subcategory_id: value }))
+                        }
+                      >
+                        <SelectTrigger>
+                          <SelectValue placeholder="Select a subcategory" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {serviceCategories
+                            .filter(cat => cat.parent_id === formData.category_id)
+                            .map((subcategory) => (
+                            <SelectItem key={subcategory.id} value={subcategory.id}>
+                              {subcategory.name}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  )}
+                </>
+              ) : (
+                <>
+                  <div className="space-y-2">
+                    <Label htmlFor="product_category">Category</Label>
+                    <Select 
+                      value={formData.product_category_id} 
+                      onValueChange={(value) => 
+                        setFormData(prev => ({ ...prev, product_category_id: value, product_subcategory_id: '' }))
+                      }
+                    >
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select a category" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {productCategories.filter(cat => cat.level === 1).map((category) => (
+                          <SelectItem key={category.id} value={category.id}>
+                            {category.name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  {formData.product_category_id && (
+                    <div className="space-y-2">
+                      <Label htmlFor="product_subcategory">Subcategory (Optional)</Label>
+                      <Select 
+                        value={formData.product_subcategory_id} 
+                        onValueChange={(value) => 
+                          setFormData(prev => ({ ...prev, product_subcategory_id: value }))
+                        }
+                      >
+                        <SelectTrigger>
+                          <SelectValue placeholder="Select a subcategory" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {productCategories
+                            .filter(cat => cat.parent_id === formData.product_category_id)
+                            .map((subcategory) => (
+                            <SelectItem key={subcategory.id} value={subcategory.id}>
+                              {subcategory.name}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  )}
+                </>
+              )}
 
               <div className="space-y-2">
                 <Label htmlFor="position">Display Position</Label>
@@ -291,7 +423,14 @@ export const ProductsServicesManager = () => {
               <Button variant="outline" onClick={() => setShowDialog(false)}>
                 Cancel
               </Button>
-              <Button onClick={handleSubmit} disabled={!formData.title || !formData.image_url}>
+              <Button 
+                onClick={handleSubmit} 
+                disabled={
+                  !formData.image_url || 
+                  (formData.category_type === 'service' && !formData.category_id) ||
+                  (formData.category_type === 'product' && !formData.product_category_id)
+                }
+              >
                 {editingCategory ? 'Update' : 'Create'}
               </Button>
             </div>
@@ -303,11 +442,11 @@ export const ProductsServicesManager = () => {
         <TabsList className="grid w-full grid-cols-4">
           <TabsTrigger value="homepage-services" className="flex items-center gap-2">
             <Briefcase className="h-4 w-4" />
-            Homepage Services ({services.length})
+            Homepage Services ({cmsServices.length})
           </TabsTrigger>
           <TabsTrigger value="homepage-products" className="flex items-center gap-2">
             <ShoppingBag className="h-4 w-4" />
-            Homepage Products ({products.length})
+            Homepage Products ({cmsProducts.length})
           </TabsTrigger>
           <TabsTrigger value="actual-services" className="flex items-center gap-2">
             <Settings className="h-4 w-4" />
@@ -320,7 +459,7 @@ export const ProductsServicesManager = () => {
         </TabsList>
 
         <TabsContent value="homepage-services" className="space-y-4">
-          {services.length === 0 ? (
+          {cmsServices.length === 0 ? (
             <Card>
               <CardContent className="text-center py-8">
                 <Briefcase className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
@@ -336,7 +475,7 @@ export const ProductsServicesManager = () => {
             </Card>
           ) : (
             <div className="space-y-3">
-              {services.map((category) => (
+              {cmsServices.map((category) => (
                 <CategoryCard key={category.id} category={category} />
               ))}
             </div>
@@ -344,7 +483,7 @@ export const ProductsServicesManager = () => {
         </TabsContent>
 
         <TabsContent value="homepage-products" className="space-y-4">
-          {products.length === 0 ? (
+          {cmsProducts.length === 0 ? (
             <Card>
               <CardContent className="text-center py-8">
                 <ShoppingBag className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
@@ -360,7 +499,7 @@ export const ProductsServicesManager = () => {
             </Card>
           ) : (
             <div className="space-y-3">
-              {products.map((category) => (
+              {cmsProducts.map((category) => (
                 <CategoryCard key={category.id} category={category} />
               ))}
             </div>

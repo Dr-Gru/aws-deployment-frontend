@@ -95,11 +95,14 @@ export interface CMSCategoryBanner {
 export interface CMSCategory {
   id: string;
   category_type: 'service' | 'product';
-  title: string;
   image_url: string;
   provider_count: number;
   position: number;
   is_active: boolean;
+  category_id?: string;
+  subcategory_id?: string;
+  product_category_id?: string;
+  product_subcategory_id?: string;
   created_at: string;
   updated_at: string;
 }

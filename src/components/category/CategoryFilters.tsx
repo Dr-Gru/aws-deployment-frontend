@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Slider } from '@/components/ui/slider';
@@ -6,27 +6,51 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { X } from 'lucide-react';
+import { useServiceCategories } from '@/hooks/useServiceCategories';
+import { useProductCategories } from '@/hooks/useProductCategories';
 
 interface CategoryFiltersProps {
   className?: string;
+  categoryType?: 'service' | 'product';
+  selectedCategoryId?: string;
+  onFiltersChange?: (filters: {
+    categories: string[];
+    subcategories: string[];
+    actualServices: string[];
+    priceRange: number[];
+    duration: string;
+  }) => void;
 }
 
-export const CategoryFilters = ({ className }: CategoryFiltersProps) => {
+export const CategoryFilters = ({ 
+  className, 
+  categoryType = 'service', 
+  selectedCategoryId,
+  onFiltersChange 
+}: CategoryFiltersProps) => {
+  const { categories: serviceCategories } = useServiceCategories();
+  const { categories: productCategories } = useProductCategories();
+  
+  const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
   const [selectedSubcategories, setSelectedSubcategories] = useState<string[]>([]);
+  const [selectedActualServices, setSelectedActualServices] = useState<string[]>([]);
   const [priceRange, setPriceRange] = useState([0, 500]);
   const [selectedDuration, setSelectedDuration] = useState<string>('');
 
-  // Sample subcategories for demonstration
-  const subcategories = [
-    'Hair Styling',
-    'Hair Coloring',
-    'Manicure & Pedicure',
-    'Facial Treatments',
-    'Makeup Application',
-    'Eyebrow & Lashes',
-    'Massage Therapy',
-    'Skin Care',
-  ];
+  const categories = categoryType === 'service' ? serviceCategories : productCategories;
+  
+  // Get filtered categories based on selected category ID
+  const availableCategories = selectedCategoryId 
+    ? categories.filter(cat => cat.id === selectedCategoryId || cat.parent_id === selectedCategoryId)
+    : categories.filter(cat => cat.level === 1);
+    
+  const availableSubcategories = selectedCategories.length > 0
+    ? categories.filter(cat => cat.level === 2 && selectedCategories.includes(cat.parent_id || ''))
+    : categories.filter(cat => cat.level === 2);
+    
+  const availableActualServices = selectedSubcategories.length > 0
+    ? categories.filter(cat => cat.level === 3 && selectedSubcategories.includes(cat.parent_id || ''))
+    : categories.filter(cat => cat.level === 3);
 
   const durationOptions = [
     { value: 'under-30', label: 'Under 30 minutes' },
@@ -35,25 +59,49 @@ export const CategoryFilters = ({ className }: CategoryFiltersProps) => {
     { value: 'over-120', label: 'Over 2 hours' },
   ];
 
-  const handleSubcategoryChange = (subcategory: string, checked: boolean) => {
-    if (checked) {
-      setSelectedSubcategories([...selectedSubcategories, subcategory]);
-    } else {
-      setSelectedSubcategories(selectedSubcategories.filter(s => s !== subcategory));
-    }
+  const handleCategoryChange = (categoryId: string, checked: boolean) => {
+    const newSelected = checked 
+      ? [...selectedCategories, categoryId]
+      : selectedCategories.filter(s => s !== categoryId);
+    setSelectedCategories(newSelected);
   };
 
-  const removeSubcategory = (subcategory: string) => {
-    setSelectedSubcategories(selectedSubcategories.filter(s => s !== subcategory));
+  const handleSubcategoryChange = (subcategoryId: string, checked: boolean) => {
+    const newSelected = checked 
+      ? [...selectedSubcategories, subcategoryId]
+      : selectedSubcategories.filter(s => s !== subcategoryId);
+    setSelectedSubcategories(newSelected);
+  };
+
+  const handleActualServiceChange = (serviceId: string, checked: boolean) => {
+    const newSelected = checked 
+      ? [...selectedActualServices, serviceId]
+      : selectedActualServices.filter(s => s !== serviceId);
+    setSelectedActualServices(newSelected);
   };
 
   const clearAllFilters = () => {
+    setSelectedCategories([]);
     setSelectedSubcategories([]);
+    setSelectedActualServices([]);
     setPriceRange([0, 500]);
     setSelectedDuration('');
   };
 
-  const hasActiveFilters = selectedSubcategories.length > 0 || priceRange[0] > 0 || priceRange[1] < 500 || selectedDuration;
+  // Notify parent component of filter changes
+  useEffect(() => {
+    if (onFiltersChange) {
+      onFiltersChange({
+        categories: selectedCategories,
+        subcategories: selectedSubcategories,
+        actualServices: selectedActualServices,
+        priceRange,
+        duration: selectedDuration
+      });
+    }
+  }, [selectedCategories, selectedSubcategories, selectedActualServices, priceRange, selectedDuration, onFiltersChange]);
+
+  const hasActiveFilters = selectedCategories.length > 0 || selectedSubcategories.length > 0 || selectedActualServices.length > 0 || priceRange[0] > 0 || priceRange[1] < 500 || selectedDuration;
 
   return (
     <div className={className}>
@@ -75,27 +123,70 @@ export const CategoryFilters = ({ className }: CategoryFiltersProps) => {
         </CardHeader>
         <CardContent className="space-y-6">
           {/* Active Filters */}
-          {(selectedSubcategories.length > 0 || selectedDuration) && (
+          {hasActiveFilters && (
             <div>
               <h4 className="text-sm font-medium mb-2">Active Filters</h4>
               <div className="flex flex-wrap gap-2">
-                {selectedSubcategories.map((subcategory) => (
-                  <Badge
-                    key={subcategory}
-                    variant="secondary"
-                    className="flex items-center gap-1 pr-1"
-                  >
-                    {subcategory}
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      className="h-auto p-0.5 hover:bg-transparent"
-                      onClick={() => removeSubcategory(subcategory)}
+                {selectedCategories.map((categoryId) => {
+                  const category = categories.find(c => c.id === categoryId);
+                  return (
+                    <Badge
+                      key={categoryId}
+                      variant="secondary"
+                      className="flex items-center gap-1 pr-1"
                     >
-                      <X className="h-3 w-3" />
-                    </Button>
-                  </Badge>
-                ))}
+                      {category?.name}
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="h-auto p-0.5 hover:bg-transparent"
+                        onClick={() => handleCategoryChange(categoryId, false)}
+                      >
+                        <X className="h-3 w-3" />
+                      </Button>
+                    </Badge>
+                  );
+                })}
+                {selectedSubcategories.map((subcategoryId) => {
+                  const subcategory = categories.find(c => c.id === subcategoryId);
+                  return (
+                    <Badge
+                      key={subcategoryId}
+                      variant="secondary"
+                      className="flex items-center gap-1 pr-1"
+                    >
+                      {subcategory?.name}
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="h-auto p-0.5 hover:bg-transparent"
+                        onClick={() => handleSubcategoryChange(subcategoryId, false)}
+                      >
+                        <X className="h-3 w-3" />
+                      </Button>
+                    </Badge>
+                  );
+                })}
+                {selectedActualServices.map((serviceId) => {
+                  const service = categories.find(c => c.id === serviceId);
+                  return (
+                    <Badge
+                      key={serviceId}
+                      variant="secondary"
+                      className="flex items-center gap-1 pr-1"
+                    >
+                      {service?.name}
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="h-auto p-0.5 hover:bg-transparent"
+                        onClick={() => handleActualServiceChange(serviceId, false)}
+                      >
+                        <X className="h-3 w-3" />
+                      </Button>
+                    </Badge>
+                  );
+                })}
                 {selectedDuration && (
                   <Badge variant="secondary" className="flex items-center gap-1 pr-1">
                     {durationOptions.find(d => d.value === selectedDuration)?.label}
@@ -113,29 +204,81 @@ export const CategoryFilters = ({ className }: CategoryFiltersProps) => {
             </div>
           )}
 
+          {/* Categories */}
+          {!selectedCategoryId && (
+            <div>
+              <h4 className="text-sm font-medium mb-3">Categories</h4>
+              <div className="space-y-2 max-h-48 overflow-y-auto">
+                {availableCategories.map((category) => (
+                  <div key={category.id} className="flex items-center space-x-2">
+                    <Checkbox
+                      id={category.id}
+                      checked={selectedCategories.includes(category.id)}
+                      onCheckedChange={(checked) => 
+                        handleCategoryChange(category.id, checked as boolean)
+                      }
+                    />
+                    <label
+                      htmlFor={category.id}
+                      className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70 cursor-pointer"
+                    >
+                      {category.name}
+                    </label>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
           {/* Subcategories */}
           <div>
-            <h4 className="text-sm font-medium mb-3">Service Type</h4>
+            <h4 className="text-sm font-medium mb-3">Subcategories</h4>
             <div className="space-y-2 max-h-48 overflow-y-auto">
-              {subcategories.map((subcategory) => (
-                <div key={subcategory} className="flex items-center space-x-2">
+              {availableSubcategories.map((subcategory) => (
+                <div key={subcategory.id} className="flex items-center space-x-2">
                   <Checkbox
-                    id={subcategory}
-                    checked={selectedSubcategories.includes(subcategory)}
+                    id={subcategory.id}
+                    checked={selectedSubcategories.includes(subcategory.id)}
                     onCheckedChange={(checked) => 
-                      handleSubcategoryChange(subcategory, checked as boolean)
+                      handleSubcategoryChange(subcategory.id, checked as boolean)
                     }
                   />
                   <label
-                    htmlFor={subcategory}
+                    htmlFor={subcategory.id}
                     className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70 cursor-pointer"
                   >
-                    {subcategory}
+                    {subcategory.name}
                   </label>
                 </div>
               ))}
             </div>
           </div>
+
+          {/* Actual Services (Level 3) */}
+          {categoryType === 'service' && availableActualServices.length > 0 && (
+            <div>
+              <h4 className="text-sm font-medium mb-3">Actual Services</h4>
+              <div className="space-y-2 max-h-48 overflow-y-auto">
+                {availableActualServices.map((service) => (
+                  <div key={service.id} className="flex items-center space-x-2">
+                    <Checkbox
+                      id={service.id}
+                      checked={selectedActualServices.includes(service.id)}
+                      onCheckedChange={(checked) => 
+                        handleActualServiceChange(service.id, checked as boolean)
+                      }
+                    />
+                    <label
+                      htmlFor={service.id}
+                      className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70 cursor-pointer"
+                    >
+                      {service.name}
+                    </label>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
 
           {/* Price Range */}
           <div>
