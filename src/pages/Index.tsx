@@ -100,24 +100,6 @@ export default function Index() {
 
       <div className="container mx-auto px-4 py-6 space-y-16">
 
-        {/* Platform Statistics */}
-        <section className="grid grid-cols-2 md:grid-cols-4 gap-4 md:gap-6">
-          {stats.map((stat, index) => (
-            <Card key={index} className="text-center hover:shadow-md transition-shadow">
-              <CardContent className="p-4 md:p-6">
-                <div className={`flex justify-center mb-3 ${stat.color}`}>
-                  {stat.icon}
-                </div>
-                <div className="text-2xl md:text-3xl font-bold text-foreground mb-1">
-                  {stat.value}
-                </div>
-                <div className="text-sm text-muted-foreground">
-                  {stat.label}
-                </div>
-              </CardContent>
-            </Card>
-          ))}
-        </section>
 
         {/* Categories Section */}
         <CategoriesSection />
@@ -157,6 +139,9 @@ export default function Index() {
 
         {/* Testimonials Section */}
         <TestimonialsSection />
+
+        {/* Partner Section */}
+        <PartnerSection />
 
         {/* Call to Action for Non-authenticated Users */}
         {!user && (

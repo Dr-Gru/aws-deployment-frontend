@@ -25,6 +25,7 @@ import { EnhancedThemeManager } from './cms/EnhancedThemeManager';
 import { OnboardingManager } from './cms/OnboardingManager';
 import { ProductsServicesManager } from './cms/ProductsServicesManager';
 import { CheckoutSettingsManager } from './cms/CheckoutSettingsManager';
+import { PartnerSectionManager } from './cms/PartnerSectionManager';
 
 export const CMSDashboard = () => {
   const { 
@@ -277,6 +278,7 @@ export const CMSDashboard = () => {
 
         <TabsContent value="featured" className="space-y-6">
           <FeaturedItemsManager />
+          <PartnerSectionManager />
         </TabsContent>
 
         <TabsContent value="products-services" className="space-y-6">
