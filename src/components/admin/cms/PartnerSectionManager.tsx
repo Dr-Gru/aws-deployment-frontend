@@ -43,32 +43,39 @@ export const PartnerSectionManager: React.FC = () => {
 
   const handleSave = async () => {
     try {
-      const updates = [
-        updateSetting('partner_section_title', formData.title),
-        updateSetting('partner_section_subtitle', formData.subtitle),
-        updateSetting('partner_section_background_image', formData.background_image),
-        updateSetting('partner_section_cta1_text', formData.cta1_text),
-        updateSetting('partner_section_cta1_link', formData.cta1_link),
-        updateSetting('partner_section_cta2_text', formData.cta2_text),
-        updateSetting('partner_section_cta2_link', formData.cta2_link),
+      const settingsToUpdate = [
+        { key: 'partner_section_title', value: formData.title },
+        { key: 'partner_section_subtitle', value: formData.subtitle },
+        { key: 'partner_section_background_image', value: formData.background_image },
+        { key: 'partner_section_cta1_text', value: formData.cta1_text },
+        { key: 'partner_section_cta1_link', value: formData.cta1_link },
+        { key: 'partner_section_cta2_text', value: formData.cta2_text },
+        { key: 'partner_section_cta2_link', value: formData.cta2_link },
       ];
 
-      const results = await Promise.allSettled(updates);
-      const failed = results.filter(result => result.status === 'rejected');
+      let allSuccessful = true;
+      for (const setting of settingsToUpdate) {
+        const success = await updateSetting(setting.key, setting.value);
+        if (!success) {
+          allSuccessful = false;
+          break;
+        }
+      }
       
-      if (failed.length === 0) {
+      if (allSuccessful) {
         toast({
           title: "Success",
           description: "Partner section updated successfully",
         });
         setIsEditing(false);
       } else {
-        throw new Error('Some updates failed');
+        throw new Error('Failed to update some settings');
       }
     } catch (error) {
+      console.error('Error updating partner section:', error);
       toast({
         title: "Error",
-        description: "Failed to update partner section",
+        description: "Failed to update partner section. Please try again.",
         variant: "destructive",
       });
     }
@@ -163,7 +170,7 @@ export const PartnerSectionManager: React.FC = () => {
       </CardContent>
 
       {/* Edit Dialog */}
-      <Dialog open={isEditing} onOpenChange={setIsEditing}>
+      <Dialog open={isEditing} onOpenChange={(open) => open ? handleEdit() : handleCancel()}>
         <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>Edit Partner Section</DialogTitle>
