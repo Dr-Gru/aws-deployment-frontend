@@ -278,6 +278,62 @@ export const useManufacturerProducts = () => {
     }
   };
 
+  const updateProduct = async (productId: string, updates: Partial<ManufacturerProduct>) => {
+    try {
+      const { error } = await supabase
+        .from('products')
+        .update(updates)
+        .eq('id', productId)
+        .eq('retailer_id', user?.id);
+
+      if (error) throw error;
+
+      toast({
+        title: "Success",
+        description: "Product updated successfully",
+      });
+
+      fetchProducts();
+      return true;
+    } catch (error) {
+      console.error('Error updating product:', error);
+      toast({
+        title: "Error",
+        description: "Failed to update product",
+        variant: "destructive",
+      });
+      return false;
+    }
+  };
+
+  const deleteProduct = async (productId: string) => {
+    try {
+      const { error } = await supabase
+        .from('products')
+        .update({ is_active: false })
+        .eq('id', productId)
+        .eq('retailer_id', user?.id);
+
+      if (error) throw error;
+
+      toast({
+        title: "Success",
+        description: "Product deleted successfully",
+      });
+
+      fetchProducts();
+      return true;
+    } catch (error) {
+      console.error('Error deleting product:', error);
+      toast({
+        title: "Error",
+        description: "Failed to delete product",
+        variant: "destructive",
+      });
+      return false;
+    }
+  };
+
   const generateCSVTemplate = () => {
     const headers = [
       'Product Name',
@@ -323,6 +379,8 @@ export const useManufacturerProducts = () => {
     bulkUpdatePrices,
     bulkUpdateStock,
     updateQCStatus,
+    updateProduct,
+    deleteProduct,
     generateCSVTemplate,
   };
 };

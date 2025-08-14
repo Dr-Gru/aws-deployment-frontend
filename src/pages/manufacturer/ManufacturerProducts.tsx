@@ -29,6 +29,7 @@ import { InventorySyncModal } from '@/components/products/InventorySyncModal';
 import { CategoryManagementModal } from '@/components/products/CategoryManagementModal';
 import { BulkUploadModal } from '@/components/products/BulkUploadModal';
 import { ProductFormModal } from '@/components/products/ProductFormModal';
+import { ManufacturerProductEditModal } from '@/components/products/ManufacturerProductEditModal';
 
 const ManufacturerProducts = () => {
   const [searchTerm, setSearchTerm] = useState('');
@@ -42,6 +43,8 @@ const ManufacturerProducts = () => {
   const [categoryModalOpen, setCategoryModalOpen] = useState(false);
   const [bulkUploadModalOpen, setBulkUploadModalOpen] = useState(false);
   const [addProductModalOpen, setAddProductModalOpen] = useState(false);
+  const [editProductModalOpen, setEditProductModalOpen] = useState(false);
+  const [selectedProduct, setSelectedProduct] = useState(null);
 
   const {
     products,
@@ -50,6 +53,8 @@ const ManufacturerProducts = () => {
     bulkUpdatePrices,
     bulkUpdateStock,
     updateQCStatus,
+    updateProduct,
+    deleteProduct,
     generateCSVTemplate,
     createCategory,
     updateCategory,
@@ -59,6 +64,17 @@ const ManufacturerProducts = () => {
 
   const handleProductsRefresh = () => {
     fetchProducts();
+  };
+
+  const handleEditProduct = (product: any) => {
+    setSelectedProduct(product);
+    setEditProductModalOpen(true);
+  };
+
+  const handleDeleteProduct = async (productId: string) => {
+    if (window.confirm('Are you sure you want to delete this product?')) {
+      await deleteProduct(productId);
+    }
   };
 
   const getStatusBadge = (product: any) => {
@@ -270,10 +286,18 @@ const ManufacturerProducts = () => {
                           <TableCell>{getStatusBadge(product)}</TableCell>
                           <TableCell>
                             <div className="flex space-x-2">
-                              <Button variant="outline" size="sm">
+                              <Button 
+                                variant="outline" 
+                                size="sm"
+                                onClick={() => handleEditProduct(product)}
+                              >
                                 <Edit className="h-4 w-4" />
                               </Button>
-                              <Button variant="outline" size="sm">
+                              <Button 
+                                variant="outline" 
+                                size="sm"
+                                onClick={() => handleDeleteProduct(product.id)}
+                              >
                                 <Trash2 className="h-4 w-4" />
                               </Button>
                             </div>
@@ -367,6 +391,14 @@ const ManufacturerProducts = () => {
         isOpen={addProductModalOpen}
         onClose={() => setAddProductModalOpen(false)}
         onSuccess={handleProductsRefresh}
+      />
+
+      <ManufacturerProductEditModal
+        product={selectedProduct}
+        open={editProductModalOpen}
+        onOpenChange={setEditProductModalOpen}
+        onUpdate={updateProduct}
+        onProductUpdated={handleProductsRefresh}
       />
     </div>
   );
