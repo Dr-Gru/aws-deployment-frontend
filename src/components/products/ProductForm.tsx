@@ -60,47 +60,14 @@ export const ProductForm = ({ onSuccess }: ProductFormProps) => {
     const file = event.target.files?.[0];
     if (!file || !user) return;
 
-    // Validate file format
-    const supportedFormats = ['png', 'jpg', 'jpeg', 'webp', 'avif', 'gif'];
-    const fileExt = file.name.split('.').pop()?.toLowerCase();
-    
-    if (!fileExt || !supportedFormats.includes(fileExt)) {
-      toast({
-        title: "Unsupported format",
-        description: `Please upload an image in one of these formats: ${supportedFormats.join(', ')}`,
-        variant: "destructive",
-      });
-      return;
-    }
-
-    // Validate file size (max 10MB)
-    const maxSize = 10 * 1024 * 1024; // 10MB
-    if (file.size > maxSize) {
-      toast({
-        title: "File too large",
-        description: "Please upload an image smaller than 10MB",
-        variant: "destructive",
-      });
-      return;
-    }
-
-    console.log(`📸 UPLOADING ${fileExt.toUpperCase()} IMAGE:`, {
-      name: file.name,
-      size: `${(file.size / 1024 / 1024).toFixed(2)}MB`,
-      type: file.type
-    });
-
     setUploading(true);
     try {
+      const fileExt = file.name.split('.').pop();
       const fileName = `${user.id}/${Date.now()}.${fileExt}`;
       
       const { error: uploadError } = await supabase.storage
         .from('products')
-        .upload(fileName, file, {
-          cacheControl: '3600',
-          upsert: false,
-          contentType: file.type || `image/${fileExt}`
-        });
+        .upload(fileName, file);
 
       if (uploadError) {
         throw uploadError;
@@ -110,13 +77,13 @@ export const ProductForm = ({ onSuccess }: ProductFormProps) => {
         .from('products')
         .getPublicUrl(fileName);
 
-      console.log(`✅ ${fileExt.toUpperCase()} IMAGE UPLOADED SUCCESSFULLY:`, publicUrl);
       setImageUrl(publicUrl);
+      console.log('🖼️ PRODUCT IMAGE UPLOADED:', publicUrl);
       setImageFile(file);
       
       toast({
         title: "Image uploaded",
-        description: `${fileExt.toUpperCase()} image uploaded successfully`,
+        description: "Product image uploaded successfully",
       });
     } catch (error) {
       console.error('Error uploading image:', error);
@@ -227,7 +194,7 @@ export const ProductForm = ({ onSuccess }: ProductFormProps) => {
                     </p>
                     <input
                       type="file"
-                      accept="image/png,image/jpg,image/jpeg,image/webp,image/avif,image/gif"
+                      accept="image/*"
                       onChange={handleImageUpload}
                       disabled={uploading}
                       className="mt-2"
