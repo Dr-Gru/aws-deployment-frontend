@@ -238,13 +238,54 @@ export const ServiceFormModal = ({ open, onOpenChange, service, onSuccess }: Ser
     }
   };
 
-  const handleImageUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
+  const handleImageUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
-    if (file) {
-      // In a real implementation, upload to storage service
-      // For now, create a mock URL
-      const mockUrl = URL.createObjectURL(file);
-      setImageUrl(mockUrl);
+    if (!file) return;
+
+    setIsLoading(true);
+    try {
+      const { supabase } = await import('@/integrations/supabase/client');
+      const { data: { user } } = await supabase.auth.getUser();
+      
+      if (!user) {
+        toast({
+          title: "Authentication required",
+          description: "Please log in to upload images",
+          variant: "destructive",
+        });
+        return;
+      }
+
+      const fileExt = file.name.split('.').pop();
+      const fileName = `${user.id}/${Date.now()}.${fileExt}`;
+      
+      const { error: uploadError } = await supabase.storage
+        .from('services')
+        .upload(fileName, file);
+
+      if (uploadError) {
+        throw uploadError;
+      }
+
+      const { data: { publicUrl } } = supabase.storage
+        .from('services')
+        .getPublicUrl(fileName);
+
+      setImageUrl(publicUrl);
+      
+      toast({
+        title: "Image uploaded",
+        description: "Service image uploaded successfully",
+      });
+    } catch (error) {
+      console.error('Error uploading image:', error);
+      toast({
+        title: "Upload failed",
+        description: "Failed to upload image",
+        variant: "destructive",
+      });
+    } finally {
+      setIsLoading(false);
     }
   };
 
