@@ -15,15 +15,9 @@ import { useServiceCategories } from '@/hooks/useServiceCategories';
 import { useProductCategories } from '@/hooks/useProductCategories';
 
 interface CategoryBannerFormData {
-  category_slug: string;
-  title: string;
-  subtitle?: string;
   image_url: string;
   mobile_image_url?: string;
-  cta_text?: string;
   cta_url?: string;
-  position: number;
-  is_active: boolean;
 }
 
 export const CategoryBannerManager = () => {
@@ -33,16 +27,11 @@ export const CategoryBannerManager = () => {
   const [editingBanner, setEditingBanner] = useState<any | null>(null);
   const [uploading, setUploading] = useState(false);
   const [formData, setFormData] = useState<CategoryBannerFormData>({
-    category_slug: '',
-    title: '',
-    subtitle: '',
     image_url: '',
     mobile_image_url: '',
-    cta_text: '',
-    cta_url: '',
-    position: 0,
-    is_active: true
+    cta_url: ''
   });
+  const [selectedCategory, setSelectedCategory] = useState('');
 
   const { categories: serviceCategories } = useServiceCategories();
   const { categories: productCategories } = useProductCategories();
@@ -55,31 +44,21 @@ export const CategoryBannerManager = () => {
 
   const resetForm = () => {
     setFormData({
-      category_slug: '',
-      title: '',
-      subtitle: '',
       image_url: '',
       mobile_image_url: '',
-      cta_text: '',
-      cta_url: '',
-      position: 0,
-      is_active: true
+      cta_url: ''
     });
+    setSelectedCategory('');
     setEditingBanner(null);
   };
 
   const handleEdit = (banner: any) => {
     setFormData({
-      category_slug: banner.category_slug,
-      title: banner.title,
-      subtitle: banner.subtitle || '',
       image_url: banner.image_url,
       mobile_image_url: banner.mobile_image_url || '',
-      cta_text: banner.cta_text || '',
-      cta_url: banner.cta_url || '',
-      position: banner.position,
-      is_active: banner.is_active
+      cta_url: banner.cta_url || ''
     });
+    setSelectedCategory(banner.category_slug);
     setEditingBanner(banner);
     setIsDialogOpen(true);
   };
@@ -112,26 +91,49 @@ export const CategoryBannerManager = () => {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     
-    if (!formData.title || !formData.image_url || !formData.category_slug) {
+    if (!formData.image_url || !selectedCategory) {
       toast({
         title: "Error",
-        description: "Title, image, and category are required",
+        description: "Desktop image and category are required",
         variant: "destructive",
       });
       return;
     }
 
     try {
+      const categoryInfo = categoryOptions.find(cat => cat.value === selectedCategory);
+      const categoryLabel = categoryInfo?.label || selectedCategory;
+      
+      const bannerData = {
+        category_slug: selectedCategory,
+        title: `${categoryLabel} Banner`,
+        image_url: formData.image_url,
+        mobile_image_url: formData.mobile_image_url || null,
+        cta_url: formData.cta_url || null,
+        position: 0,
+        is_active: true
+      };
+
       if (editingBanner) {
-        await updateCategoryBanner(editingBanner.id, formData);
+        await updateCategoryBanner(editingBanner.id, bannerData);
       } else {
-        await createCategoryBanner(formData);
+        await createCategoryBanner(bannerData);
       }
+      
+      toast({
+        title: "Success",
+        description: `Category banner ${editingBanner ? 'updated' : 'created'} successfully`,
+      });
       
       setIsDialogOpen(false);
       resetForm();
     } catch (error) {
       console.error('Error saving category banner:', error);
+      toast({
+        title: "Error",
+        description: "Failed to save category banner",
+        variant: "destructive",
+      });
     }
   };
 
@@ -176,59 +178,28 @@ export const CategoryBannerManager = () => {
               </DialogDescription>
             </DialogHeader>
             <form onSubmit={handleSubmit} className="space-y-4">
-              <div className="grid gap-4 md:grid-cols-2">
-                <div className="space-y-2">
-                  <Label htmlFor="category">Category *</Label>
-                  <Select 
-                    value={formData.category_slug} 
-                    onValueChange={(value) => setFormData(prev => ({ ...prev, category_slug: value }))}
-                  >
-                    <SelectTrigger>
-                      <SelectValue placeholder="Select category" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {categoryOptions.map((option) => (
-                        <SelectItem key={option.value} value={option.value}>
-                          <div className="flex items-center gap-2">
-                            <Badge variant="outline" className="text-xs">
-                              {option.type}
-                            </Badge>
-                            {option.label}
-                          </div>
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="position">Position</Label>
-                  <Input
-                    id="position"
-                    type="number"
-                    value={formData.position}
-                    onChange={(e) => setFormData(prev => ({ ...prev, position: parseInt(e.target.value) }))}
-                  />
-                </div>
-              </div>
-
               <div className="space-y-2">
-                <Label htmlFor="title">Title *</Label>
-                <Input
-                  id="title"
-                  value={formData.title}
-                  onChange={(e) => setFormData(prev => ({ ...prev, title: e.target.value }))}
-                  required
-                />
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="subtitle">Subtitle</Label>
-                <Textarea
-                  id="subtitle"
-                  value={formData.subtitle}
-                  onChange={(e) => setFormData(prev => ({ ...prev, subtitle: e.target.value }))}
-                  rows={2}
-                />
+                <Label htmlFor="category">Category *</Label>
+                <Select 
+                  value={selectedCategory} 
+                  onValueChange={setSelectedCategory}
+                >
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select category" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {categoryOptions.map((option) => (
+                      <SelectItem key={option.value} value={option.value}>
+                        <div className="flex items-center gap-2">
+                          <Badge variant="outline" className="text-xs">
+                            {option.type}
+                          </Badge>
+                          {option.label}
+                        </div>
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </div>
 
               <div className="grid gap-4 md:grid-cols-2">
@@ -272,41 +243,21 @@ export const CategoryBannerManager = () => {
                 </div>
               </div>
 
-              <div className="grid gap-4 md:grid-cols-2">
-                <div className="space-y-2">
-                  <Label htmlFor="cta-text">Call-to-Action Text</Label>
-                  <Input
-                    id="cta-text"
-                    value={formData.cta_text}
-                    onChange={(e) => setFormData(prev => ({ ...prev, cta_text: e.target.value }))}
-                    placeholder="Shop Now"
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="cta-url">Call-to-Action URL</Label>
-                  <Input
-                    id="cta-url"
-                    value={formData.cta_url}
-                    onChange={(e) => setFormData(prev => ({ ...prev, cta_url: e.target.value }))}
-                    placeholder="/products"
-                  />
-                </div>
-              </div>
-
-              <div className="flex items-center space-x-2">
-                <Switch
-                  id="is-active"
-                  checked={formData.is_active}
-                  onCheckedChange={(checked) => setFormData(prev => ({ ...prev, is_active: checked }))}
+              <div className="space-y-2">
+                <Label htmlFor="cta-url">Call-to-Action URL</Label>
+                <Input
+                  id="cta-url"
+                  value={formData.cta_url}
+                  onChange={(e) => setFormData(prev => ({ ...prev, cta_url: e.target.value }))}
+                  placeholder="/products"
                 />
-                <Label htmlFor="is-active">Active</Label>
               </div>
 
               <DialogFooter>
                 <Button type="button" variant="outline" onClick={() => setIsDialogOpen(false)}>
                   Cancel
                 </Button>
-                <Button type="submit" disabled={uploading || !formData.title || !formData.image_url || !formData.category_slug}>
+                <Button type="submit" disabled={uploading || !formData.image_url || !selectedCategory}>
                   {uploading ? 'Uploading...' : editingBanner ? 'Update' : 'Create'}
                 </Button>
               </DialogFooter>
@@ -361,22 +312,15 @@ export const CategoryBannerManager = () => {
                       </div>
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-2 mb-2">
-                          <h4 className="font-semibold truncate">{banner.title}</h4>
+                          <h4 className="font-semibold truncate">{categoryLabel} Banner</h4>
                           <Badge variant={banner.is_active ? "default" : "secondary"}>
                             {banner.is_active ? 'Active' : 'Inactive'}
                           </Badge>
-                          <Badge variant="outline">Position {banner.position}</Badge>
                         </div>
-                        {banner.subtitle && (
-                          <p className="text-sm text-muted-foreground mb-2">{banner.subtitle}</p>
-                        )}
-                        {banner.cta_text && (
+                        {banner.cta_url && (
                           <div className="flex items-center gap-2 text-sm">
                             <ExternalLink className="h-3 w-3" />
-                            <span>{banner.cta_text}</span>
-                            {banner.cta_url && (
-                              <span className="text-muted-foreground">→ {banner.cta_url}</span>
-                            )}
+                            <span className="text-muted-foreground">Click URL: {banner.cta_url}</span>
                           </div>
                         )}
                       </div>
