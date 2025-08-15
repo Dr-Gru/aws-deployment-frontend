@@ -11,6 +11,8 @@ import { Badge } from '@/components/ui/badge';
 import { Plus, Edit, Trash2, Image, ExternalLink, GripVertical } from 'lucide-react';
 import { useCMS } from '@/hooks/useCMS';
 import { useToast } from '@/hooks/use-toast';
+import { useServiceCategories } from '@/hooks/useServiceCategories';
+import { useProductCategories } from '@/hooks/useProductCategories';
 
 interface CategoryBannerFormData {
   category_slug: string;
@@ -42,16 +44,13 @@ export const CategoryBannerManager = () => {
     is_active: true
   });
 
-  // Predefined category slugs - in real app this could come from your categories
+  const { categories: serviceCategories } = useServiceCategories();
+  const { categories: productCategories } = useProductCategories();
+
+  // Dynamic category options from both service and product categories
   const categoryOptions = [
-    { value: 'beauty', label: 'Beauty & Wellness' },
-    { value: 'fashion', label: 'Fashion & Apparel' },
-    { value: 'electronics', label: 'Electronics' },
-    { value: 'home-decor', label: 'Home & Decor' },
-    { value: 'fitness', label: 'Fitness & Sports' },
-    { value: 'automotive', label: 'Automotive' },
-    { value: 'food-beverage', label: 'Food & Beverage' },
-    { value: 'services', label: 'Professional Services' },
+    ...serviceCategories.map(cat => ({ value: cat.slug, label: cat.name, type: 'service' })),
+    ...productCategories.map(cat => ({ value: cat.slug, label: cat.name, type: 'product' }))
   ];
 
   const resetForm = () => {
@@ -190,7 +189,12 @@ export const CategoryBannerManager = () => {
                     <SelectContent>
                       {categoryOptions.map((option) => (
                         <SelectItem key={option.value} value={option.value}>
-                          {option.label}
+                          <div className="flex items-center gap-2">
+                            <Badge variant="outline" className="text-xs">
+                              {option.type}
+                            </Badge>
+                            {option.label}
+                          </div>
                         </SelectItem>
                       ))}
                     </SelectContent>
@@ -328,15 +332,18 @@ export const CategoryBannerManager = () => {
           </Card>
         ) : (
           Object.entries(bannersByCategory).map(([categorySlug, banners]: [string, any]) => {
-            const categoryLabel = categoryOptions.find(cat => cat.value === categorySlug)?.label || categorySlug;
+            const categoryInfo = categoryOptions.find(cat => cat.value === categorySlug);
+            const categoryLabel = categoryInfo?.label || categorySlug;
+            const categoryType = categoryInfo?.type || 'unknown';
             return (
               <Card key={categorySlug}>
                 <CardHeader>
                   <CardTitle className="flex items-center gap-2">
-                    <Badge variant="outline">{categoryLabel}</Badge>
-                    <span className="text-sm text-muted-foreground">
+                    <Badge variant="secondary">{categoryType}</Badge>
+                    <span className="font-semibold">{categoryLabel}</span>
+                    <Badge variant="outline" className="text-xs">
                       {banners.length} banner{banners.length !== 1 ? 's' : ''}
-                    </span>
+                    </Badge>
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-4">
