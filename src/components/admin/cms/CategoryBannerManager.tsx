@@ -188,8 +188,8 @@ export const CategoryBannerManager = () => {
                     <SelectValue placeholder="Select category" />
                   </SelectTrigger>
                   <SelectContent>
-                    {categoryOptions.map((option) => (
-                      <SelectItem key={option.value} value={option.value}>
+                    {categoryOptions.map((option, index) => (
+                      <SelectItem key={`category-select-${option.value}-${option.type}-${index}`} value={option.value}>
                         <div className="flex items-center gap-2">
                           <Badge variant="outline" className="text-xs">
                             {option.type}
