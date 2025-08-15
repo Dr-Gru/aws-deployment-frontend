@@ -245,6 +245,36 @@ export const ServiceFormModal = ({ open, onOpenChange, service, onSuccess }: Ser
     const file = event.target.files?.[0];
     if (!file) return;
 
+    // Validate file format
+    const supportedFormats = ['png', 'jpg', 'jpeg', 'webp', 'avif', 'gif'];
+    const fileExt = file.name.split('.').pop()?.toLowerCase();
+    
+    if (!fileExt || !supportedFormats.includes(fileExt)) {
+      toast({
+        title: "Unsupported format",
+        description: `Please upload an image in one of these formats: ${supportedFormats.join(', ')}`,
+        variant: "destructive",
+      });
+      return;
+    }
+
+    // Validate file size (max 10MB)
+    const maxSize = 10 * 1024 * 1024; // 10MB
+    if (file.size > maxSize) {
+      toast({
+        title: "File too large",
+        description: "Please upload an image smaller than 10MB",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    console.log(`📸 UPLOADING ${fileExt.toUpperCase()} SERVICE IMAGE:`, {
+      name: file.name,
+      size: `${(file.size / 1024 / 1024).toFixed(2)}MB`,
+      type: file.type
+    });
+
     setIsLoading(true);
     try {
       const { supabase } = await import('@/integrations/supabase/client');
@@ -259,12 +289,15 @@ export const ServiceFormModal = ({ open, onOpenChange, service, onSuccess }: Ser
         return;
       }
 
-      const fileExt = file.name.split('.').pop();
       const fileName = `${user.id}/${Date.now()}.${fileExt}`;
       
       const { error: uploadError } = await supabase.storage
         .from('services')
-        .upload(fileName, file);
+        .upload(fileName, file, {
+          cacheControl: '3600',
+          upsert: false,
+          contentType: file.type || `image/${fileExt}`
+        });
 
       if (uploadError) {
         throw uploadError;
@@ -274,12 +307,12 @@ export const ServiceFormModal = ({ open, onOpenChange, service, onSuccess }: Ser
         .from('services')
         .getPublicUrl(fileName);
 
+      console.log(`✅ ${fileExt.toUpperCase()} SERVICE IMAGE UPLOADED SUCCESSFULLY:`, publicUrl);
       setImageUrl(publicUrl);
-      console.log('🖼️ SERVICE IMAGE UPLOADED:', publicUrl);
       
       toast({
         title: "Image uploaded",
-        description: "Service image uploaded successfully",
+        description: `${fileExt.toUpperCase()} service image uploaded successfully`,
       });
     } catch (error) {
       console.error('Error uploading image:', error);
@@ -590,7 +623,7 @@ export const ServiceFormModal = ({ open, onOpenChange, service, onSuccess }: Ser
                       </p>
                       <Input
                         type="file"
-                        accept="image/*"
+                        accept="image/png,image/jpg,image/jpeg,image/webp,image/avif,image/gif"
                         onChange={handleImageUpload}
                         className="hidden"
                         id="image-upload"
