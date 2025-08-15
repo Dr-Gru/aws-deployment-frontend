@@ -45,7 +45,22 @@ export const CategoryBannerCarousel = ({ categorySlug, className }: CategoryBann
   }, [banners.length]);
 
   if (!banners.length) {
-    return null; // Don't show anything if no banners
+    // Show default category banner when no specific banners are configured
+    return (
+      <div className={`relative h-64 md:h-96 rounded-lg overflow-hidden bg-gradient-to-r from-primary/20 to-primary/40 ${className}`}>
+        <div className="absolute inset-0 bg-black/20" />
+        <div className="absolute inset-0 flex items-center justify-center text-center text-foreground p-6">
+          <div className="max-w-2xl">
+            <h1 className="text-3xl md:text-5xl font-bold mb-4 capitalize">
+              {categorySlug.replace(/-/g, ' ')}
+            </h1>
+            <p className="text-lg md:text-xl mb-6 opacity-90">
+              Discover amazing products and services in this category
+            </p>
+          </div>
+        </div>
+      </div>
+    );
   }
 
   const sortedBanners = [...banners].sort((a, b) => a.position - b.position);
