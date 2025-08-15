@@ -1275,12 +1275,16 @@ export type Database = {
           email: string
           full_name: string | null
           id: string
+          is_suspended: boolean
           is_verified: boolean | null
           onboarding_status:
             | Database["public"]["Enums"]["onboarding_status"]
             | null
           phone: string | null
           role: Database["public"]["Enums"]["user_role"]
+          suspended_at: string | null
+          suspended_by: string | null
+          suspension_reason: string | null
           updated_at: string | null
         }
         Insert: {
@@ -1293,12 +1297,16 @@ export type Database = {
           email: string
           full_name?: string | null
           id: string
+          is_suspended?: boolean
           is_verified?: boolean | null
           onboarding_status?:
             | Database["public"]["Enums"]["onboarding_status"]
             | null
           phone?: string | null
           role?: Database["public"]["Enums"]["user_role"]
+          suspended_at?: string | null
+          suspended_by?: string | null
+          suspension_reason?: string | null
           updated_at?: string | null
         }
         Update: {
@@ -1311,12 +1319,16 @@ export type Database = {
           email?: string
           full_name?: string | null
           id?: string
+          is_suspended?: boolean
           is_verified?: boolean | null
           onboarding_status?:
             | Database["public"]["Enums"]["onboarding_status"]
             | null
           phone?: string | null
           role?: Database["public"]["Enums"]["user_role"]
+          suspended_at?: string | null
+          suspended_by?: string | null
+          suspension_reason?: string | null
           updated_at?: string | null
         }
         Relationships: []
@@ -1747,6 +1759,14 @@ export type Database = {
       }
       is_admin: {
         Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
+      reinstate_business: {
+        Args: { target_user_id: string }
+        Returns: boolean
+      }
+      suspend_business: {
+        Args: { suspension_reason?: string; target_user_id: string }
         Returns: boolean
       }
       update_user_onboarding_status: {

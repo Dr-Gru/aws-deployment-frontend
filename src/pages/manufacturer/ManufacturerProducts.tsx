@@ -30,6 +30,7 @@ import { CategoryManagementModal } from '@/components/products/CategoryManagemen
 import { BulkUploadModal } from '@/components/products/BulkUploadModal';
 import { ProductFormModal } from '@/components/products/ProductFormModal';
 import { ManufacturerProductEditModal } from '@/components/products/ManufacturerProductEditModal';
+import { ProductDeletionManager } from '@/components/manufacturer/ProductDeletionManager';
 
 const ManufacturerProducts = () => {
   const [searchTerm, setSearchTerm] = useState('');
@@ -175,6 +176,7 @@ const ManufacturerProducts = () => {
         <TabsList>
           <TabsTrigger value="products">Products</TabsTrigger>
           <TabsTrigger value="bulk">Bulk Operations</TabsTrigger>
+          <TabsTrigger value="manage">Manage Products</TabsTrigger>
         </TabsList>
 
         <TabsContent value="products" className="space-y-4">
@@ -367,6 +369,10 @@ const ManufacturerProducts = () => {
               </div>
             </CardContent>
           </Card>
+        </TabsContent>
+
+        <TabsContent value="manage">
+          <ProductDeletionManager />
         </TabsContent>
 
       </Tabs>
