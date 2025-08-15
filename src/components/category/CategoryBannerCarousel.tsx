@@ -45,22 +45,7 @@ export const CategoryBannerCarousel = ({ categorySlug, className }: CategoryBann
   }, [banners.length]);
 
   if (!banners.length) {
-    // Show default category banner when no specific banners are configured
-    return (
-      <div className={`relative h-64 md:h-96 rounded-lg overflow-hidden bg-gradient-to-r from-primary/20 to-primary/40 ${className}`}>
-        <div className="absolute inset-0 bg-black/20" />
-        <div className="absolute inset-0 flex items-center justify-center text-center text-foreground p-6">
-          <div className="max-w-2xl">
-            <h1 className="text-3xl md:text-5xl font-bold mb-4 capitalize">
-              {categorySlug.replace(/-/g, ' ')}
-            </h1>
-            <p className="text-lg md:text-xl mb-6 opacity-90">
-              Discover amazing products and services in this category
-            </p>
-          </div>
-        </div>
-      </div>
-    );
+    return null;
   }
 
   const sortedBanners = [...banners].sort((a, b) => a.position - b.position);
@@ -77,32 +62,10 @@ export const CategoryBannerCarousel = ({ categorySlug, className }: CategoryBann
         >
           <img
             src={imageUrl}
-            alt={banner.title}
+            alt={banner.title || 'Category banner'}
             className="w-full h-full object-cover"
             loading="eager"
           />
-        </div>
-        <div className="absolute inset-0 bg-black/40" />
-        
-        <div className="absolute inset-0 flex items-center justify-center text-center text-white p-6">
-          <div className="max-w-2xl">
-            <h1 className="text-3xl md:text-5xl font-bold mb-4">{banner.title}</h1>
-            {banner.subtitle && (
-              <p className="text-lg md:text-xl mb-6 opacity-90">{banner.subtitle}</p>
-            )}
-            {banner.cta_text && (
-              <Button
-                size="lg"
-                className="bg-primary hover:bg-primary/90 text-primary-foreground px-8"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  banner.cta_url && window.open(banner.cta_url, '_blank');
-                }}
-              >
-                {banner.cta_text}
-              </Button>
-            )}
-          </div>
         </div>
       </div>
     );
@@ -131,31 +94,10 @@ export const CategoryBannerCarousel = ({ categorySlug, className }: CategoryBann
                   >
                     <img
                       src={imageUrl}
-                      alt={banner.title}
+                      alt={banner.title || 'Category banner'}
                       className="w-full h-full object-cover"
                       loading={index === 0 ? "eager" : "lazy"}
                     />
-                  </div>
-                  <div className="absolute inset-0 bg-black/40" />
-                  <div className="absolute inset-0 flex items-center justify-center text-center text-white p-6">
-                    <div className="max-w-2xl">
-                      <h1 className="text-3xl md:text-5xl font-bold mb-4">{banner.title}</h1>
-                      {banner.subtitle && (
-                        <p className="text-lg md:text-xl mb-6 opacity-90">{banner.subtitle}</p>
-                      )}
-                      {banner.cta_text && (
-                        <Button
-                          size="lg"
-                          className="bg-primary hover:bg-primary/90 text-primary-foreground px-8"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            banner.cta_url && window.open(banner.cta_url, '_blank');
-                          }}
-                        >
-                          {banner.cta_text}
-                        </Button>
-                      )}
-                    </div>
                   </div>
                 </div>
               </CarouselItem>
