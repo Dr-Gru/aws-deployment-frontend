@@ -219,12 +219,7 @@ const Category = () => {
     <div className="min-h-screen bg-background">
       {/* Category Banner Carousel */}
       <CategoryBannerCarousel 
-        banners={categoryBanners} 
-        categorySlug={slug}
-        onUpdate={() => {
-          // Reload category banners after admin updates
-          fetchCategoryBanners(slug!).then(setCategoryBanners);
-        }}
+        categorySlug={slug || ''}
       />
 
       <div className="container mx-auto px-4 py-8">

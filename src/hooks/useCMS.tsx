@@ -591,6 +591,88 @@ export const useCMS = () => {
     }
   }, []);
 
+  // Category Banner management
+  const createCategoryBanner = async (bannerData: Omit<CMSCategoryBanner, 'id' | 'created_at' | 'updated_at'>) => {
+    try {
+      const { data, error } = await supabase
+        .from('cms_category_banners')
+        .insert(bannerData)
+        .select()
+        .single();
+
+      if (error) throw error;
+
+      setCategoryBanners(prev => [...prev, data]);
+      toast({
+        title: "Success",
+        description: "Category banner created successfully",
+      });
+      return data;
+    } catch (error) {
+      console.error('Error creating category banner:', error);
+      toast({
+        title: "Error",
+        description: "Failed to create category banner",
+        variant: "destructive",
+      });
+      return null;
+    }
+  };
+
+  const updateCategoryBanner = async (id: string, updates: Partial<CMSCategoryBanner>) => {
+    try {
+      const { data, error } = await supabase
+        .from('cms_category_banners')
+        .update(updates)
+        .eq('id', id)
+        .select()
+        .single();
+
+      if (error) throw error;
+
+      setCategoryBanners(prev => prev.map(item => item.id === id ? data : item));
+      toast({
+        title: "Success",
+        description: "Category banner updated successfully",
+      });
+      return data;
+    } catch (error) {
+      console.error('Error updating category banner:', error);
+      toast({
+        title: "Error",
+        description: "Failed to update category banner",
+        variant: "destructive",
+      });
+      return null;
+    }
+  };
+
+  const deleteCategoryBanner = async (id: string) => {
+    try {
+      const { error } = await supabase
+        .from('cms_category_banners')
+        .delete()
+        .eq('id', id);
+
+      if (error) throw error;
+
+      setCategoryBanners(prev => prev.filter(item => item.id !== id));
+      toast({
+        title: "Success",
+        description: "Category banner deleted successfully",
+      });
+      return true;
+    } catch (error) {
+      console.error('Error deleting category banner:', error);
+      toast({
+        title: "Error",
+        description: "Failed to delete category banner",
+        variant: "destructive",
+      });
+      return false;
+    }
+  };
+
   return {
     // Data
     banners,
@@ -617,6 +699,9 @@ export const useCMS = () => {
     updateThemeSetting,
     uploadImage,
     fetchCategoryBanners,
+    createCategoryBanner,
+    updateCategoryBanner,
+    deleteCategoryBanner,
     createCategory,
     updateCategory,
     deleteCategory,

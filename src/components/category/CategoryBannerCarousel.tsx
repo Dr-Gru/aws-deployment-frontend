@@ -1,37 +1,19 @@
 import { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
-import { ChevronLeft, ChevronRight, Edit } from 'lucide-react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from '@/components/ui/carousel';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
-import { CategoryBannerManager } from './CategoryBannerManager';
-import { useAuth } from '@/contexts/AuthContext';
-
-interface CategoryBanner {
-  id: string;
-  title: string;
-  subtitle?: string;
-  image_url: string;
-  mobile_image_url?: string;
-  cta_text?: string;
-  cta_url?: string;
-  position: number;
-  is_active?: boolean;
-  category_slug?: string;
-}
+import { useCMS } from '@/hooks/useCMS';
 
 interface CategoryBannerCarouselProps {
-  banners: CategoryBanner[];
+  categorySlug: string;
   className?: string;
-  categorySlug?: string;
-  onUpdate?: () => void;
 }
 
-export const CategoryBannerCarousel = ({ banners, className, categorySlug, onUpdate }: CategoryBannerCarouselProps) => {
-  const { user } = useAuth();
-  const isAdmin = user?.role === 'admin';
+export const CategoryBannerCarousel = ({ categorySlug, className }: CategoryBannerCarouselProps) => {
+  const [banners, setBanners] = useState<any[]>([]);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isMobile, setIsMobile] = useState(false);
-  const [isManageDialogOpen, setIsManageDialogOpen] = useState(false);
+  const { fetchCategoryBanners } = useCMS();
 
   useEffect(() => {
     const checkMobile = () => setIsMobile(window.innerWidth < 768);
@@ -39,6 +21,17 @@ export const CategoryBannerCarousel = ({ banners, className, categorySlug, onUpd
     window.addEventListener('resize', checkMobile);
     return () => window.removeEventListener('resize', checkMobile);
   }, []);
+
+  useEffect(() => {
+    const loadBanners = async () => {
+      if (categorySlug) {
+        const categoryBanners = await fetchCategoryBanners(categorySlug);
+        setBanners(categoryBanners);
+      }
+    };
+    
+    loadBanners();
+  }, [categorySlug, fetchCategoryBanners]);
 
   // Auto-advance carousel
   useEffect(() => {
@@ -52,11 +45,7 @@ export const CategoryBannerCarousel = ({ banners, className, categorySlug, onUpd
   }, [banners.length]);
 
   if (!banners.length) {
-    return (
-      <div className={`relative h-64 md:h-96 bg-muted rounded-lg flex items-center justify-center ${className}`}>
-        <p className="text-muted-foreground">No banners configured for this category</p>
-      </div>
-    );
+    return null; // Don't show anything if no banners
   }
 
   const sortedBanners = [...banners].sort((a, b) => a.position - b.position);
@@ -79,37 +68,6 @@ export const CategoryBannerCarousel = ({ banners, className, categorySlug, onUpd
           />
         </div>
         <div className="absolute inset-0 bg-black/40" />
-        
-        {/* Admin Edit Button */}
-        {isAdmin && categorySlug && (
-          <div className="absolute top-4 right-4">
-            <Dialog open={isManageDialogOpen} onOpenChange={setIsManageDialogOpen}>
-              <DialogTrigger asChild>
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  className="bg-white/10 backdrop-blur-sm border-white/20 text-white hover:bg-white/20"
-                >
-                  <Edit className="w-4 h-4 mr-2" />
-                  Edit Banner
-                </Button>
-              </DialogTrigger>
-              <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
-                <DialogHeader>
-                  <DialogTitle>Manage Category Banners</DialogTitle>
-                </DialogHeader>
-                <CategoryBannerManager
-                  categorySlug={categorySlug}
-                  banners={banners}
-                  onUpdate={() => {
-                    onUpdate?.();
-                    setIsManageDialogOpen(false);
-                  }}
-                />
-              </DialogContent>
-            </Dialog>
-          </div>
-        )}
         
         <div className="absolute inset-0 flex items-center justify-center text-center text-white p-6">
           <div className="max-w-2xl">
@@ -189,37 +147,6 @@ export const CategoryBannerCarousel = ({ banners, className, categorySlug, onUpd
             );
           })}
         </CarouselContent>
-        
-        {/* Admin Edit Button (shown on all slides) */}
-        {isAdmin && categorySlug && (
-          <div className="absolute top-4 right-4 z-10">
-            <Dialog open={isManageDialogOpen} onOpenChange={setIsManageDialogOpen}>
-              <DialogTrigger asChild>
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  className="bg-white/10 backdrop-blur-sm border-white/20 text-white hover:bg-white/20"
-                >
-                  <Edit className="w-4 h-4 mr-2" />
-                  Edit Banners
-                </Button>
-              </DialogTrigger>
-              <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
-                <DialogHeader>
-                  <DialogTitle>Manage Category Banners</DialogTitle>
-                </DialogHeader>
-                <CategoryBannerManager
-                  categorySlug={categorySlug}
-                  banners={banners}
-                  onUpdate={() => {
-                    onUpdate?.();
-                    setIsManageDialogOpen(false);
-                  }}
-                />
-              </DialogContent>
-            </Dialog>
-          </div>
-        )}
         
         {sortedBanners.length > 1 && (
           <>

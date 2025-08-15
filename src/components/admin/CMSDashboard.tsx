@@ -26,6 +26,7 @@ import { OnboardingManager } from './cms/OnboardingManager';
 import { ProductsServicesManager } from './cms/ProductsServicesManager';
 import { CheckoutSettingsManager } from './cms/CheckoutSettingsManager';
 import { PartnerSectionManager } from './cms/PartnerSectionManager';
+import { CategoryBannerManager } from './cms/CategoryBannerManager';
 
 export const CMSDashboard = () => {
   const { 
@@ -72,7 +73,7 @@ export const CMSDashboard = () => {
       </div>
 
       <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
-        <TabsList className="grid w-full grid-cols-10 gap-1">
+        <TabsList className="grid w-full grid-cols-11 gap-1">
           <TabsTrigger value="overview" className="flex items-center gap-2">
             <Eye className="h-4 w-4" />
             Overview
@@ -80,6 +81,10 @@ export const CMSDashboard = () => {
           <TabsTrigger value="banners" className="flex items-center gap-2">
             <Image className="h-4 w-4" />
             Banners
+          </TabsTrigger>
+          <TabsTrigger value="category-banners" className="flex items-center gap-2">
+            <Image className="h-4 w-4" />
+            Category Banners
           </TabsTrigger>
           <TabsTrigger value="featured" className="flex items-center gap-2">
             <Star className="h-4 w-4" />
@@ -274,6 +279,10 @@ export const CMSDashboard = () => {
 
         <TabsContent value="banners" className="space-y-6">
           <BannerManager />
+        </TabsContent>
+
+        <TabsContent value="category-banners" className="space-y-6">
+          <CategoryBannerManager />
         </TabsContent>
 
         <TabsContent value="featured" className="space-y-6">
