@@ -124,14 +124,15 @@ export const useCMS = () => {
     try {
       setLoading(true);
       
-      const [bannersRes, featuredRes, footerRes, pageRes, popupsRes, themeRes, categoriesRes] = await Promise.all([
+      const [bannersRes, featuredRes, footerRes, pageRes, popupsRes, themeRes, categoriesRes, categoryBannersRes] = await Promise.all([
         supabase.from('cms_banners').select('*').order('position'),
         supabase.from('cms_featured_items').select('*').order('position'),
         supabase.from('cms_footer_content').select('*').order('position'),
         supabase.from('cms_page_banners').select('*').order('page_route'),
         supabase.from('cms_popups').select('*').order('created_at', { ascending: false }),
         supabase.from('cms_theme_settings').select('*').order('setting_key'),
-        supabase.from('cms_categories').select('*').order('position')
+        supabase.from('cms_categories').select('*').order('position'),
+        supabase.from('cms_category_banners').select('*').order('position')
       ]);
 
       if (bannersRes.error) throw bannersRes.error;
@@ -141,6 +142,7 @@ export const useCMS = () => {
       if (popupsRes.error) throw popupsRes.error;
       if (themeRes.error) throw themeRes.error;
       if (categoriesRes.error) throw categoriesRes.error;
+      if (categoryBannersRes.error) throw categoryBannersRes.error;
 
       setBanners(bannersRes.data || []);
       setFeaturedItems((featuredRes.data as CMSFeaturedItem[]) || []);
@@ -149,6 +151,7 @@ export const useCMS = () => {
       setPopups((popupsRes.data as CMSPopup[]) || []);
       setThemeSettings((themeRes.data as CMSThemeSetting[]) || []);
       setCategories((categoriesRes.data as CMSCategory[]) || []);
+      setCategoryBanners((categoryBannersRes.data as CMSCategoryBanner[]) || []);
     } catch (error) {
       console.error('Error fetching CMS data:', error);
       toast({
@@ -673,6 +676,30 @@ export const useCMS = () => {
     }
   };
 
+  // Fetch all category banners for admin management
+  const fetchAllCategoryBanners = async () => {
+    try {
+      const { data, error } = await supabase
+        .from('cms_category_banners')
+        .select('*')
+        .order('category_slug', { ascending: true })
+        .order('position', { ascending: true });
+
+      if (error) throw error;
+
+      setCategoryBanners(data || []);
+      return data || [];
+    } catch (error) {
+      console.error('Error fetching all category banners:', error);
+      toast({
+        title: "Error",
+        description: "Failed to fetch category banners",
+        variant: "destructive",
+      });
+      return [];
+    }
+  };
+
   return {
     // Data
     banners,
@@ -687,6 +714,7 @@ export const useCMS = () => {
     
     // Methods
     fetchCMSData,
+    fetchAllCategoryBanners,
     createBanner,
     updateBanner,
     deleteBanner,
