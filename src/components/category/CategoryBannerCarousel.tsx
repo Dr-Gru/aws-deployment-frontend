@@ -25,7 +25,9 @@ export const CategoryBannerCarousel = ({ categorySlug, className }: CategoryBann
   useEffect(() => {
     const loadBanners = async () => {
       if (categorySlug) {
+        console.log('🔍 Loading banners for category:', categorySlug);
         const categoryBanners = await fetchCategoryBanners(categorySlug);
+        console.log('📊 Found banners:', categoryBanners);
         setBanners(categoryBanners);
       }
     };
