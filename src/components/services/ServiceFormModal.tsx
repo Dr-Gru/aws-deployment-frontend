@@ -77,6 +77,7 @@ export const ServiceFormModal = ({ open, onOpenChange, service, onSuccess }: Ser
         actual_service_id: service.actual_service_id,
       });
       setImageUrl(service.image_url || '');
+      console.log('🔍 EXISTING SERVICE IMAGE:', service.image_url);
       setSelectedStaff(service.metadata?.assigned_staff || []);
       setSelectedDeliveryMethods(service.metadata?.delivery_methods || []);
       setSelectedCategory(service.category_id || '');
