@@ -132,7 +132,14 @@ export const DynamicCategory = () => {
     <div className="min-h-screen bg-background">
       {/* Category Banners */}
       {categoryBanners.length > 0 && (
-        <CategoryBannerCarousel banners={categoryBanners} />
+        <CategoryBannerCarousel 
+          banners={categoryBanners} 
+          categorySlug={slug}
+          onUpdate={() => {
+            // Reload category banners after admin updates
+            fetchCategoryBanners(slug!).then(setCategoryBanners);
+          }}
+        />
       )}
 
       <div className="container mx-auto px-4 py-8">
