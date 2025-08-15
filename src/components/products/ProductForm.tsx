@@ -78,6 +78,7 @@ export const ProductForm = ({ onSuccess }: ProductFormProps) => {
         .getPublicUrl(fileName);
 
       setImageUrl(publicUrl);
+      console.log('🖼️ PRODUCT IMAGE UPLOADED:', publicUrl);
       setImageFile(file);
       
       toast({
@@ -126,6 +127,8 @@ export const ProductForm = ({ onSuccess }: ProductFormProps) => {
         manufacturer_id: user.id, // Set manufacturer_id for manufacturer users
         image_url: imageUrl || null,
       };
+
+      console.log('🔧 PRODUCT DATA BEING SAVED:', productData);
 
       const { error } = await supabase
         .from('products')

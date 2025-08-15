@@ -211,6 +211,8 @@ export const ServiceFormModal = ({ open, onOpenChange, service, onSuccess }: Ser
         is_active: !isDraft
       };
 
+      console.log('🔧 SERVICE DATA BEING SAVED:', serviceData);
+
       let result;
       if (service) {
         result = await updateService(service.id, serviceData);
@@ -272,6 +274,7 @@ export const ServiceFormModal = ({ open, onOpenChange, service, onSuccess }: Ser
         .getPublicUrl(fileName);
 
       setImageUrl(publicUrl);
+      console.log('🖼️ SERVICE IMAGE UPLOADED:', publicUrl);
       
       toast({
         title: "Image uploaded",
