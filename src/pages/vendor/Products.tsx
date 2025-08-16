@@ -3,13 +3,24 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
-import { Plus, Search, Edit, Eye, MoreHorizontal, Package, Truck } from 'lucide-react';
+import { Plus, Search, Edit, Eye, MoreHorizontal, Package, Truck, Trash2 } from 'lucide-react';
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
+  DropdownMenuSeparator,
 } from '@/components/ui/dropdown-menu';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
 import { ProductForm } from '@/components/products/ProductForm';
 import { ProductDetailsModal } from '@/components/products/ProductDetailsModal';
 import { ProductEditModal } from '@/components/products/ProductEditModal';
@@ -26,7 +37,9 @@ const Products = () => {
   const [editModalOpen, setEditModalOpen] = useState(false);
   const [stockModalOpen, setStockModalOpen] = useState(false);
   const [restockModalOpen, setRestockModalOpen] = useState(false);
-  const { products, loading, fetchProducts } = useProducts();
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [productToDelete, setProductToDelete] = useState<Product | null>(null);
+  const { products, loading, fetchProducts, deleteProduct } = useProducts();
   const { user } = useAuth();
 
   // Fetch vendor's products on component mount
@@ -66,6 +79,21 @@ const Products = () => {
   const handleStockUpdated = () => {
     if (user) {
       fetchProducts(user.id);
+    }
+  };
+
+  const handleDeleteProduct = (product: Product) => {
+    setProductToDelete(product);
+    setDeleteDialogOpen(true);
+  };
+
+  const confirmDeleteProduct = async () => {
+    if (productToDelete) {
+      const success = await deleteProduct(productToDelete.id);
+      if (success) {
+        setDeleteDialogOpen(false);
+        setProductToDelete(null);
+      }
     }
   };
 
@@ -234,6 +262,14 @@ const Products = () => {
                         <Truck className="mr-2 h-4 w-4" />
                         Restock from Manufacturer
                       </DropdownMenuItem>
+                      <DropdownMenuSeparator />
+                      <DropdownMenuItem 
+                        onClick={() => handleDeleteProduct(product)}
+                        className="text-destructive focus:text-destructive"
+                      >
+                        <Trash2 className="mr-2 h-4 w-4" />
+                        Delete Product
+                      </DropdownMenuItem>
                     </DropdownMenuContent>
                   </DropdownMenu>
                 </div>
@@ -286,6 +322,27 @@ const Products = () => {
         onOpenChange={setRestockModalOpen}
         onOrderPlaced={handleStockUpdated}
       />
+
+      {/* Delete Confirmation Dialog */}
+      <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete Product</AlertDialogTitle>
+            <AlertDialogDescription>
+              Are you sure you want to delete this product? This action cannot be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>No</AlertDialogCancel>
+            <AlertDialogAction 
+              onClick={confirmDeleteProduct}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
+              Yes
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 };

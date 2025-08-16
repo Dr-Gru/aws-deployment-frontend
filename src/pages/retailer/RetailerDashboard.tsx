@@ -209,7 +209,7 @@ const RetailerDashboard = () => {
                 </div>
               ))}
             </div>
-            <Button variant="outline" className="w-full mt-4">
+            <Button variant="outline" className="w-full mt-4" onClick={() => navigate('/orders')}>
               View All Orders
             </Button>
           </CardContent>
