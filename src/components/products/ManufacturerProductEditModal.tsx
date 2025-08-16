@@ -51,14 +51,15 @@ export const ManufacturerProductEditModal = ({
 
   useEffect(() => {
     if (product && open) {
+      console.log('Editing product:', product);
       // Set form data immediately when product and open are available
       const newFormData = {
         name: product.name || '',
         description: product.description || '',
-        price: product.price || 0,
-        category: product.category || '',
-        subcategory: product.subcategory || '', // Now we properly load the stored subcategory
-        stock_quantity: product.stock_quantity || 0,
+        price: Number(product.price) || 0,
+        category: (product.category || '').trim(), // Trim whitespace from category
+        subcategory: (product.subcategory || '').trim(), // Trim subcategory too
+        stock_quantity: Number(product.stock_quantity) || 0,
         qc_status: (product.qc_status || 'pending') as 'pending' | 'passed' | 'rejected',
         sku: product.sku || '',
         tags: product.tags || [],
