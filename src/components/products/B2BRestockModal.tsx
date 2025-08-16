@@ -89,12 +89,28 @@ export const B2BRestockModal = ({ product, open, onOpenChange, onOrderPlaced }: 
         throw productsError;
       }
 
-      // Filter products that match name or category
+      // Filter products that match name or category - use more flexible matching
       const filteredProducts = (products || []).filter(p => {
-        const nameMatch = p.name.toLowerCase().includes(product.name.toLowerCase());
+        // Split product name into words for better matching
+        const productWords = product.name.toLowerCase().split(/\s+/);
+        const manufacturerWords = p.name.toLowerCase().split(/\s+/);
+        
+        // Check if any word from the product matches any word from manufacturer product
+        const nameMatch = productWords.some(word => 
+          manufacturerWords.some(mWord => mWord.includes(word) || word.includes(mWord))
+        );
+        
+        // Category match (if both have categories)
         const categoryMatch = product.category && p.category && 
-          p.category.toLowerCase().includes(product.category.toLowerCase());
-        return nameMatch || categoryMatch;
+          (p.category.toLowerCase() === product.category.toLowerCase() ||
+           p.category.toLowerCase().includes(product.category.toLowerCase()) ||
+           product.category.toLowerCase().includes(p.category.toLowerCase()));
+        
+        // Also include products with similar categories or if no specific match but same broad category
+        const broadCategoryMatch = product.category && p.category &&
+          (product.category.toLowerCase().includes('product') || p.category.toLowerCase().includes('product'));
+          
+        return nameMatch || categoryMatch || broadCategoryMatch;
       });
 
       console.log('Filtered products (matching name/category):', filteredProducts);
