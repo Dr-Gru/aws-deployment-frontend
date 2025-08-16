@@ -6,11 +6,12 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
+import { Card } from "@/components/ui/card";
 import { ManufacturerProduct } from "@/hooks/useManufacturerProducts";
 import { useGlobalCurrency } from "@/hooks/useGlobalCurrency";
 import { useProductCategories } from "@/hooks/useProductCategories";
 import { toast } from "@/hooks/use-toast";
-import { CheckCircle, XCircle, Clock } from 'lucide-react';
+import { CheckCircle, XCircle, Clock, Upload, X } from 'lucide-react';
 
 interface ManufacturerProductEditModalProps {
   product: ManufacturerProduct | null;
@@ -36,9 +37,11 @@ export const ManufacturerProductEditModal = ({
     stock_quantity: 0,
     qc_status: 'pending' as 'pending' | 'passed' | 'rejected',
     sku: '',
-    tags: [] as string[]
+    tags: [] as string[],
+    image_url: ''
   });
   const [tagsInput, setTagsInput] = useState('');
+  const [imageUrl, setImageUrl] = useState('');
   const [loading, setLoading] = useState(false);
   const { currency, formatPrice } = useGlobalCurrency();
   const { categories, getCategoriesByLevel } = useProductCategories();
@@ -58,11 +61,14 @@ export const ManufacturerProductEditModal = ({
         stock_quantity: product.stock_quantity || 0,
         qc_status: (product.qc_status || 'pending') as 'pending' | 'passed' | 'rejected',
         sku: product.sku || '',
-        tags: product.tags || []
+        tags: product.tags || [],
+        image_url: product.image_url || ''
       };
       console.log('Setting initial form data from product:', newFormData);
       setFormData(newFormData);
       setTagsInput((product.tags || []).join(', '));
+      setImageUrl(product.image_url || '');
+      console.log('🖼️ EXISTING MANUFACTURER PRODUCT IMAGE:', product.image_url);
     }
   }, [product?.id, open]); // REMOVED categories and subcategories dependencies that were causing re-renders
 
@@ -89,7 +95,8 @@ export const ManufacturerProductEditModal = ({
         qc_status: formData.qc_status, // Explicitly include QC status
         sku: formData.sku,
         currency,
-        tags: tagsArray
+        tags: tagsArray,
+        image_url: imageUrl
       };
       
       console.log('=== UPDATE PAYLOAD ===');
@@ -126,6 +133,62 @@ export const ManufacturerProductEditModal = ({
     } finally {
       setLoading(false);
     }
+  };
+
+  const handleImageUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    setLoading(true);
+    try {
+      const { supabase } = await import('@/integrations/supabase/client');
+      const { data: { user } } = await supabase.auth.getUser();
+      
+      if (!user) {
+        toast({
+          title: "Authentication required",
+          description: "Please log in to upload images",
+          variant: "destructive",
+        });
+        return;
+      }
+
+      const fileExt = file.name.split('.').pop();
+      const fileName = `${user.id}/${Date.now()}.${fileExt}`;
+      
+      const { error: uploadError } = await supabase.storage
+        .from('products')
+        .upload(fileName, file);
+
+      if (uploadError) {
+        throw uploadError;
+      }
+
+      const { data: { publicUrl } } = supabase.storage
+        .from('products')
+        .getPublicUrl(fileName);
+
+      setImageUrl(publicUrl);
+      console.log('🖼️ MANUFACTURER PRODUCT IMAGE UPLOADED:', publicUrl);
+      
+      toast({
+        title: "Image uploaded",
+        description: "Product image uploaded successfully",
+      });
+    } catch (error) {
+      console.error('Error uploading image:', error);
+      toast({
+        title: "Upload failed",
+        description: "Failed to upload image",
+        variant: "destructive",
+      });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const removeImage = () => {
+    setImageUrl('');
   };
 
   const getQCBadge = (qc_status: string) => {
@@ -305,6 +368,54 @@ export const ManufacturerProductEditModal = ({
             <p className="text-xs text-muted-foreground mt-1">
               Separate tags with commas
             </p>
+          </div>
+
+          {/* Product Image Upload */}
+          <div>
+            <Label>Product Image</Label>
+            {imageUrl ? (
+              <Card className="p-4 mt-2">
+                <div className="relative">
+                  <img 
+                    src={imageUrl} 
+                    alt="Product" 
+                    className="w-full h-48 object-cover rounded"
+                  />
+                  <Button
+                    type="button"
+                    variant="destructive"
+                    size="sm"
+                    className="absolute top-2 right-2"
+                    onClick={removeImage}
+                  >
+                    <X className="h-4 w-4" />
+                  </Button>
+                </div>
+              </Card>
+            ) : (
+              <Card className="p-8 border-dashed mt-2">
+                <div className="text-center">
+                  <Upload className="h-12 w-12 mx-auto text-muted-foreground mb-4" />
+                  <div className="space-y-2">
+                    <p className="text-sm text-muted-foreground">
+                      Click to upload product image
+                    </p>
+                    <Input
+                      type="file"
+                      accept="image/*"
+                      onChange={handleImageUpload}
+                      className="hidden"
+                      id="image-upload"
+                    />
+                    <label htmlFor="image-upload">
+                      <Button type="button" variant="outline" asChild>
+                        <span>Choose File</span>
+                      </Button>
+                    </label>
+                  </div>
+                </div>
+              </Card>
+            )}
           </div>
 
           <div className="flex justify-end gap-2 pt-4">

@@ -5,9 +5,11 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Card } from "@/components/ui/card";
 import { Product, useProducts } from "@/hooks/useProducts";
 import { useGlobalCurrency } from "@/hooks/useGlobalCurrency";
 import { toast } from "@/hooks/use-toast";
+import { Upload, X } from "lucide-react";
 
 const categories = [
   "Beauty & Personal Care",
@@ -33,23 +35,29 @@ export const ProductEditModal = ({ product, open, onOpenChange, onProductUpdated
     description: '',
     price: 0,
     category: '',
-    stock_quantity: 0
+    stock_quantity: 0,
+    image_url: ''
   });
+  const [imageUrl, setImageUrl] = useState('');
   const [loading, setLoading] = useState(false);
   const { updateProduct } = useProducts();
   const { currency, formatPrice } = useGlobalCurrency();
 
   useEffect(() => {
-    if (product) {
+    if (product && open) {
+      console.log('🔍 LOADING PRODUCT DATA:', product);
       setFormData({
-        name: product.name,
+        name: product.name || '',
         description: product.description || '',
-        price: product.price,
+        price: product.price || 0,
         category: product.category || '',
-        stock_quantity: product.stock_quantity
+        stock_quantity: product.stock_quantity || 0,
+        image_url: product.image_url || ''
       });
+      setImageUrl(product.image_url || '');
+      console.log('🖼️ EXISTING PRODUCT IMAGE:', product.image_url);
     }
-  }, [product]);
+  }, [product, open]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -57,7 +65,7 @@ export const ProductEditModal = ({ product, open, onOpenChange, onProductUpdated
 
     setLoading(true);
     try {
-      const success = await updateProduct(product.id, { ...formData, currency });
+      const success = await updateProduct(product.id, { ...formData, image_url: imageUrl, currency });
       if (success) {
         toast({
           title: "Product Updated",
@@ -75,6 +83,62 @@ export const ProductEditModal = ({ product, open, onOpenChange, onProductUpdated
     } finally {
       setLoading(false);
     }
+  };
+
+  const handleImageUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    setLoading(true);
+    try {
+      const { supabase } = await import('@/integrations/supabase/client');
+      const { data: { user } } = await supabase.auth.getUser();
+      
+      if (!user) {
+        toast({
+          title: "Authentication required",
+          description: "Please log in to upload images",
+          variant: "destructive",
+        });
+        return;
+      }
+
+      const fileExt = file.name.split('.').pop();
+      const fileName = `${user.id}/${Date.now()}.${fileExt}`;
+      
+      const { error: uploadError } = await supabase.storage
+        .from('products')
+        .upload(fileName, file);
+
+      if (uploadError) {
+        throw uploadError;
+      }
+
+      const { data: { publicUrl } } = supabase.storage
+        .from('products')
+        .getPublicUrl(fileName);
+
+      setImageUrl(publicUrl);
+      console.log('🖼️ PRODUCT IMAGE UPLOADED:', publicUrl);
+      
+      toast({
+        title: "Image uploaded",
+        description: "Product image uploaded successfully",
+      });
+    } catch (error) {
+      console.error('Error uploading image:', error);
+      toast({
+        title: "Upload failed",
+        description: "Failed to upload image",
+        variant: "destructive",
+      });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const removeImage = () => {
+    setImageUrl('');
   };
 
   if (!product) return null;
@@ -150,6 +214,54 @@ export const ProductEditModal = ({ product, open, onOpenChange, onProductUpdated
               onChange={(e) => setFormData({ ...formData, stock_quantity: parseInt(e.target.value) })}
               required
             />
+          </div>
+
+          {/* Product Image Upload */}
+          <div>
+            <Label>Product Image</Label>
+            {imageUrl ? (
+              <Card className="p-4 mt-2">
+                <div className="relative">
+                  <img 
+                    src={imageUrl} 
+                    alt="Product" 
+                    className="w-full h-48 object-cover rounded"
+                  />
+                  <Button
+                    type="button"
+                    variant="destructive"
+                    size="sm"
+                    className="absolute top-2 right-2"
+                    onClick={removeImage}
+                  >
+                    <X className="h-4 w-4" />
+                  </Button>
+                </div>
+              </Card>
+            ) : (
+              <Card className="p-8 border-dashed mt-2">
+                <div className="text-center">
+                  <Upload className="h-12 w-12 mx-auto text-muted-foreground mb-4" />
+                  <div className="space-y-2">
+                    <p className="text-sm text-muted-foreground">
+                      Click to upload product image
+                    </p>
+                    <Input
+                      type="file"
+                      accept="image/*"
+                      onChange={handleImageUpload}
+                      className="hidden"
+                      id="image-upload"
+                    />
+                    <label htmlFor="image-upload">
+                      <Button type="button" variant="outline" asChild>
+                        <span>Choose File</span>
+                      </Button>
+                    </label>
+                  </div>
+                </div>
+              </Card>
+            )}
           </div>
 
           <div className="flex justify-end gap-2 pt-4">
