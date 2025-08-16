@@ -70,6 +70,24 @@ export const ManufacturerProductEditModal = ({
       setTagsInput((product.tags || []).join(', '));
       setImageUrl(product.image_url || '');
       console.log('🖼️ EXISTING MANUFACTURER PRODUCT IMAGE:', product.image_url);
+      console.log('🔍 FORM DATA AFTER SETTING:', newFormData);
+    } else if (!open) {
+      // Reset form when modal closes
+      console.log('⚠️ Modal closed, resetting form data');
+      setFormData({
+        name: '',
+        description: '',
+        price: 0,
+        category: '',
+        subcategory: '',
+        stock_quantity: 0,
+        qc_status: 'pending',
+        sku: '',
+        tags: [],
+        image_url: ''
+      });
+      setTagsInput('');
+      setImageUrl('');
     }
   }, [product?.id, open]); // REMOVED categories and subcategories dependencies that were causing re-renders
 
