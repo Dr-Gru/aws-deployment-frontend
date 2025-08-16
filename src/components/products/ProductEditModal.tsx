@@ -46,14 +46,16 @@ export const ProductEditModal = ({ product, open, onOpenChange, onProductUpdated
   useEffect(() => {
     if (product && open) {
       console.log('🔍 LOADING PRODUCT DATA:', product);
-      setFormData({
+      const formValues = {
         name: product.name || '',
         description: product.description || '',
-        price: product.price || 0,
-        category: product.category || '',
-        stock_quantity: product.stock_quantity || 0,
+        price: Number(product.price) || 0,
+        category: (product.category || '').trim(), // Trim whitespace from category
+        stock_quantity: Number(product.stock_quantity) || 0,
         image_url: product.image_url || ''
-      });
+      };
+      console.log('📝 SETTING FORM DATA:', formValues);
+      setFormData(formValues);
       setImageUrl(product.image_url || '');
       console.log('🖼️ EXISTING PRODUCT IMAGE:', product.image_url);
     }
