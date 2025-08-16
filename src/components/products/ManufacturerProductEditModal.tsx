@@ -253,6 +253,7 @@ export const ManufacturerProductEditModal = ({
             <div>
               <Label htmlFor="name">Product Name</Label>
               <Input
+                key={`name-${product.id}`}
                 id="name"
                 value={formData.name}
                 onChange={(e) => setFormData({ ...formData, name: e.target.value })}
@@ -263,6 +264,7 @@ export const ManufacturerProductEditModal = ({
             <div>
               <Label htmlFor="sku">SKU</Label>
               <Input
+                key={`sku-${product.id}`}
                 id="sku"
                 value={formData.sku}
                 onChange={(e) => setFormData({ ...formData, sku: e.target.value })}
@@ -274,6 +276,7 @@ export const ManufacturerProductEditModal = ({
           <div>
             <Label htmlFor="description">Description</Label>
             <Textarea
+              key={`description-${product.id}`}
               id="description"
               value={formData.description}
               onChange={(e) => setFormData({ ...formData, description: e.target.value })}
@@ -285,12 +288,13 @@ export const ManufacturerProductEditModal = ({
             <div>
               <Label htmlFor="price">Price ({currency})</Label>
               <Input
+                key={`price-${product.id}`}
                 id="price"
                 type="number"
                 step="0.01"
                 min="0"
-                value={formData.price}
-                onChange={(e) => setFormData({ ...formData, price: parseFloat(e.target.value) })}
+                value={formData.price || ''}
+                onChange={(e) => setFormData({ ...formData, price: parseFloat(e.target.value) || 0 })}
                 required
               />
               <p className="text-xs text-muted-foreground mt-1">
@@ -301,11 +305,12 @@ export const ManufacturerProductEditModal = ({
             <div>
               <Label htmlFor="stock">Stock Quantity</Label>
               <Input
+                key={`stock-${product.id}`}
                 id="stock"
                 type="number"
                 min="0"
-                value={formData.stock_quantity}
-                onChange={(e) => setFormData({ ...formData, stock_quantity: parseInt(e.target.value) })}
+                value={formData.stock_quantity || ''}
+                onChange={(e) => setFormData({ ...formData, stock_quantity: parseInt(e.target.value) || 0 })}
                 required
               />
             </div>
@@ -314,7 +319,7 @@ export const ManufacturerProductEditModal = ({
           <div className="grid grid-cols-2 gap-4">
             <div>
               <Label htmlFor="category">Category</Label>
-              <Select value={formData.category} onValueChange={(value) => setFormData({ ...formData, category: value, subcategory: '' })}>
+              <Select key={`category-${product.id}`} value={formData.category} onValueChange={(value) => setFormData({ ...formData, category: value, subcategory: '' })}>
                 <SelectTrigger>
                   <SelectValue placeholder="Select a category" />
                 </SelectTrigger>
@@ -331,6 +336,7 @@ export const ManufacturerProductEditModal = ({
             <div>
               <Label htmlFor="subcategory">Subcategory</Label>
               <Select 
+                key={`subcategory-${product.id}`}
                 value={formData.subcategory || ""} 
                 onValueChange={(value) => setFormData({ ...formData, subcategory: value })}
                 disabled={!formData.category}
