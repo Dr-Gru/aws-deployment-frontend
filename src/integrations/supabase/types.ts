@@ -1322,7 +1322,7 @@ export type Database = {
         Row: {
           category: string | null
           created_at: string
-          created_by_role: Database["public"]["Enums"]["user_role"]
+          created_by_role: Database["public"]["Enums"]["user_role"] | null
           currency: string
           description: string | null
           id: string
@@ -1342,7 +1342,7 @@ export type Database = {
         Insert: {
           category?: string | null
           created_at?: string
-          created_by_role: Database["public"]["Enums"]["user_role"]
+          created_by_role?: Database["public"]["Enums"]["user_role"] | null
           currency?: string
           description?: string | null
           id?: string
@@ -1362,7 +1362,7 @@ export type Database = {
         Update: {
           category?: string | null
           created_at?: string
-          created_by_role?: Database["public"]["Enums"]["user_role"]
+          created_by_role?: Database["public"]["Enums"]["user_role"] | null
           currency?: string
           description?: string | null
           id?: string

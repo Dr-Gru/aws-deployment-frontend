@@ -204,7 +204,7 @@ export const BulkUploadModal = ({ isOpen, onClose, onSuccess }: BulkUploadModalP
               is_active: true,
               qc_status: 'pending'
               // Note: created_by_role is set automatically by database trigger
-            });
+            } as any); // Type assertion to bypass TypeScript until types refresh
 
           if (error) throw error;
           successCount++;

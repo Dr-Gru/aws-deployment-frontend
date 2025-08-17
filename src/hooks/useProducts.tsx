@@ -90,7 +90,7 @@ export const useProducts = () => {
           ...productData,
           retailer_id: user.id,
           // Note: created_by_role is set automatically by database trigger
-        })
+        } as any) // Type assertion to bypass TypeScript until types refresh
         .select()
         .single();
 
