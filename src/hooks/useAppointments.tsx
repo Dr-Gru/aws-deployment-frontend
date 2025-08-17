@@ -128,7 +128,7 @@ export const useAppointments = () => {
     }
   };
 
-  const updateAppointmentStatus = async (id: string, status: string): Promise<boolean> => {
+  const updateAppointmentStatus = async (id: string, status: 'pending' | 'confirmed' | 'completed' | 'cancelled' | 'rejected'): Promise<boolean> => {
     try {
       const { error } = await supabase
         .from('appointments')

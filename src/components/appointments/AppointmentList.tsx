@@ -56,7 +56,7 @@ export const AppointmentList = ({ userRole = 'client', showTitle = true }: Appoi
   }, [appointments, searchTerm, statusFilter]);
 
   const handleStatusChange = async (id: string, status: string) => {
-    await updateAppointmentStatus(id, status);
+    await updateAppointmentStatus(id, status as 'pending' | 'confirmed' | 'completed' | 'cancelled' | 'rejected');
     // Refresh the list
     if (user) {
       fetchAppointments(user.id, userRole);
