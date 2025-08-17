@@ -6,6 +6,7 @@ import { toast } from '@/hooks/use-toast';
 export interface ManufacturerProduct {
   id: string;
   retailer_id: string;
+  manufacturer_id?: string;
   name: string;
   description?: string;
   price: number;
@@ -18,6 +19,7 @@ export interface ManufacturerProduct {
   qc_status: 'pending' | 'passed' | 'rejected';
   sku?: string;
   tags?: string[];
+  created_by_role: 'manufacturer' | 'retailer' | 'vendor' | 'client' | 'admin';
   created_at: string;
   updated_at: string;
 }
@@ -334,11 +336,12 @@ export const useManufacturerProducts = () => {
 
   const deleteProduct = async (productId: string) => {
     try {
+      // Soft delete - set is_active to false
       const { error } = await supabase
         .from('products')
         .update({ is_active: false })
         .eq('id', productId)
-        .eq('manufacturer_id', user?.id);
+        .or(`manufacturer_id.eq.${user?.id},retailer_id.eq.${user?.id}`);
 
       if (error) throw error;
 

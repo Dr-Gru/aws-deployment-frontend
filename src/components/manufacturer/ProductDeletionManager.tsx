@@ -20,6 +20,9 @@ interface Product {
   is_active: boolean;
   category: string;
   image_url: string;
+  manufacturer_id?: string;
+  retailer_id?: string;
+  created_by_role: 'manufacturer' | 'retailer' | 'vendor' | 'client' | 'admin';
   created_at: string;
 }
 
@@ -48,11 +51,12 @@ export const ProductDeletionManager = () => {
 
   const deleteMutation = useMutation({
     mutationFn: async (productId: string) => {
+      // Use soft delete instead of hard delete for consistency
       const { error } = await supabase
         .from('products')
-        .delete()
+        .update({ is_active: false })
         .eq('id', productId)
-        .eq('manufacturer_id', user?.id); // Extra security check
+        .or(`manufacturer_id.eq.${user?.id},retailer_id.eq.${user?.id}`); // Allow both manufacturer and retailer to delete
       
       if (error) throw error;
     },

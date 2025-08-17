@@ -200,8 +200,10 @@ export const BulkUploadModal = ({ isOpen, onClose, onSuccess }: BulkUploadModalP
               stock_quantity: parseInt(product.stock_quantity),
               sku: product.sku?.trim() || null,
               retailer_id: user.id,
+              manufacturer_id: user.id, // For manufacturers creating products
               is_active: true,
               qc_status: 'pending'
+              // Note: created_by_role is set automatically by database trigger
             });
 
           if (error) throw error;

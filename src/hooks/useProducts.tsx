@@ -6,6 +6,7 @@ import { toast } from '@/hooks/use-toast';
 export interface Product {
   id: string;
   retailer_id: string;
+  manufacturer_id?: string;
   name: string;
   description?: string;
   price: number;
@@ -14,6 +15,7 @@ export interface Product {
   image_url?: string;
   stock_quantity: number;
   is_active: boolean;
+  created_by_role: 'manufacturer' | 'retailer' | 'vendor' | 'client' | 'admin';
   created_at: string;
   updated_at: string;
 }
@@ -33,7 +35,7 @@ export const useProducts = () => {
   const [loading, setLoading] = useState(false);
   const { user } = useAuth();
 
-  const fetchProducts = useCallback(async (retailerId?: string) => {
+  const fetchProducts = useCallback(async (retailerId?: string, includeManufacturerProducts?: boolean) => {
     setLoading(true);
     try {
       let query = supabase
@@ -41,6 +43,12 @@ export const useProducts = () => {
         .select('*')
         .eq('is_active', true)
         .order('created_at', { ascending: false });
+
+      // Role-based filtering: only show retailer/vendor products to clients
+      // Unless specifically requesting manufacturer products for restock
+      if (!includeManufacturerProducts) {
+        query = query.in('created_by_role', ['retailer', 'vendor']);
+      }
 
       if (retailerId) {
         query = query.eq('retailer_id', retailerId);
@@ -81,6 +89,7 @@ export const useProducts = () => {
         .insert({
           ...productData,
           retailer_id: user.id,
+          // Note: created_by_role is set automatically by database trigger
         })
         .select()
         .single();
@@ -145,11 +154,12 @@ export const useProducts = () => {
 
   const deleteProduct = async (productId: string): Promise<boolean> => {
     try {
+      // Use soft delete - set is_active to false
       const { error } = await supabase
         .from('products')
         .update({ is_active: false })
         .eq('id', productId)
-        .eq('retailer_id', user?.id);
+        .or(`retailer_id.eq.${user?.id},manufacturer_id.eq.${user?.id}`);
 
       if (error) {
         throw new Error(error.message);
@@ -177,14 +187,21 @@ export const useProducts = () => {
     }
   };
 
-  const getProductsByCategory = async (category: string) => {
+  const getProductsByCategory = async (category: string, includeManufacturerProducts?: boolean) => {
     try {
-      const { data, error } = await supabase
+      let query = supabase
         .from('products')
         .select('*')
         .eq('category', category)
         .eq('is_active', true)
         .order('created_at', { ascending: false });
+
+      // Role-based filtering: only show retailer/vendor products to clients
+      if (!includeManufacturerProducts) {
+        query = query.in('created_by_role', ['retailer', 'vendor']);
+      }
+
+      const { data, error } = await query;
 
       if (error) {
         throw new Error(error.message);
@@ -207,10 +224,39 @@ export const useProducts = () => {
     }
   }, [user, fetchProducts]);
 
+  // Add function to fetch manufacturer products for restock
+  const fetchManufacturerProducts = useCallback(async () => {
+    setLoading(true);
+    try {
+      const { data, error } = await supabase
+        .from('products')
+        .select('*')
+        .eq('is_active', true)
+        .eq('created_by_role', 'manufacturer')
+        .order('created_at', { ascending: false });
+
+      if (error) {
+        throw new Error(error.message);
+      }
+
+      setProducts(data || []);
+    } catch (error) {
+      console.error('Error fetching manufacturer products:', error);
+      toast({
+        title: "Error",
+        description: "Failed to fetch manufacturer products",
+        variant: "destructive",
+      });
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
   return {
     products,
     loading,
     fetchProducts,
+    fetchManufacturerProducts,
     createProduct,
     updateProduct,
     deleteProduct,

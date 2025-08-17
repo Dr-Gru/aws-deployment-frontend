@@ -126,6 +126,7 @@ export const ProductForm = ({ onSuccess }: ProductFormProps) => {
         retailer_id: user.id,
         manufacturer_id: user.id, // Set manufacturer_id for manufacturer users
         image_url: imageUrl || null,
+        // Note: created_by_role is set automatically by database trigger
       };
 
       console.log('🔧 PRODUCT DATA BEING SAVED:', productData);
