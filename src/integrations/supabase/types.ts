@@ -1897,6 +1897,10 @@ export type Database = {
         }
         Returns: number
       }
+      can_user_view_order: {
+        Args: { order_id: string }
+        Returns: boolean
+      }
       generate_b2b_order_number: {
         Args: Record<PropertyKey, never>
         Returns: string
