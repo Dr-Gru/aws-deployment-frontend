@@ -1861,6 +1861,66 @@ export type Database = {
         }
         Relationships: []
       }
+      vendor_transactions: {
+        Row: {
+          amount: number
+          booking_id: string | null
+          commission_amount: number
+          created_at: string | null
+          currency: string
+          id: string
+          net_amount: number
+          order_id: string | null
+          status: string
+          transaction_type: string
+          updated_at: string | null
+          vendor_id: string
+        }
+        Insert: {
+          amount: number
+          booking_id?: string | null
+          commission_amount?: number
+          created_at?: string | null
+          currency?: string
+          id?: string
+          net_amount: number
+          order_id?: string | null
+          status?: string
+          transaction_type?: string
+          updated_at?: string | null
+          vendor_id: string
+        }
+        Update: {
+          amount?: number
+          booking_id?: string | null
+          commission_amount?: number
+          created_at?: string | null
+          currency?: string
+          id?: string
+          net_amount?: number
+          order_id?: string | null
+          status?: string
+          transaction_type?: string
+          updated_at?: string | null
+          vendor_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "vendor_transactions_booking_id_fkey"
+            columns: ["booking_id"]
+            isOneToOne: false
+            referencedRelation: "appointments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "vendor_transactions_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       wishlist: {
         Row: {
           created_at: string

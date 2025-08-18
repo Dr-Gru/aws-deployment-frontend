@@ -2,75 +2,27 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/contexts/AuthContext";
-import { CalendarDays, Clock, DollarSign, Star, Users, Calendar, BarChart3, MessageSquare } from "lucide-react";
-import { Link } from "react-router-dom";
+import { useVendorDashboard } from "@/hooks/useVendorDashboard";
+import { useGlobalCurrency } from "@/hooks/useGlobalCurrency";
+import { VendorEarningsWidget } from "@/components/vendor/VendorEarningsWidget";
+import { VendorNotificationCenter } from "@/components/vendor/VendorNotificationCenter";
 import { VendorBookings } from "@/components/vendor/VendorBookings";
+import { CalendarDays, Clock, DollarSign, Star, Users, Calendar, BarChart3, MessageSquare, CheckCircle, X } from "lucide-react";
+import { Link } from "react-router-dom";
 
 const VendorDashboard = () => {
   const { userProfile } = useAuth();
-
-  // Mock data for vendor services dashboard
-  const serviceData = {
-    totalRevenue: 5420.00,
-    totalAppointments: 48,
-    activeServices: 12,
-    avgRating: 4.8,
-  };
-
-  const recentAppointments = [
-    {
-      id: "1",
-      clientName: "Sarah Johnson",
-      service: "Hair Cut & Style",
-      date: "2024-01-15",
-      time: "10:00 AM",
-      status: "confirmed",
-      amount: 65.00,
-    },
-    {
-      id: "2", 
-      clientName: "Michael Chen",
-      service: "Beard Trim",
-      date: "2024-01-15",
-      time: "2:30 PM",
-      status: "pending",
-      amount: 25.00,
-    },
-    {
-      id: "3",
-      clientName: "Emma Davis",
-      service: "Color Treatment",
-      date: "2024-01-16",
-      time: "9:00 AM", 
-      status: "confirmed",
-      amount: 120.00,
-    },
-  ];
-
-  const topServices = [
-    {
-      id: "1",
-      name: "Hair Cut & Style",
-      bookings: 156,
-      revenue: 10140.00,
-      rating: 4.9,
-    },
-    {
-      id: "2",
-      name: "Color Treatment",
-      bookings: 89,
-      revenue: 10680.00,
-      rating: 4.8,
-    },
-    {
-      id: "3",
-      name: "Beard Trim",
-      bookings: 203,
-      revenue: 5075.00,
-      rating: 4.7,
-    },
-  ];
+  const { formatPrice } = useGlobalCurrency();
+  const { 
+    services, 
+    bookings, 
+    transactions, 
+    earnings, 
+    loading, 
+    updateBookingStatus 
+  } = useVendorDashboard();
 
   const getStatusColor = (status: string) => {
     switch (status) {
@@ -91,6 +43,7 @@ const VendorDashboard = () => {
           <p className="text-muted-foreground mt-2">Manage your services, appointments, and grow your business.</p>
         </div>
         <div className="flex gap-3">
+          <VendorNotificationCenter />
           <Button variant="outline" asChild>
             <Link to="/vendor/schedule">
               <Calendar className="h-4 w-4 mr-2" />
@@ -119,25 +72,33 @@ const VendorDashboard = () => {
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Total Revenue</CardTitle>
+            <CardTitle className="text-sm font-medium">Net Available</CardTitle>
             <DollarSign className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">
-              ${serviceData.totalRevenue.toLocaleString()}
-            </div>
-            <p className="text-xs text-muted-foreground">This month</p>
+            {loading ? (
+              <Skeleton className="h-8 w-24" />
+            ) : (
+              <div className="text-2xl font-bold">
+                {formatPrice(earnings.netAvailable)}
+              </div>
+            )}
+            <p className="text-xs text-muted-foreground">Ready for withdrawal</p>
           </CardContent>
         </Card>
 
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Total Appointments</CardTitle>
+            <CardTitle className="text-sm font-medium">Total Bookings</CardTitle>
             <CalendarDays className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{serviceData.totalAppointments}</div>
-            <p className="text-xs text-muted-foreground">This month</p>
+            {loading ? (
+              <Skeleton className="h-8 w-16" />
+            ) : (
+              <div className="text-2xl font-bold">{bookings.length}</div>
+            )}
+            <p className="text-xs text-muted-foreground">All time</p>
           </CardContent>
         </Card>
 
@@ -147,84 +108,171 @@ const VendorDashboard = () => {
             <Users className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{serviceData.activeServices}</div>
+            {loading ? (
+              <Skeleton className="h-8 w-16" />
+            ) : (
+              <div className="text-2xl font-bold">{services.filter(s => s.is_active).length}</div>
+            )}
             <p className="text-xs text-muted-foreground">Services offered</p>
           </CardContent>
         </Card>
 
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Average Rating</CardTitle>
-            <Star className="h-4 w-4 text-muted-foreground" />
+            <CardTitle className="text-sm font-medium">In Escrow</CardTitle>
+            <Clock className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{serviceData.avgRating}</div>
-            <p className="text-xs text-muted-foreground">Customer satisfaction</p>
+            {loading ? (
+              <Skeleton className="h-8 w-24" />
+            ) : (
+              <div className="text-2xl font-bold text-amber-600">
+                {formatPrice(earnings.inEscrow)}
+              </div>
+            )}
+            <p className="text-xs text-muted-foreground">Pending release</p>
           </CardContent>
         </Card>
       </div>
 
+      {/* Earnings Widget */}
+      <VendorEarningsWidget 
+        earnings={earnings} 
+        transactions={transactions} 
+        loading={loading}
+      />
+
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Recent Appointments */}
+        {/* Recent Bookings */}
         <Card>
           <CardHeader>
-            <CardTitle>Recent Appointments</CardTitle>
-            <CardDescription>Your upcoming and recent bookings</CardDescription>
+            <CardTitle>Recent Bookings</CardTitle>
+            <CardDescription>Your latest appointment requests and bookings</CardDescription>
           </CardHeader>
           <CardContent>
-            <div className="space-y-4">
-              {recentAppointments.map((appointment) => (
-                <div key={appointment.id} className="flex items-center justify-between p-4 border rounded-lg">
-                  <div className="space-y-1">
-                    <p className="font-medium">{appointment.clientName}</p>
-                    <p className="text-sm text-muted-foreground">{appointment.service}</p>
-                    <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                      <Calendar className="h-3 w-3" />
-                      {appointment.date}
-                      <Clock className="h-3 w-3" />
-                      {appointment.time}
+            {loading ? (
+              <div className="space-y-4">
+                {Array.from({ length: 3 }).map((_, i) => (
+                  <div key={i} className="p-4 border rounded-lg space-y-2">
+                    <Skeleton className="h-4 w-32" />
+                    <Skeleton className="h-3 w-24" />
+                    <Skeleton className="h-3 w-40" />
+                  </div>
+                ))}
+              </div>
+            ) : bookings.length === 0 ? (
+              <div className="text-center py-8 text-muted-foreground">
+                <Calendar className="h-12 w-12 mx-auto mb-4 opacity-50" />
+                <p>No bookings yet</p>
+                <p className="text-sm">Your bookings will appear here</p>
+              </div>
+            ) : (
+              <div className="space-y-4">
+                {bookings.slice(0, 3).map((booking) => (
+                  <div key={booking.id} className="flex items-center justify-between p-4 border rounded-lg">
+                    <div className="space-y-1">
+                      <p className="font-medium">{booking.client_name}</p>
+                      <p className="text-sm text-muted-foreground">{booking.service_name}</p>
+                      <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                        <Calendar className="h-3 w-3" />
+                        {new Date(booking.appointment_date).toLocaleDateString()}
+                        <Clock className="h-3 w-3" />
+                        {new Date(booking.appointment_date).toLocaleTimeString()}
+                      </div>
+                    </div>
+                    <div className="text-right space-y-2">
+                      <Badge variant={getStatusColor(booking.status)}>
+                        {booking.status}
+                      </Badge>
+                      <p className="text-sm font-medium">{formatPrice(booking.total_amount)}</p>
+                      {booking.status === 'pending' && (
+                        <div className="flex gap-1">
+                          <Button 
+                            size="sm" 
+                            variant="outline"
+                            onClick={() => updateBookingStatus(booking.id, 'confirmed')}
+                          >
+                            <CheckCircle className="h-3 w-3" />
+                          </Button>
+                          <Button 
+                            size="sm" 
+                            variant="outline"
+                            onClick={() => updateBookingStatus(booking.id, 'cancelled')}
+                          >
+                            <X className="h-3 w-3" />
+                          </Button>
+                        </div>
+                      )}
+                      {booking.status === 'confirmed' && (
+                        <Button 
+                          size="sm" 
+                          variant="outline"
+                          onClick={() => updateBookingStatus(booking.id, 'completed')}
+                        >
+                          Complete
+                        </Button>
+                      )}
                     </div>
                   </div>
-                  <div className="text-right space-y-2">
-                    <Badge variant={getStatusColor(appointment.status)}>
-                      {appointment.status}
-                    </Badge>
-                    <p className="text-sm font-medium">${appointment.amount}</p>
-                  </div>
-                </div>
-              ))}
-            </div>
+                ))}
+              </div>
+            )}
             <Button variant="outline" className="w-full mt-4" asChild>
               <Link to="/vendor/schedule">
-                View All Appointments
+                View All Bookings
               </Link>
             </Button>
           </CardContent>
         </Card>
 
-        {/* Top Performing Services */}
+        {/* Your Services */}
         <Card>
           <CardHeader>
-            <CardTitle>Top Performing Services</CardTitle>
-            <CardDescription>Your most popular services this month</CardDescription>
+            <CardTitle>Your Services</CardTitle>
+            <CardDescription>Manage your service offerings</CardDescription>
           </CardHeader>
           <CardContent>
-            <div className="space-y-4">
-              {topServices.map((service) => (
-                <div key={service.id} className="flex items-center justify-between p-4 border rounded-lg">
-                  <div className="space-y-1">
-                    <p className="font-medium">{service.name}</p>
-                    <p className="text-sm text-muted-foreground">
-                      {service.bookings} bookings • {service.rating} ⭐
-                    </p>
+            {loading ? (
+              <div className="space-y-4">
+                {Array.from({ length: 3 }).map((_, i) => (
+                  <div key={i} className="p-4 border rounded-lg space-y-2">
+                    <Skeleton className="h-4 w-32" />
+                    <Skeleton className="h-3 w-24" />
+                    <Skeleton className="h-3 w-16" />
                   </div>
-                  <div className="text-right">
-                    <p className="font-medium">${service.revenue.toLocaleString()}</p>
-                    <p className="text-sm text-muted-foreground">Revenue</p>
+                ))}
+              </div>
+            ) : services.length === 0 ? (
+              <div className="text-center py-8 text-muted-foreground">
+                <Users className="h-12 w-12 mx-auto mb-4 opacity-50" />
+                <p>No services yet</p>
+                <Button asChild className="mt-2">
+                  <Link to="/vendor/services">
+                    Add Your First Service
+                  </Link>
+                </Button>
+              </div>
+            ) : (
+              <div className="space-y-4">
+                {services.slice(0, 3).map((service) => (
+                  <div key={service.id} className="flex items-center justify-between p-4 border rounded-lg">
+                    <div className="space-y-1">
+                      <p className="font-medium">{service.name}</p>
+                      <p className="text-sm text-muted-foreground">
+                        {service.duration_minutes} minutes
+                      </p>
+                      <Badge variant={service.is_active ? "default" : "secondary"}>
+                        {service.is_active ? "Active" : "Inactive"}
+                      </Badge>
+                    </div>
+                    <div className="text-right">
+                      <p className="font-medium">{formatPrice(service.price)}</p>
+                      <p className="text-sm text-muted-foreground">Base price</p>
+                    </div>
                   </div>
-                </div>
-              ))}
-            </div>
+                ))}
+              </div>
+            )}
             <Button variant="outline" className="w-full mt-4" asChild>
               <Link to="/vendor/services">
                 Manage Services
