@@ -24,7 +24,7 @@ export interface VendorBooking {
   vendor_id: string;
   service_id: string;
   appointment_date: string;
-  status: 'pending' | 'confirmed' | 'completed' | 'cancelled';
+  status: 'pending' | 'confirmed' | 'completed' | 'cancelled' | 'rejected';
   total_amount: number;
   currency: string;
   created_at: string;
@@ -98,24 +98,28 @@ export const useVendorDashboard = () => {
     try {
       const { data, error } = await supabase
         .from('appointments')
-        .select(`
-          *,
-          client:profiles!appointments_client_id_fkey(full_name),
-          service:services(name)
-        `)
+        .select('*')
         .eq('vendor_id', user.id)
         .order('appointment_date', { ascending: false })
         .limit(20);
 
       if (error) throw error;
 
-      const formattedBookings = (data || []).map(booking => ({
-        ...booking,
-        client_name: booking.client?.full_name || 'Unknown Client',
-        service_name: booking.service?.name || 'Unknown Service',
+      // Fetch client and service names separately to avoid join issues
+      const enrichedBookings = await Promise.all((data || []).map(async (booking) => {
+        const [clientResult, serviceResult] = await Promise.all([
+          supabase.from('profiles').select('full_name').eq('id', booking.client_id).single(),
+          supabase.from('services').select('name').eq('id', booking.service_id).single()
+        ]);
+
+        return {
+          ...booking,
+          client_name: clientResult.data?.full_name || 'Unknown Client',
+          service_name: serviceResult.data?.name || 'Unknown Service',
+        };
       }));
 
-      setBookings(formattedBookings);
+      setBookings(enrichedBookings as VendorBooking[]);
     } catch (error) {
       console.error('Error fetching bookings:', error);
       toast({
@@ -139,7 +143,7 @@ export const useVendorDashboard = () => {
 
       if (error) throw error;
 
-      setTransactions(data || []);
+      setTransactions((data || []) as VendorTransaction[]);
 
       // Calculate earnings
       const totalGross = data?.reduce((sum, t) => sum + Number(t.amount), 0) || 0;
