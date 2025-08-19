@@ -17,11 +17,17 @@ export type Database = {
       appointments: {
         Row: {
           appointment_date: string
+          auto_release_at: string | null
           client_id: string
+          commission_amount: number | null
+          commission_rate: number | null
+          completion_confirmed_at: string | null
           created_at: string
           currency: string
           duration_minutes: number
           end_time: string | null
+          escrow_amount: number | null
+          escrow_status: string | null
           id: string
           notes: string | null
           price: number | null
@@ -29,17 +35,26 @@ export type Database = {
           staff_id: string | null
           start_time: string | null
           status: Database["public"]["Enums"]["booking_status"]
+          status_enhanced:
+            | Database["public"]["Enums"]["appointment_status_enhanced"]
+            | null
           total_amount: number
           updated_at: string
           vendor_id: string
         }
         Insert: {
           appointment_date: string
+          auto_release_at?: string | null
           client_id: string
+          commission_amount?: number | null
+          commission_rate?: number | null
+          completion_confirmed_at?: string | null
           created_at?: string
           currency?: string
           duration_minutes: number
           end_time?: string | null
+          escrow_amount?: number | null
+          escrow_status?: string | null
           id?: string
           notes?: string | null
           price?: number | null
@@ -47,17 +62,26 @@ export type Database = {
           staff_id?: string | null
           start_time?: string | null
           status?: Database["public"]["Enums"]["booking_status"]
+          status_enhanced?:
+            | Database["public"]["Enums"]["appointment_status_enhanced"]
+            | null
           total_amount: number
           updated_at?: string
           vendor_id: string
         }
         Update: {
           appointment_date?: string
+          auto_release_at?: string | null
           client_id?: string
+          commission_amount?: number | null
+          commission_rate?: number | null
+          completion_confirmed_at?: string | null
           created_at?: string
           currency?: string
           duration_minutes?: number
           end_time?: string | null
+          escrow_amount?: number | null
+          escrow_status?: string | null
           id?: string
           notes?: string | null
           price?: number | null
@@ -65,6 +89,9 @@ export type Database = {
           staff_id?: string | null
           start_time?: string | null
           status?: Database["public"]["Enums"]["booking_status"]
+          status_enhanced?:
+            | Database["public"]["Enums"]["appointment_status_enhanced"]
+            | null
           total_amount?: number
           updated_at?: string
           vendor_id?: string
@@ -762,6 +789,170 @@ export type Database = {
         }
         Relationships: []
       }
+      disputes: {
+        Row: {
+          admin_notes: string | null
+          created_at: string
+          dispute_type: string
+          escrow_transaction_id: string
+          evidence: Json | null
+          id: string
+          initiated_by: string
+          reason: string
+          resolution_amount: number | null
+          resolved_at: string | null
+          resolved_by: string | null
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          admin_notes?: string | null
+          created_at?: string
+          dispute_type: string
+          escrow_transaction_id: string
+          evidence?: Json | null
+          id?: string
+          initiated_by: string
+          reason: string
+          resolution_amount?: number | null
+          resolved_at?: string | null
+          resolved_by?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          admin_notes?: string | null
+          created_at?: string
+          dispute_type?: string
+          escrow_transaction_id?: string
+          evidence?: Json | null
+          id?: string
+          initiated_by?: string
+          reason?: string
+          resolution_amount?: number | null
+          resolved_at?: string | null
+          resolved_by?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "disputes_escrow_transaction_id_fkey"
+            columns: ["escrow_transaction_id"]
+            isOneToOne: false
+            referencedRelation: "escrow_transactions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      escrow_transactions: {
+        Row: {
+          amount: number
+          appointment_id: string | null
+          client_id: string
+          commission_amount: number
+          commission_rate: number
+          created_at: string
+          currency: string
+          id: string
+          order_id: string | null
+          paystack_transaction_id: string | null
+          provider_id: string
+          provider_type: string
+          release_conditions: Json | null
+          released_at: string | null
+          status: string
+        }
+        Insert: {
+          amount: number
+          appointment_id?: string | null
+          client_id: string
+          commission_amount: number
+          commission_rate: number
+          created_at?: string
+          currency?: string
+          id?: string
+          order_id?: string | null
+          paystack_transaction_id?: string | null
+          provider_id: string
+          provider_type: string
+          release_conditions?: Json | null
+          released_at?: string | null
+          status?: string
+        }
+        Update: {
+          amount?: number
+          appointment_id?: string | null
+          client_id?: string
+          commission_amount?: number
+          commission_rate?: number
+          created_at?: string
+          currency?: string
+          id?: string
+          order_id?: string | null
+          paystack_transaction_id?: string | null
+          provider_id?: string
+          provider_type?: string
+          release_conditions?: Json | null
+          released_at?: string | null
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "escrow_transactions_appointment_id_fkey"
+            columns: ["appointment_id"]
+            isOneToOne: false
+            referencedRelation: "appointments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "escrow_transactions_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      financial_ledger: {
+        Row: {
+          amount: number
+          created_at: string
+          currency: string
+          id: string
+          metadata: Json | null
+          provider_transaction_id: string | null
+          reference_id: string | null
+          reference_type: string | null
+          transaction_type: string
+          user_id: string
+        }
+        Insert: {
+          amount: number
+          created_at?: string
+          currency?: string
+          id?: string
+          metadata?: Json | null
+          provider_transaction_id?: string | null
+          reference_id?: string | null
+          reference_type?: string | null
+          transaction_type: string
+          user_id: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          currency?: string
+          id?: string
+          metadata?: Json | null
+          provider_transaction_id?: string | null
+          reference_id?: string | null
+          reference_type?: string | null
+          transaction_type?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       live_shopping_sessions: {
         Row: {
           actual_end: string | null
@@ -860,12 +1051,14 @@ export type Database = {
           id: string
           is_active: boolean
           is_mandatory: boolean
+          is_payment_related: boolean | null
           label: string
           placeholder: string | null
           position: number
           role: Database["public"]["Enums"]["user_role"]
           select_options: Json | null
           updated_at: string
+          validation_rules: Json | null
         }
         Insert: {
           created_at?: string
@@ -874,12 +1067,14 @@ export type Database = {
           id?: string
           is_active?: boolean
           is_mandatory?: boolean
+          is_payment_related?: boolean | null
           label: string
           placeholder?: string | null
           position?: number
           role: Database["public"]["Enums"]["user_role"]
           select_options?: Json | null
           updated_at?: string
+          validation_rules?: Json | null
         }
         Update: {
           created_at?: string
@@ -888,12 +1083,14 @@ export type Database = {
           id?: string
           is_active?: boolean
           is_mandatory?: boolean
+          is_payment_related?: boolean | null
           label?: string
           placeholder?: string | null
           position?: number
           role?: Database["public"]["Enums"]["user_role"]
           select_options?: Json | null
           updated_at?: string
+          validation_rules?: Json | null
         }
         Relationships: []
       }
@@ -1052,49 +1249,115 @@ export type Database = {
       }
       orders: {
         Row: {
+          auto_release_at: string | null
           client_id: string | null
+          commission_amount: number | null
+          commission_rate: number | null
+          completion_confirmed_at: string | null
           created_at: string
           currency: string
           customer_email: string
           customer_phone: string | null
+          escrow_amount: number | null
+          escrow_status: string | null
           id: string
           notes: string | null
           retailer_id: string | null
           shipping_address: Json | null
           status: Database["public"]["Enums"]["order_status"]
+          status_enhanced:
+            | Database["public"]["Enums"]["order_status_enhanced"]
+            | null
           total_amount: number
           updated_at: string
           user_id: string | null
         }
         Insert: {
+          auto_release_at?: string | null
           client_id?: string | null
+          commission_amount?: number | null
+          commission_rate?: number | null
+          completion_confirmed_at?: string | null
           created_at?: string
           currency?: string
           customer_email: string
           customer_phone?: string | null
+          escrow_amount?: number | null
+          escrow_status?: string | null
           id?: string
           notes?: string | null
           retailer_id?: string | null
           shipping_address?: Json | null
           status?: Database["public"]["Enums"]["order_status"]
+          status_enhanced?:
+            | Database["public"]["Enums"]["order_status_enhanced"]
+            | null
           total_amount: number
           updated_at?: string
           user_id?: string | null
         }
         Update: {
+          auto_release_at?: string | null
           client_id?: string | null
+          commission_amount?: number | null
+          commission_rate?: number | null
+          completion_confirmed_at?: string | null
           created_at?: string
           currency?: string
           customer_email?: string
           customer_phone?: string | null
+          escrow_amount?: number | null
+          escrow_status?: string | null
           id?: string
           notes?: string | null
           retailer_id?: string | null
           shipping_address?: Json | null
           status?: Database["public"]["Enums"]["order_status"]
+          status_enhanced?:
+            | Database["public"]["Enums"]["order_status_enhanced"]
+            | null
           total_amount?: number
           updated_at?: string
           user_id?: string | null
+        }
+        Relationships: []
+      }
+      payment_accounts: {
+        Row: {
+          account_data: Json
+          account_type: string
+          created_at: string
+          id: string
+          is_default: boolean | null
+          is_verified: boolean | null
+          provider: string
+          provider_account_id: string | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          account_data: Json
+          account_type: string
+          created_at?: string
+          id?: string
+          is_default?: boolean | null
+          is_verified?: boolean | null
+          provider: string
+          provider_account_id?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          account_data?: Json
+          account_type?: string
+          created_at?: string
+          id?: string
+          is_default?: boolean | null
+          is_verified?: boolean | null
+          provider?: string
+          provider_account_id?: string | null
+          updated_at?: string
+          user_id?: string
         }
         Relationships: []
       }
@@ -1213,6 +1476,62 @@ export type Database = {
             columns: ["order_id"]
             isOneToOne: false
             referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      payout_queue: {
+        Row: {
+          amount: number
+          created_at: string
+          currency: string
+          failure_reason: string | null
+          id: string
+          payment_account_id: string
+          paystack_transfer_id: string | null
+          processed_at: string | null
+          retry_count: number | null
+          scheduled_for: string | null
+          status: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          amount: number
+          created_at?: string
+          currency?: string
+          failure_reason?: string | null
+          id?: string
+          payment_account_id: string
+          paystack_transfer_id?: string | null
+          processed_at?: string | null
+          retry_count?: number | null
+          scheduled_for?: string | null
+          status?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          currency?: string
+          failure_reason?: string | null
+          id?: string
+          payment_account_id?: string
+          paystack_transfer_id?: string | null
+          processed_at?: string | null
+          retry_count?: number | null
+          scheduled_for?: string | null
+          status?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "payout_queue_payment_account_id_fkey"
+            columns: ["payment_account_id"]
+            isOneToOne: false
+            referencedRelation: "payment_accounts"
             referencedColumns: ["id"]
           },
         ]
@@ -2000,6 +2319,15 @@ export type Database = {
       }
     }
     Enums: {
+      appointment_status_enhanced:
+        | "pending"
+        | "confirmed"
+        | "in_progress"
+        | "completed"
+        | "client_confirmed"
+        | "cancelled"
+        | "no_show"
+        | "disputed"
       booking_status:
         | "pending"
         | "confirmed"
@@ -2029,6 +2357,16 @@ export type Database = {
         | "shipped"
         | "delivered"
         | "cancelled"
+      order_status_enhanced:
+        | "pending"
+        | "paid"
+        | "processing"
+        | "shipped"
+        | "delivered"
+        | "completed"
+        | "cancelled"
+        | "refunded"
+        | "disputed"
       order_status_new:
         | "pending"
         | "paid"
@@ -2170,6 +2508,16 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
+      appointment_status_enhanced: [
+        "pending",
+        "confirmed",
+        "in_progress",
+        "completed",
+        "client_confirmed",
+        "cancelled",
+        "no_show",
+        "disputed",
+      ],
       booking_status: [
         "pending",
         "confirmed",
@@ -2202,6 +2550,17 @@ export const Constants = {
         "shipped",
         "delivered",
         "cancelled",
+      ],
+      order_status_enhanced: [
+        "pending",
+        "paid",
+        "processing",
+        "shipped",
+        "delivered",
+        "completed",
+        "cancelled",
+        "refunded",
+        "disputed",
       ],
       order_status_new: [
         "pending",
