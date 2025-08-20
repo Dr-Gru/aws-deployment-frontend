@@ -324,7 +324,7 @@ export const useFinancialOperations = () => {
 
       if (error) throw error;
       
-      setPayoutRequests(prev => [data, ...prev]);
+      setPayoutRequests(prev => [data as PayoutRequest, ...prev]);
       toast.success('Payout request submitted');
       return data;
     } catch (error) {

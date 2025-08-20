@@ -20,6 +20,7 @@ import {
 } from 'lucide-react';
 import { useEnhancedOrders } from '@/hooks/useEnhancedOrders';
 import { useAppointments } from '@/hooks/useAppointments';
+import type { Database } from '@/integrations/supabase/types';
 import { useGlobalCurrency } from '@/hooks/useGlobalCurrency';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
@@ -32,14 +33,17 @@ interface OrderStatusUpdate {
   notes?: string;
 }
 
+type Order = Database['public']['Tables']['orders']['Row'];
+type Appointment = Database['public']['Tables']['appointments']['Row'];
+
 export const OrderTrackingSystem = () => {
   const { orders, updateOrderStatus, loading: ordersLoading } = useEnhancedOrders();
   const { appointments, updateAppointmentStatus, loading: appointmentsLoading } = useAppointments();
   const { formatPrice } = useGlobalCurrency();
   const { user, userProfile } = useAuth();
   
-  const [selectedOrder, setSelectedOrder] = useState<any>(null);
-  const [selectedAppointment, setSelectedAppointment] = useState<any>(null);
+  const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
+  const [selectedAppointment, setSelectedAppointment] = useState<Appointment | null>(null);
   const [statusNotes, setStatusNotes] = useState('');
 
   // Real-time subscriptions for orders and appointments
@@ -146,7 +150,7 @@ export const OrderTrackingSystem = () => {
 
   const handleOrderStatusUpdate = async (orderId: string, newStatus: string) => {
     try {
-      await updateOrderStatus(orderId, newStatus as any, statusNotes);
+      await updateOrderStatus(orderId, newStatus as any);
       setSelectedOrder(null);
       setStatusNotes('');
       toast.success('Order status updated successfully');
@@ -158,7 +162,7 @@ export const OrderTrackingSystem = () => {
 
   const handleAppointmentStatusUpdate = async (appointmentId: string, newStatus: string) => {
     try {
-      await updateAppointmentStatus(appointmentId, newStatus as any, statusNotes);
+      await updateAppointmentStatus(appointmentId, newStatus as any);
       setSelectedAppointment(null);
       setStatusNotes('');
       toast.success('Appointment status updated successfully');
@@ -191,21 +195,23 @@ export const OrderTrackingSystem = () => {
     }
   };
 
-  const canUpdateStatus = (item: any, type: 'order' | 'appointment') => {
+  const canUpdateStatus = (item: Order | Appointment, type: 'order' | 'appointment') => {
     if (type === 'order') {
-      return userProfile?.role === 'retailer' && item.retailer_id === user?.id;
+      return userProfile?.role === 'retailer' && (item as Order).retailer_id === user?.id;
     } else {
-      return userProfile?.role === 'vendor' && item.vendor_id === user?.id;
+      return userProfile?.role === 'vendor' && (item as Appointment).vendor_id === user?.id;
     }
   };
 
-  const canConfirmCompletion = (item: any, type: 'order' | 'appointment') => {
+  const canConfirmCompletion = (item: Order | Appointment, type: 'order' | 'appointment') => {
     if (type === 'order') {
-      return (item.user_id === user?.id || item.client_id === user?.id) && 
-             ['delivered'].includes(item.status_enhanced || item.status);
+      const order = item as Order;
+      return (order.user_id === user?.id || order.client_id === user?.id) && 
+             ['delivered'].includes(order.status_enhanced || order.status);
     } else {
-      return item.client_id === user?.id && 
-             ['completed'].includes(item.status_enhanced || item.status);
+      const appointment = item as Appointment;
+      return appointment.client_id === user?.id && 
+             ['completed'].includes(appointment.status_enhanced || appointment.status);
     }
   };
 
@@ -263,8 +269,8 @@ export const OrderTrackingSystem = () => {
                           <div>
                             <div className="flex items-center space-x-2">
                               <h4 className="font-medium">Order #{order.id.slice(-8)}</h4>
-                              <Badge className={getOrderStatusColor(order.status_enhanced || order.status)}>
-                                {(order.status_enhanced || order.status).replace('_', ' ')}
+                               <Badge className={getOrderStatusColor((order as any).status_enhanced || order.status)}>
+                                 {((order as any).status_enhanced || order.status).replace('_', ' ')}
                               </Badge>
                             </div>
                             <p className="text-sm text-muted-foreground">
@@ -276,11 +282,11 @@ export const OrderTrackingSystem = () => {
                           <p className="text-lg font-semibold">
                             {formatPrice(order.total_amount, order.currency)}
                           </p>
-                          {order.escrow_status && (
-                            <p className="text-sm text-muted-foreground">
-                              Escrow: {order.escrow_status}
-                            </p>
-                          )}
+                           {(order as any).escrow_status && (
+                             <p className="text-sm text-muted-foreground">
+                               Escrow: {(order as any).escrow_status}
+                             </p>
+                           )}
                         </div>
                       </div>
 
@@ -288,9 +294,9 @@ export const OrderTrackingSystem = () => {
                       <div className="mb-4">
                         <div className="flex justify-between text-sm text-muted-foreground mb-1">
                           <span>Order Progress</span>
-                          <span>{getOrderProgress(order.status_enhanced || order.status)}%</span>
-                        </div>
-                        <Progress value={getOrderProgress(order.status_enhanced || order.status)} className="h-2" />
+                           <span>{getOrderProgress((order as any).status_enhanced || order.status)}%</span>
+                         </div>
+                         <Progress value={getOrderProgress((order as any).status_enhanced || order.status)} className="h-2" />
                       </div>
 
                       {/* Shipping Information */}
@@ -318,7 +324,7 @@ export const OrderTrackingSystem = () => {
                         
                         <div className="flex space-x-2">
                           {/* Client can confirm completion */}
-                          {canConfirmCompletion(order, 'order') && (
+                          {canConfirmCompletion(order as any, 'order') && (
                             <Button
                               size="sm"
                               onClick={() => confirmCompletion('order', order.id)}
@@ -329,13 +335,13 @@ export const OrderTrackingSystem = () => {
                           )}
                           
                           {/* Retailer can update status */}
-                          {canUpdateStatus(order, 'order') && (
+                          {canUpdateStatus(order as any, 'order') && (
                             <Dialog>
                               <DialogTrigger asChild>
                                 <Button
                                   size="sm"
                                   variant="outline"
-                                  onClick={() => setSelectedOrder(order)}
+                                  onClick={() => setSelectedOrder(order as any)}
                                 >
                                   Update Status
                                 </Button>
@@ -431,8 +437,8 @@ export const OrderTrackingSystem = () => {
                           <div>
                             <div className="flex items-center space-x-2">
                               <h4 className="font-medium">Service Appointment</h4>
-                              <Badge className={getAppointmentStatusColor(appointment.status_enhanced || appointment.status)}>
-                                {(appointment.status_enhanced || appointment.status).replace('_', ' ')}
+                               <Badge className={getAppointmentStatusColor((appointment as any).status_enhanced || appointment.status)}>
+                                 {((appointment as any).status_enhanced || appointment.status).replace('_', ' ')}
                               </Badge>
                             </div>
                             <p className="text-sm text-muted-foreground">
@@ -442,13 +448,13 @@ export const OrderTrackingSystem = () => {
                         </div>
                         <div className="text-right">
                           <p className="text-lg font-semibold">
-                            {formatPrice(appointment.total_amount || appointment.price, appointment.currency)}
+                            {formatPrice(appointment.total_amount || (appointment as any).price, appointment.currency)}
                           </p>
-                          {appointment.escrow_status && (
-                            <p className="text-sm text-muted-foreground">
-                              Escrow: {appointment.escrow_status}
-                            </p>
-                          )}
+                           {(appointment as any).escrow_status && (
+                             <p className="text-sm text-muted-foreground">
+                               Escrow: {(appointment as any).escrow_status}
+                             </p>
+                           )}
                         </div>
                       </div>
 
@@ -456,9 +462,9 @@ export const OrderTrackingSystem = () => {
                       <div className="mb-4">
                         <div className="flex justify-between text-sm text-muted-foreground mb-1">
                           <span>Service Progress</span>
-                          <span>{getAppointmentProgress(appointment.status_enhanced || appointment.status)}%</span>
-                        </div>
-                        <Progress value={getAppointmentProgress(appointment.status_enhanced || appointment.status)} className="h-2" />
+                           <span>{getAppointmentProgress((appointment as any).status_enhanced || appointment.status)}%</span>
+                         </div>
+                         <Progress value={getAppointmentProgress((appointment as any).status_enhanced || appointment.status)} className="h-2" />
                       </div>
 
                       {/* Service Notes */}
@@ -481,7 +487,7 @@ export const OrderTrackingSystem = () => {
                         
                         <div className="flex space-x-2">
                           {/* Client can confirm completion */}
-                          {canConfirmCompletion(appointment, 'appointment') && (
+                          {canConfirmCompletion(appointment as any, 'appointment') && (
                             <Button
                               size="sm"
                               onClick={() => confirmCompletion('appointment', appointment.id)}
@@ -492,13 +498,13 @@ export const OrderTrackingSystem = () => {
                           )}
                           
                           {/* Vendor can update status */}
-                          {canUpdateStatus(appointment, 'appointment') && (
+                          {canUpdateStatus(appointment as any, 'appointment') && (
                             <Dialog>
                               <DialogTrigger asChild>
                                 <Button
                                   size="sm"
                                   variant="outline"
-                                  onClick={() => setSelectedAppointment(appointment)}
+                                  onClick={() => setSelectedAppointment(appointment as any)}
                                 >
                                   Update Status
                                 </Button>
