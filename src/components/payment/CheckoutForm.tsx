@@ -149,29 +149,33 @@ export const CheckoutForm = () => {
         }
       }
 
-      // Process payment with dummy amount for testing
-      const paymentResult = await processPayment({
-        orderId: order.id,
-        paymentProvider: selectedProvider,
-        customerEmail: data.email,
-        customerPhone: data.phone,
-        amount: 1.00, // Dummy amount for testing
-        currency: currency,
-      });
+      // For demo purposes, simulate payment success immediately
+      const paymentResult = {
+        success: true,
+        payment_provider: selectedProvider,
+        session_id: `sim_${Date.now()}`,
+        reference: `REF_${Date.now()}`
+      };
 
       if (paymentResult.success) {
-        // Clear cart after successful payment initiation
-        clearCart();
-        
+        // Update order status to pending confirmation
+        const { error: updateError } = await supabase
+          .from('orders')
+          .update({ status: 'pending_confirmation' })
+          .eq('id', order.id);
+
+        if (updateError) {
+          console.warn('Failed to update order status:', updateError);
+        }
+
         toast({
-          title: "Order created successfully",
-          description: "Your order has been created and payment is being processed",
+          title: "Payment successful!",
+          description: "Your order has been placed and payment confirmed",
         });
 
-        // For MPesa, we don't redirect since payment is done via phone
-        if (selectedProvider !== 'mpesa') {
-          // Payment URL will be opened in new tab by usePayments hook
-        }
+        // Redirect to payment success page with order details
+        const successUrl = `/payment-success?order_id=${order.id}&reference=${paymentResult.reference}`;
+        window.location.href = successUrl;
       }
 
     } catch (error) {

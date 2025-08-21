@@ -4,13 +4,37 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { CheckCircle, Home, ShoppingBag } from 'lucide-react';
 import { Navigation } from '@/components/layout/Navigation';
+import { useCart } from '@/hooks/useCart';
+import { supabase } from '@/integrations/supabase/client';
 
 const PaymentSuccess = () => {
   const [searchParams] = useSearchParams();
+  const { clearCart } = useCart();
   const [paymentDetails, setPaymentDetails] = useState({
     reference: searchParams.get('reference') || '',
     trxref: searchParams.get('trxref') || '',
+    orderId: searchParams.get('order_id') || '',
   });
+
+  useEffect(() => {
+    // Clear cart only after reaching success page (order confirmed)
+    const confirmOrder = async () => {
+      if (paymentDetails.orderId) {
+        // Update order status to confirmed
+        const { error } = await supabase
+          .from('orders')
+          .update({ status: 'confirmed' })
+          .eq('id', paymentDetails.orderId);
+
+        if (!error) {
+          // Only clear cart after successful order confirmation
+          clearCart();
+        }
+      }
+    };
+
+    confirmOrder();
+  }, [paymentDetails.orderId, clearCart]);
 
   return (
     <div className="min-h-screen bg-background">

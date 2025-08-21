@@ -2,38 +2,29 @@ import { useState, useCallback, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { toast } from '@/hooks/use-toast';
-import { useGlobalCurrency } from '@/hooks/useGlobalCurrency';
 
 export interface OrderItem {
   id: string;
-  order_id: string;
-  type: 'product' | 'service';
-  ref_id: string; // product_id or service_id
-  title: string;
+  product_id: string;
   quantity: number;
   unit_price: number;
-  subtotal: number;
-  currency: string;
+  total_price: number;
+  title?: string;
   product?: {
     name: string;
     image_url?: string;
     retailer_id: string;
   };
-  service?: {
-    name: string;
-    vendor_id: string;
-    duration_minutes: number;
-  };
 }
 
-export interface Order {
+export interface EnhancedOrder {
   id: string;
-  user_id?: string;
+  user_id: string;
   client_id?: string;
   retailer_id?: string;
+  status: 'pending' | 'pending_confirmation' | 'confirmed' | 'processing' | 'shipped' | 'delivered' | 'cancelled';
   total_amount: number;
   currency: string;
-  status: 'pending' | 'processing' | 'shipped' | 'delivered' | 'cancelled';
   customer_email: string;
   customer_phone?: string;
   shipping_address?: any;
@@ -41,35 +32,19 @@ export interface Order {
   created_at: string;
   updated_at: string;
   order_items?: OrderItem[];
-}
-
-export interface CreateOrderPayload {
-  items: {
-    type: 'product' | 'service';
-    ref_id: string;
-    title: string;
-    quantity: number;
-    unit_price: number;
-  }[];
-  customer_email: string;
-  customer_phone?: string;
-  shipping_address?: any;
-  notes?: string;
-  currency?: string;
+  client_profile?: {
+    full_name: string;
+    email: string;
+    phone?: string;
+  };
 }
 
 export const useEnhancedOrders = () => {
-  const [orders, setOrders] = useState<Order[]>([]);
+  const [orders, setOrders] = useState<EnhancedOrder[]>([]);
   const [loading, setLoading] = useState(false);
-  const { user } = useAuth();
-  const { currency: defaultCurrency } = useGlobalCurrency();
+  const { user, userProfile } = useAuth();
 
-  const fetchOrders = useCallback(async (filters?: {
-    status?: string;
-    dateFrom?: string;
-    dateTo?: string;
-    retailerId?: string;
-  }) => {
+  const fetchOrders = useCallback(async () => {
     if (!user) return;
 
     setLoading(true);
@@ -84,32 +59,28 @@ export const useEnhancedOrders = () => {
               name,
               image_url,
               retailer_id
-            ),
-            services (
-              name,
-              vendor_id,
-              duration_minutes
             )
+          ),
+          profiles!orders_user_id_fkey (
+            full_name,
+            email,
+            phone
           )
         `)
         .order('created_at', { ascending: false });
 
-      // Apply filters based on user role
-      const userProfile = user;
-      if (userProfile) {
-        // Role-based filtering will be handled by RLS policies
-        if (filters?.status) {
-          query = query.eq('status', filters.status as 'pending' | 'processing' | 'shipped' | 'delivered' | 'cancelled');
-        }
-        if (filters?.dateFrom) {
-          query = query.gte('created_at', filters.dateFrom);
-        }
-        if (filters?.dateTo) {
-          query = query.lte('created_at', filters.dateTo);
-        }
-        if (filters?.retailerId) {
-          query = query.eq('retailer_id', filters.retailerId);
-        }
+      // Filter based on user role
+      if (userProfile?.role === 'retailer') {
+        // Show orders for products from this retailer
+        query = query.or(`retailer_id.eq.${user.id},order_items.products.retailer_id.eq.${user.id}`);
+      } else if (userProfile?.role === 'client') {
+        // Show orders made by this client
+        query = query.eq('user_id', user.id);
+      } else if (userProfile?.role === 'admin') {
+        // Show all orders for admin
+      } else {
+        // For other roles, show orders they created
+        query = query.eq('user_id', user.id);
       }
 
       const { data, error } = await query;
@@ -118,7 +89,13 @@ export const useEnhancedOrders = () => {
         throw new Error(error.message);
       }
 
-      setOrders((data || []) as Order[]);
+      // Transform data to match expected structure
+      const transformedData = (data || []).map((order: any) => ({
+        ...order,
+        client_profile: order.profiles || null,
+      }));
+
+      setOrders(transformedData);
     } catch (error) {
       console.error('Error fetching orders:', error);
       toast({
@@ -129,84 +106,17 @@ export const useEnhancedOrders = () => {
     } finally {
       setLoading(false);
     }
-  }, [user]);
+  }, [user, userProfile]);
 
-  const createOrder = async (payload: CreateOrderPayload): Promise<Order | null> => {
-    try {
-      const currency = payload.currency || defaultCurrency;
-      const totalAmount = payload.items.reduce((sum, item) => 
-        sum + (item.unit_price * item.quantity), 0
-      );
-
-      // Create order
-      const { data: order, error: orderError } = await supabase
-        .from('orders')
-        .insert({
-          user_id: user?.id,
-          client_id: user?.id,
-          total_amount: totalAmount,
-          currency,
-          status: 'pending',
-          customer_email: payload.customer_email,
-          customer_phone: payload.customer_phone,
-          shipping_address: payload.shipping_address,
-          notes: payload.notes,
-        })
-        .select()
-        .single();
-
-      if (orderError) {
-        throw new Error(orderError.message);
-      }
-
-      // Create order items
-      const orderItems = payload.items.map(item => ({
-        order_id: order.id,
-        type: item.type,
-        ref_id: item.ref_id,
-        product_id: item.type === 'product' ? item.ref_id : null,
-        title: item.title,
-        quantity: item.quantity,
-        unit_price: item.unit_price,
-        total_price: item.unit_price * item.quantity,
-        subtotal: item.unit_price * item.quantity,
-        currency,
-      }));
-
-      const { error: itemsError } = await supabase
-        .from('order_items')
-        .insert(orderItems);
-
-      if (itemsError) {
-        throw new Error(itemsError.message);
-      }
-
-      toast({
-        title: "Success",
-        description: "Order created successfully",
-      });
-
-      await fetchOrders();
-      return order as Order;
-    } catch (error) {
-      console.error('Error creating order:', error);
-      toast({
-        title: "Error",
-        description: "Failed to create order",
-        variant: "destructive",
-      });
-      return null;
-    }
-  };
-
-  const updateOrderStatus = async (
-    orderId: string, 
-    status: 'pending' | 'processing' | 'shipped' | 'delivered' | 'cancelled'
-  ): Promise<boolean> => {
+  const updateOrderStatus = async (orderId: string, newStatus: EnhancedOrder['status'], notes?: string) => {
     try {
       const { error } = await supabase
         .from('orders')
-        .update({ status })
+        .update({ 
+          status: newStatus, 
+          updated_at: new Date().toISOString(),
+          ...(notes && { notes })
+        })
         .eq('id', orderId);
 
       if (error) {
@@ -214,54 +124,70 @@ export const useEnhancedOrders = () => {
       }
 
       toast({
-        title: "Success",
-        description: "Order status updated successfully",
+        title: "Order updated",
+        description: `Order status changed to ${newStatus.replace('_', ' ')}`,
       });
 
+      // Refresh orders
       await fetchOrders();
-      return true;
     } catch (error) {
-      console.error('Error updating order status:', error);
+      console.error('Error updating order:', error);
       toast({
         title: "Error",
         description: "Failed to update order status",
         variant: "destructive",
       });
-      return false;
     }
   };
 
-  const getOrdersByStatus = (status: string): Order[] => {
-    return orders.filter(order => order.status === status);
-  };
+  const getOrderById = async (orderId: string): Promise<EnhancedOrder | null> => {
+    try {
+      const { data, error } = await supabase
+        .from('orders')
+        .select(`
+          *,
+          order_items (
+            *,
+            products (
+              name,
+              image_url,
+              retailer_id
+            )
+          ),
+          profiles!orders_user_id_fkey (
+            full_name,
+            email,
+            phone
+          )
+        `)
+        .eq('id', orderId)
+        .single();
 
-  const getOrderStats = () => {
-    return {
-      total: orders.length,
-      pending: orders.filter(o => o.status === 'pending').length,
-      processing: orders.filter(o => o.status === 'processing').length,
-      shipped: orders.filter(o => o.status === 'shipped').length,
-      delivered: orders.filter(o => o.status === 'delivered').length,
-      cancelled: orders.filter(o => o.status === 'cancelled').length,
-      totalRevenue: orders
-        .filter(o => o.status === 'delivered')
-        .reduce((sum, o) => sum + o.total_amount, 0),
-    };
+      if (error) {
+        throw new Error(error.message);
+      }
+
+      return {
+        ...data,
+        client_profile: data.profiles || null,
+      };
+    } catch (error) {
+      console.error('Error fetching order:', error);
+      return null;
+    }
   };
 
   useEffect(() => {
     if (user) {
       fetchOrders();
     }
-  }, [user, fetchOrders]);
+  }, [fetchOrders, user]);
 
   return {
     orders,
     loading,
     fetchOrders,
-    createOrder,
     updateOrderStatus,
-    getOrdersByStatus,
-    getOrderStats,
+    getOrderById,
   };
 };

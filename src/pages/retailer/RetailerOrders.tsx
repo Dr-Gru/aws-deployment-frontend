@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Separator } from '@/components/ui/separator';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { 
   ShoppingCart, 
   Package, 
@@ -17,7 +18,7 @@ import {
   User,
   Truck
 } from 'lucide-react';
-import { useOrders } from '@/hooks/useOrders';
+import { useEnhancedOrders } from '@/hooks/useEnhancedOrders';
 import {
   Dialog,
   DialogContent,
@@ -50,99 +51,14 @@ interface OrderDetailsProps {
 }
 
 const RetailerOrders = () => {
-  const { orders, loading } = useOrders();
+  const { orders, loading, updateOrderStatus } = useEnhancedOrders();
   const [searchQuery, setSearchQuery] = useState('');
-  const [selectedOrder, setSelectedOrder] = useState<OrderDetailsProps | null>(null);
+  const [selectedOrder, setSelectedOrder] = useState<any | null>(null);
   const [detailsOpen, setDetailsOpen] = useState(false);
 
-  // Mock data for demonstration - in production this would come from useOrders hook
-  const mockOrders: OrderDetailsProps[] = [
-    {
-      orderId: 'ORD-001',
-      customerName: 'Sarah Johnson',
-      customerEmail: 'sarah@email.com',
-      items: [
-        { id: '1', name: 'Hydrating Face Serum', quantity: 2, price: 29.99, image_url: '/placeholder.svg' },
-        { id: '2', name: 'Vitamin C Moisturizer', quantity: 1, price: 34.99 }
-      ],
-      total: 94.97,
-      status: 'delivered',
-      date: '2024-01-15',
-      shippingAddress: {
-        street: '123 Main St',
-        city: 'New York',
-        state: 'NY',
-        zipCode: '10001'
-      },
-      notes: 'Please handle with care'
-    },
-    {
-      orderId: 'ORD-002',
-      customerName: 'Michael Brown',
-      customerEmail: 'michael@email.com',
-      items: [
-        { id: '3', name: 'Organic Lip Balm', quantity: 3, price: 12.99 },
-        { id: '4', name: 'Hair Growth Serum', quantity: 1, price: 45.99 }
-      ],
-      total: 84.96,
-      status: 'shipped',
-      date: '2024-01-14',
-      shippingAddress: {
-        street: '456 Oak Ave',
-        city: 'Los Angeles',
-        state: 'CA',
-        zipCode: '90210'
-      }
-    },
-    {
-      orderId: 'ORD-003',
-      customerName: 'Emily Davis',
-      customerEmail: 'emily@email.com',
-      items: [
-        { id: '5', name: 'Anti-Aging Cream', quantity: 1, price: 59.99 },
-        { id: '6', name: 'Cleansing Oil', quantity: 2, price: 24.99 }
-      ],
-      total: 109.97,
-      status: 'processing',
-      date: '2024-01-13',
-      shippingAddress: {
-        street: '789 Pine St',
-        city: 'Chicago',
-        state: 'IL',
-        zipCode: '60601'
-      }
-    },
-    {
-      orderId: 'ORD-004',
-      customerName: 'James Wilson',
-      customerEmail: 'james@email.com',
-      items: [
-        { id: '7', name: 'Sunscreen SPF 50', quantity: 2, price: 19.99 }
-      ],
-      total: 39.98,
-      status: 'pending',
-      date: '2024-01-12',
-      shippingAddress: {
-        street: '321 Elm St',
-        city: 'Miami',
-        state: 'FL',
-        zipCode: '33101'
-      }
-    },
-    {
-      orderId: 'ORD-005',
-      customerName: 'Lisa Anderson',
-      customerEmail: 'lisa@email.com',
-      items: [
-        { id: '8', name: 'Makeup Remover', quantity: 1, price: 16.99 },
-        { id: '9', name: 'Face Mask Set', quantity: 1, price: 28.99 }
-      ],
-      total: 45.98,
-      status: 'cancelled',
-      date: '2024-01-11',
-      notes: 'Customer requested cancellation'
-    }
-  ];
+  const handleStatusUpdate = async (orderId: string, newStatus: string) => {
+    await updateOrderStatus(orderId, newStatus);
+  };
 
   const getStatusIcon = (status: string) => {
     switch (status) {
@@ -164,7 +80,9 @@ const RetailerOrders = () => {
   const getStatusColor = (status: string) => {
     switch (status) {
       case 'pending':
+      case 'pending_confirmation':
         return 'secondary';
+      case 'confirmed':
       case 'processing':
         return 'default';
       case 'shipped':
@@ -178,21 +96,21 @@ const RetailerOrders = () => {
     }
   };
 
-  const handleViewDetails = (order: OrderDetailsProps) => {
+  const handleViewDetails = (order: any) => {
     setSelectedOrder(order);
     setDetailsOpen(true);
   };
 
-  const filteredOrders = mockOrders.filter(order =>
-    order.orderId.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    order.customerName.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    order.customerEmail.toLowerCase().includes(searchQuery.toLowerCase())
+  const filteredOrders = orders.filter(order =>
+    order.id.toLowerCase().includes(searchQuery.toLowerCase()) ||
+    order.customer_email.toLowerCase().includes(searchQuery.toLowerCase()) ||
+    (order.client_profile?.full_name || '').toLowerCase().includes(searchQuery.toLowerCase())
   );
 
-  const pendingOrders = mockOrders.filter(o => o.status === 'pending');
-  const processingOrders = mockOrders.filter(o => o.status === 'processing');
-  const shippedOrders = mockOrders.filter(o => o.status === 'shipped');
-  const totalRevenue = mockOrders.reduce((sum, order) => order.status !== 'cancelled' ? sum + order.total : sum, 0);
+  const pendingOrders = orders.filter(o => o.status === 'pending' || o.status === 'confirmed');
+  const processingOrders = orders.filter(o => o.status === 'processing');
+  const shippedOrders = orders.filter(o => o.status === 'shipped');
+  const totalRevenue = orders.reduce((sum, order) => order.status !== 'cancelled' ? sum + order.total_amount : sum, 0);
 
   if (loading) {
     return (
@@ -223,7 +141,7 @@ const RetailerOrders = () => {
             <CardTitle className="text-sm font-medium">Total Orders</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{mockOrders.length}</div>
+            <div className="text-2xl font-bold">{orders.length}</div>
             <p className="text-xs text-muted-foreground">All customer orders</p>
           </CardContent>
         </Card>
@@ -296,43 +214,60 @@ const RetailerOrders = () => {
           ) : (
             <div className="space-y-4">
               {filteredOrders.map((order) => (
-                <div key={order.orderId} className="flex items-center justify-between p-4 border rounded-lg">
+                <div key={order.id} className="flex items-center justify-between p-4 border rounded-lg">
                   <div className="flex items-center space-x-4">
                     <div className="w-12 h-12 bg-muted rounded-lg flex items-center justify-center">
                       {getStatusIcon(order.status)}
                     </div>
                     <div className="space-y-1">
                       <div className="flex items-center gap-2">
-                        <p className="font-medium">{order.orderId}</p>
+                        <p className="font-medium">#{order.id.slice(0, 8)}</p>
                         <Badge variant={getStatusColor(order.status)} className="text-xs">
-                          {order.status.charAt(0).toUpperCase() + order.status.slice(1)}
+                          {order.status.replace('_', ' ').charAt(0).toUpperCase() + order.status.replace('_', ' ').slice(1)}
                         </Badge>
                       </div>
                       <div className="flex items-center gap-4 text-sm text-muted-foreground">
                         <span className="flex items-center gap-1">
                           <User className="h-3 w-3" />
-                          {order.customerName}
+                          {order.client_profile?.full_name || order.customer_email}
                         </span>
                         <span className="flex items-center gap-1">
                           <Calendar className="h-3 w-3" />
-                          {new Date(order.date).toLocaleDateString()}
+                          {new Date(order.created_at).toLocaleDateString()}
                         </span>
                         <span className="flex items-center gap-1">
                           <Package className="h-3 w-3" />
-                          {order.items.length} items
+                          {order.order_items?.length || 0} items
                         </span>
                       </div>
                     </div>
                   </div>
                   <div className="flex items-center space-x-4">
                     <div className="text-right">
-                      <p className="font-semibold">${order.total.toFixed(2)}</p>
-                      <p className="text-sm text-muted-foreground">{order.customerEmail}</p>
+                      <p className="font-semibold">${order.total_amount.toFixed(2)}</p>
+                      <p className="text-sm text-muted-foreground">{order.customer_email}</p>
                     </div>
-                    <Button variant="outline" size="sm" onClick={() => handleViewDetails(order)}>
-                      <Eye className="h-4 w-4 mr-2" />
-                      View Details
-                    </Button>
+                    <div className="flex gap-2">
+                      <Select
+                        value={order.status}
+                        onValueChange={(value) => handleStatusUpdate(order.id, value)}
+                      >
+                        <SelectTrigger className="w-32">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="confirmed">Confirmed</SelectItem>
+                          <SelectItem value="processing">Processing</SelectItem>
+                          <SelectItem value="shipped">Shipped</SelectItem>
+                          <SelectItem value="delivered">Delivered</SelectItem>
+                          <SelectItem value="cancelled">Cancelled</SelectItem>
+                        </SelectContent>
+                      </Select>
+                      <Button variant="outline" size="sm" onClick={() => handleViewDetails(order)}>
+                        <Eye className="h-4 w-4 mr-2" />
+                        View Details
+                      </Button>
+                    </div>
                   </div>
                 </div>
               ))}
@@ -347,7 +282,7 @@ const RetailerOrders = () => {
           <DialogHeader>
             <DialogTitle>Order Details</DialogTitle>
             <DialogDescription>
-              {selectedOrder?.orderId}
+              #{selectedOrder?.id.slice(0, 8)}
             </DialogDescription>
           </DialogHeader>
           
@@ -360,16 +295,16 @@ const RetailerOrders = () => {
                     <div className="flex justify-between">
                       <span>Status:</span>
                       <Badge variant={getStatusColor(selectedOrder.status)}>
-                        {selectedOrder.status.charAt(0).toUpperCase() + selectedOrder.status.slice(1)}
+                        {selectedOrder.status.replace('_', ' ').charAt(0).toUpperCase() + selectedOrder.status.replace('_', ' ').slice(1)}
                       </Badge>
                     </div>
                     <div className="flex justify-between">
                       <span>Order Date:</span>
-                      <span>{new Date(selectedOrder.date).toLocaleDateString()}</span>
+                      <span>{new Date(selectedOrder.created_at).toLocaleDateString()}</span>
                     </div>
                     <div className="flex justify-between">
                       <span>Items:</span>
-                      <span>{selectedOrder.items.length} products</span>
+                      <span>{selectedOrder.order_items?.length || 0} products</span>
                     </div>
                   </div>
                 </div>
@@ -379,12 +314,18 @@ const RetailerOrders = () => {
                   <div className="space-y-2 text-sm">
                     <div className="flex justify-between">
                       <span>Name:</span>
-                      <span>{selectedOrder.customerName}</span>
+                      <span>{selectedOrder.client_profile?.full_name || 'N/A'}</span>
                     </div>
                     <div className="flex justify-between">
                       <span>Email:</span>
-                      <span>{selectedOrder.customerEmail}</span>
+                      <span>{selectedOrder.customer_email}</span>
                     </div>
+                    {selectedOrder.customer_phone && (
+                      <div className="flex justify-between">
+                        <span>Phone:</span>
+                        <span>{selectedOrder.customer_phone}</span>
+                      </div>
+                    )}
                   </div>
                 </div>
               </div>
@@ -394,35 +335,35 @@ const RetailerOrders = () => {
               <div>
                 <h4 className="font-medium mb-2">Order Items</h4>
                 <div className="space-y-2">
-                  {selectedOrder.items.map((item) => (
+                  {selectedOrder.order_items?.map((item) => (
                     <div key={item.id} className="flex items-center justify-between p-2 border rounded">
                       <div className="flex items-center gap-3">
                         <div className="w-10 h-10 bg-muted rounded flex items-center justify-center">
-                          {item.image_url ? (
-                            <img src={item.image_url} alt={item.name} className="w-full h-full object-cover rounded" />
+                          {item.product?.image_url ? (
+                            <img src={item.product.image_url} alt={item.product.name} className="w-full h-full object-cover rounded" />
                           ) : (
                             <Package className="h-4 w-4 text-muted-foreground" />
                           )}
                         </div>
                         <div>
-                          <p className="font-medium text-sm">{item.name}</p>
+                          <p className="font-medium text-sm">{item.product?.name || item.title}</p>
                           <p className="text-xs text-muted-foreground">Qty: {item.quantity}</p>
                         </div>
                       </div>
-                      <p className="font-medium">${(item.price * item.quantity).toFixed(2)}</p>
+                      <p className="font-medium">${item.total_price.toFixed(2)}</p>
                     </div>
                   ))}
                 </div>
               </div>
 
-              {selectedOrder.shippingAddress && (
+              {selectedOrder.shipping_address && (
                 <>
                   <Separator />
                   <div>
                     <h4 className="font-medium mb-2">Shipping Address</h4>
                     <div className="text-sm">
-                      <p>{selectedOrder.shippingAddress.street}</p>
-                      <p>{selectedOrder.shippingAddress.city}, {selectedOrder.shippingAddress.state} {selectedOrder.shippingAddress.zipCode}</p>
+                      <p>{selectedOrder.shipping_address.address}</p>
+                      <p>{selectedOrder.shipping_address.city}</p>
                     </div>
                   </div>
                 </>
@@ -434,7 +375,7 @@ const RetailerOrders = () => {
                 <h4 className="font-medium mb-2">Order Total</h4>
                 <div className="flex justify-between font-semibold">
                   <span>Total:</span>
-                  <span>${selectedOrder.total.toFixed(2)}</span>
+                  <span>${selectedOrder.total_amount.toFixed(2)}</span>
                 </div>
               </div>
 
@@ -447,6 +388,27 @@ const RetailerOrders = () => {
                   </div>
                 </>
               )}
+
+              <Separator />
+
+              <div>
+                <h4 className="font-medium mb-2">Update Status</h4>
+                <Select
+                  value={selectedOrder.status}
+                  onValueChange={(value) => handleStatusUpdate(selectedOrder.id, value)}
+                >
+                  <SelectTrigger className="w-full">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="confirmed">Confirmed</SelectItem>
+                    <SelectItem value="processing">Processing</SelectItem>
+                    <SelectItem value="shipped">Shipped</SelectItem>
+                    <SelectItem value="delivered">Delivered</SelectItem>
+                    <SelectItem value="cancelled">Cancelled</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
             </div>
           )}
         </DialogContent>
