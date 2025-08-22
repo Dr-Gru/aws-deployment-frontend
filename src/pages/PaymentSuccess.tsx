@@ -23,7 +23,7 @@ const PaymentSuccess = () => {
         // Update order status to confirmed
         const { error } = await supabase
           .from('orders')
-          .update({ status: 'confirmed' })
+          .update({ status: 'processing' as any })
           .eq('id', paymentDetails.orderId);
 
         if (!error) {

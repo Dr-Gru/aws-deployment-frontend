@@ -22,7 +22,7 @@ export interface EnhancedOrder {
   user_id: string;
   client_id?: string;
   retailer_id?: string;
-  status: 'pending' | 'pending_confirmation' | 'confirmed' | 'processing' | 'shipped' | 'delivered' | 'cancelled';
+  status: string;
   total_amount: number;
   currency: string;
   customer_email: string;
@@ -36,7 +36,7 @@ export interface EnhancedOrder {
     full_name: string;
     email: string;
     phone?: string;
-  };
+  } | null;
 }
 
 export const useEnhancedOrders = () => {
@@ -60,11 +60,6 @@ export const useEnhancedOrders = () => {
               image_url,
               retailer_id
             )
-          ),
-          profiles!orders_user_id_fkey (
-            full_name,
-            email,
-            phone
           )
         `)
         .order('created_at', { ascending: false });
@@ -92,7 +87,7 @@ export const useEnhancedOrders = () => {
       // Transform data to match expected structure
       const transformedData = (data || []).map((order: any) => ({
         ...order,
-        client_profile: order.profiles || null,
+        client_profile: null, // We'll fetch this separately if needed
       }));
 
       setOrders(transformedData);
@@ -108,16 +103,16 @@ export const useEnhancedOrders = () => {
     }
   }, [user, userProfile]);
 
-  const updateOrderStatus = async (orderId: string, newStatus: EnhancedOrder['status'], notes?: string) => {
+  const updateOrderStatus = async (orderId: string, newStatus: string, notes?: string) => {
     try {
-      const { error } = await supabase
-        .from('orders')
-        .update({ 
-          status: newStatus, 
-          updated_at: new Date().toISOString(),
-          ...(notes && { notes })
-        })
-        .eq('id', orderId);
+        const { error } = await supabase
+          .from('orders')
+          .update({ 
+            status: newStatus as any, 
+            updated_at: new Date().toISOString(),
+            ...(notes && { notes })
+          })
+          .eq('id', orderId);
 
       if (error) {
         throw new Error(error.message);
@@ -153,11 +148,6 @@ export const useEnhancedOrders = () => {
               image_url,
               retailer_id
             )
-          ),
-          profiles!orders_user_id_fkey (
-            full_name,
-            email,
-            phone
           )
         `)
         .eq('id', orderId)
@@ -169,7 +159,7 @@ export const useEnhancedOrders = () => {
 
       return {
         ...data,
-        client_profile: data.profiles || null,
+        client_profile: null, // We'll fetch this separately if needed
       };
     } catch (error) {
       console.error('Error fetching order:', error);

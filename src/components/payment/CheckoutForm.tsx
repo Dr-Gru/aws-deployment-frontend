@@ -161,7 +161,7 @@ export const CheckoutForm = () => {
         // Update order status to pending confirmation
         const { error: updateError } = await supabase
           .from('orders')
-          .update({ status: 'pending_confirmation' })
+          .update({ status: 'pending' as any })
           .eq('id', order.id);
 
         if (updateError) {

@@ -1,147 +1,180 @@
-import React, { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { useOrders, type Order } from '@/hooks/useOrders';
-import { format } from 'date-fns';
-import { Package, Eye, Calendar, DollarSign } from 'lucide-react';
+import { Input } from '@/components/ui/input';
+import { Separator } from '@/components/ui/separator';
+import { 
+  ShoppingCart, 
+  Package, 
+  Clock, 
+  CheckCircle, 
+  XCircle, 
+  Eye,
+  Search,
+  Calendar,
+  User,
+  Truck
+} from 'lucide-react';
+import { useEnhancedOrders } from '@/hooks/useEnhancedOrders';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 
 export const OrderHistory = () => {
-  const { orders, loading, fetchOrders } = useOrders();
-  const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
-  const [dialogOpen, setDialogOpen] = useState(false);
+  const { orders, loading } = useEnhancedOrders();
+  const [searchQuery, setSearchQuery] = useState('');
+  const [selectedOrder, setSelectedOrder] = useState<any | null>(null);
+  const [detailsOpen, setDetailsOpen] = useState(false);
 
-  useEffect(() => {
-    fetchOrders();
-  }, [fetchOrders]);
-
-  const getStatusColor = (status: string) => {
-    switch (status.toLowerCase()) {
-      case 'delivered':
-        return 'default';
-      case 'shipped':
-        return 'secondary';
+  const getStatusIcon = (status: string) => {
+    switch (status) {
       case 'pending':
-        return 'outline';
+      case 'pending_confirmation':
+        return <Clock className="h-4 w-4" />;
+      case 'confirmed':
+      case 'processing':
+        return <Package className="h-4 w-4" />;
+      case 'shipped':
+        return <Truck className="h-4 w-4" />;
+      case 'delivered':
+        return <CheckCircle className="h-4 w-4" />;
       case 'cancelled':
-        return 'destructive';
+        return <XCircle className="h-4 w-4" />;
       default:
-        return 'outline';
+        return <Clock className="h-4 w-4" />;
     }
   };
 
-  const formatCurrency = (amount: number, currency: string) => {
-    return new Intl.NumberFormat('en-US', {
-      style: 'currency',
-      currency: currency,
-    }).format(amount);
+  const getStatusColor = (status: string) => {
+    switch (status) {
+      case 'pending':
+      case 'pending_confirmation':
+        return 'secondary';
+      case 'confirmed':
+      case 'processing':
+        return 'default';
+      case 'shipped':
+        return 'default';
+      case 'delivered':
+        return 'default';
+      case 'cancelled':
+        return 'destructive';
+      default:
+        return 'secondary';
+    }
   };
 
-  const handleViewDetails = (order: Order) => {
+  const handleViewDetails = (order: any) => {
     setSelectedOrder(order);
-    setDialogOpen(true);
+    setDetailsOpen(true);
   };
+
+  const filteredOrders = orders.filter(order =>
+    order.id.toLowerCase().includes(searchQuery.toLowerCase()) ||
+    order.customer_email.toLowerCase().includes(searchQuery.toLowerCase())
+  );
 
   if (loading) {
     return (
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Package className="h-5 w-5" />
-            Order History
-          </CardTitle>
-          <CardDescription>Your past and current orders</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <div className="space-y-4">
-            {[...Array(3)].map((_, i) => (
-              <div key={i} className="animate-pulse">
-                <div className="h-24 bg-muted rounded-lg"></div>
-              </div>
-            ))}
-          </div>
-        </CardContent>
-      </Card>
+      <div className="space-y-6">
+        <div className="text-center py-12">
+          <p>Loading orders...</p>
+        </div>
+      </div>
     );
   }
 
   return (
-    <>
+    <div className="space-y-6">
+      <div className="flex justify-between items-start">
+        <div>
+          <h2 className="text-2xl font-bold">Order History</h2>
+          <p className="text-muted-foreground">Track and view your past orders</p>
+        </div>
+      </div>
+
+      {/* Search */}
+      <Card>
+        <CardContent className="pt-6">
+          <div className="relative">
+            <Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+            <Input 
+              placeholder="Search orders by ID or email..." 
+              className="pl-10"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+            />
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Orders List */}
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <Package className="h-5 w-5" />
-            Order History
+            <ShoppingCart className="h-5 w-5" />
+            Your Orders
           </CardTitle>
-          <CardDescription>Your past and current orders</CardDescription>
+          <CardDescription>View and track your order history</CardDescription>
         </CardHeader>
         <CardContent>
-          {orders.length === 0 ? (
-            <div className="text-center py-8">
-              <Package className="mx-auto h-12 w-12 text-muted-foreground mb-4" />
-              <p className="text-muted-foreground">No orders found</p>
-              <p className="text-sm text-muted-foreground">Your order history will appear here</p>
+          {filteredOrders.length === 0 ? (
+            <div className="text-center py-12">
+              <ShoppingCart className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
+              <h3 className="text-lg font-semibold mb-2">
+                {searchQuery ? 'No orders found' : 'No orders yet'}
+              </h3>
+              <p className="text-muted-foreground mb-4">
+                {searchQuery ? 'Try adjusting your search criteria' : 'Start shopping to see your orders here'}
+              </p>
+              {!searchQuery && (
+                <Button asChild>
+                  <a href="/shop">Start Shopping</a>
+                </Button>
+              )}
             </div>
           ) : (
             <div className="space-y-4">
-              {orders.map((order) => (
-                <div key={order.id} className="border rounded-lg p-4 space-y-3">
-                  <div className="flex items-start justify-between">
-                    <div className="space-y-2">
+              {filteredOrders.map((order) => (
+                <div key={order.id} className="flex items-center justify-between p-4 border rounded-lg">
+                  <div className="flex items-center space-x-4">
+                    <div className="w-12 h-12 bg-muted rounded-lg flex items-center justify-center">
+                      {getStatusIcon(order.status)}
+                    </div>
+                    <div className="space-y-1">
                       <div className="flex items-center gap-2">
-                        <span className="font-medium">Order #{order.id.slice(0, 8)}</span>
-                        <Badge variant={getStatusColor(order.status)} className="capitalize">
-                          {order.status}
+                        <p className="font-medium">#{order.id.slice(0, 8)}</p>
+                        <Badge variant={getStatusColor(order.status)} className="text-xs">
+                          {order.status.replace('_', ' ').charAt(0).toUpperCase() + order.status.replace('_', ' ').slice(1)}
                         </Badge>
                       </div>
                       <div className="flex items-center gap-4 text-sm text-muted-foreground">
-                        <div className="flex items-center gap-1">
+                        <span className="flex items-center gap-1">
                           <Calendar className="h-3 w-3" />
-                          {format(new Date(order.created_at), 'MMM dd, yyyy')}
-                        </div>
-                        <div className="flex items-center gap-1">
-                          <DollarSign className="h-3 w-3" />
-                          {formatCurrency(order.total_amount, order.currency)}
-                        </div>
+                          {new Date(order.created_at).toLocaleDateString()}
+                        </span>
+                        <span className="flex items-center gap-1">
+                          <Package className="h-3 w-3" />
+                          {order.order_items?.length || 0} items
+                        </span>
                       </div>
                     </div>
-                    <Button 
-                      variant="outline" 
-                      size="sm"
-                      onClick={() => handleViewDetails(order)}
-                    >
-                      <Eye className="h-3 w-3 mr-1" />
+                  </div>
+                  <div className="flex items-center space-x-4">
+                    <div className="text-right">
+                      <p className="font-semibold">${order.total_amount.toFixed(2)}</p>
+                      <p className="text-sm text-muted-foreground">{order.currency}</p>
+                    </div>
+                    <Button variant="outline" size="sm" onClick={() => handleViewDetails(order)}>
+                      <Eye className="h-4 w-4 mr-2" />
                       View Details
                     </Button>
                   </div>
-                  
-                  {order.order_items && order.order_items.length > 0 && (
-                    <div className="flex gap-2 pt-2 border-t">
-                      {order.order_items.slice(0, 3).map((item) => (
-                        <div key={item.id} className="flex items-center gap-2 text-sm text-muted-foreground">
-                          <div className="w-8 h-8 bg-muted rounded flex items-center justify-center">
-                            {item.product?.image_url ? (
-                              <img 
-                                src={item.product.image_url} 
-                                alt={item.product.name}
-                                className="w-full h-full object-cover rounded"
-                              />
-                            ) : (
-                              <Package className="h-3 w-3" />
-                            )}
-                          </div>
-                          <span>{item.product?.name}</span>
-                          <span>x{item.quantity}</span>
-                        </div>
-                      ))}
-                      {order.order_items.length > 3 && (
-                        <span className="text-sm text-muted-foreground">
-                          +{order.order_items.length - 3} more
-                        </span>
-                      )}
-                    </div>
-                  )}
                 </div>
               ))}
             </div>
@@ -149,91 +182,118 @@ export const OrderHistory = () => {
         </CardContent>
       </Card>
 
-      <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
+      {/* Order Details Modal */}
+      <Dialog open={detailsOpen} onOpenChange={setDetailsOpen}>
         <DialogContent className="max-w-2xl">
           <DialogHeader>
             <DialogTitle>Order Details</DialogTitle>
             <DialogDescription>
-              Order #{selectedOrder?.id.slice(0, 8)} - {selectedOrder && format(new Date(selectedOrder.created_at), 'MMM dd, yyyy')}
+              #{selectedOrder?.id.slice(0, 8)}
             </DialogDescription>
           </DialogHeader>
+          
           {selectedOrder && (
-            <div className="space-y-6">
+            <div className="space-y-4">
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <p className="text-sm font-medium">Status</p>
-                  <Badge variant={getStatusColor(selectedOrder.status)} className="capitalize">
-                    {selectedOrder.status}
-                  </Badge>
+                  <h4 className="font-medium mb-2">Order Information</h4>
+                  <div className="space-y-2 text-sm">
+                    <div className="flex justify-between">
+                      <span>Status:</span>
+                      <Badge variant={getStatusColor(selectedOrder.status)}>
+                        {selectedOrder.status.replace('_', ' ').charAt(0).toUpperCase() + selectedOrder.status.replace('_', ' ').slice(1)}
+                      </Badge>
+                    </div>
+                    <div className="flex justify-between">
+                      <span>Order Date:</span>
+                      <span>{new Date(selectedOrder.created_at).toLocaleDateString()}</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span>Items:</span>
+                      <span>{selectedOrder.order_items?.length || 0} products</span>
+                    </div>
+                  </div>
                 </div>
+                
                 <div>
-                  <p className="text-sm font-medium">Total Amount</p>
-                  <p className="text-lg font-semibold">
-                    {formatCurrency(selectedOrder.total_amount, selectedOrder.currency)}
-                  </p>
+                  <h4 className="font-medium mb-2">Shipping</h4>
+                  <div className="space-y-2 text-sm">
+                    <div className="flex justify-between">
+                      <span>Email:</span>
+                      <span>{selectedOrder.customer_email}</span>
+                    </div>
+                    {selectedOrder.customer_phone && (
+                      <div className="flex justify-between">
+                        <span>Phone:</span>
+                        <span>{selectedOrder.customer_phone}</span>
+                      </div>
+                    )}
+                  </div>
                 </div>
               </div>
 
-              {selectedOrder.order_items && (
-                <div>
-                  <h4 className="font-medium mb-3">Items</h4>
-                  <div className="space-y-2">
-                    {selectedOrder.order_items.map((item) => (
-                      <div key={item.id} className="flex items-center justify-between p-3 border rounded">
-                        <div className="flex items-center gap-3">
-                          <div className="w-12 h-12 bg-muted rounded flex items-center justify-center">
-                            {item.product?.image_url ? (
-                              <img 
-                                src={item.product.image_url} 
-                                alt={item.product.name}
-                                className="w-full h-full object-cover rounded"
-                              />
-                            ) : (
-                              <Package className="h-4 w-4" />
-                            )}
-                          </div>
-                          <div>
-                            <p className="font-medium">{item.product?.name}</p>
-                            <p className="text-sm text-muted-foreground">
-                              Quantity: {item.quantity}
-                            </p>
-                          </div>
+              <Separator />
+
+              <div>
+                <h4 className="font-medium mb-2">Order Items</h4>
+                <div className="space-y-2">
+                  {selectedOrder.order_items?.map((item: any) => (
+                    <div key={item.id} className="flex items-center justify-between p-2 border rounded">
+                      <div className="flex items-center gap-3">
+                        <div className="w-10 h-10 bg-muted rounded flex items-center justify-center">
+                          {item.product?.image_url ? (
+                            <img src={item.product.image_url} alt={item.product.name} className="w-full h-full object-cover rounded" />
+                          ) : (
+                            <Package className="h-4 w-4 text-muted-foreground" />
+                          )}
                         </div>
-                        <div className="text-right">
-                          <p className="font-medium">
-                            {formatCurrency(item.total_price, selectedOrder.currency)}
-                          </p>
-                          <p className="text-sm text-muted-foreground">
-                            {formatCurrency(item.unit_price, selectedOrder.currency)} each
-                          </p>
+                        <div>
+                          <p className="font-medium text-sm">{item.product?.name || item.title}</p>
+                          <p className="text-xs text-muted-foreground">Qty: {item.quantity}</p>
                         </div>
                       </div>
-                    ))}
-                  </div>
+                      <p className="font-medium">${item.total_price.toFixed(2)}</p>
+                    </div>
+                  ))}
                 </div>
-              )}
+              </div>
 
               {selectedOrder.shipping_address && (
-                <div>
-                  <h4 className="font-medium mb-2">Shipping Address</h4>
-                  <div className="text-sm text-muted-foreground">
-                    <p>{selectedOrder.shipping_address.street}</p>
-                    <p>{selectedOrder.shipping_address.city}, {selectedOrder.shipping_address.state} {selectedOrder.shipping_address.postal_code}</p>
-                    <p>{selectedOrder.shipping_address.country}</p>
+                <>
+                  <Separator />
+                  <div>
+                    <h4 className="font-medium mb-2">Shipping Address</h4>
+                    <div className="text-sm">
+                      <p>{selectedOrder.shipping_address.address}</p>
+                      <p>{selectedOrder.shipping_address.city}</p>
+                    </div>
                   </div>
-                </div>
+                </>
               )}
 
-              {selectedOrder.notes && (
-                <div>
-                  <h4 className="font-medium mb-2">Notes</h4>
-                  <p className="text-sm text-muted-foreground">{selectedOrder.notes}</p>
+              <Separator />
+
+              <div>
+                <h4 className="font-medium mb-2">Order Total</h4>
+                <div className="flex justify-between font-semibold">
+                  <span>Total:</span>
+                  <span>${selectedOrder.total_amount.toFixed(2)}</span>
                 </div>
+              </div>
+
+              {selectedOrder.notes && (
+                <>
+                  <Separator />
+                  <div>
+                    <h4 className="font-medium mb-2">Notes</h4>
+                    <p className="text-sm text-muted-foreground">{selectedOrder.notes}</p>
+                  </div>
+                </>
               )}
             </div>
           )}
         </DialogContent>
       </Dialog>
-    </>
+    </div>
   );
 };

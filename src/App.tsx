@@ -38,6 +38,7 @@ import PaymentSuccess from "./pages/PaymentSuccess";
 import ProductDetails from "./pages/ProductDetails";
 import ServiceDetails from "./pages/ServiceDetails";
 import { CartPage } from "@/components/cart/CartPage";
+import { CheckoutFlowTest } from '@/components/checkout/CheckoutFlowTest';
 import { Footer } from "@/components/layout/Footer";
 
 const queryClient = new QueryClient();
@@ -192,6 +193,15 @@ const App = () => (
                     </div>
                 } />
                 <Route path="/payment-success" element={<PaymentSuccess />} />
+                <Route path="/checkout-test" element={
+                    <div>
+                      <Navigation />
+                      <main>
+                        <CheckoutFlowTest />
+                      </main>
+                      <Footer />
+                    </div>
+                } />
                 <Route path="/product/:id" element={
                   <div>
                     <Navigation />
