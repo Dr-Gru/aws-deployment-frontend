@@ -522,6 +522,45 @@ export type Database = {
         }
         Relationships: []
       }
+      cms_pages: {
+        Row: {
+          content: string | null
+          content_type: string
+          created_at: string
+          description: string | null
+          id: string
+          is_active: boolean
+          pdf_url: string | null
+          slug: string
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          content?: string | null
+          content_type?: string
+          created_at?: string
+          description?: string | null
+          id?: string
+          is_active?: boolean
+          pdf_url?: string | null
+          slug: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          content?: string | null
+          content_type?: string
+          created_at?: string
+          description?: string | null
+          id?: string
+          is_active?: boolean
+          pdf_url?: string | null
+          slug?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       cms_partner_sections: {
         Row: {
           background_image: string | null
@@ -1716,6 +1755,9 @@ export type Database = {
           onboarding_status:
             | Database["public"]["Enums"]["onboarding_status"]
             | null
+          payment_account_details: Json | null
+          payment_account_type: string | null
+          payment_details_verified: boolean | null
           phone: string | null
           role: Database["public"]["Enums"]["user_role"]
           suspended_at: string | null
@@ -1738,6 +1780,9 @@ export type Database = {
           onboarding_status?:
             | Database["public"]["Enums"]["onboarding_status"]
             | null
+          payment_account_details?: Json | null
+          payment_account_type?: string | null
+          payment_details_verified?: boolean | null
           phone?: string | null
           role?: Database["public"]["Enums"]["user_role"]
           suspended_at?: string | null
@@ -1760,6 +1805,9 @@ export type Database = {
           onboarding_status?:
             | Database["public"]["Enums"]["onboarding_status"]
             | null
+          payment_account_details?: Json | null
+          payment_account_type?: string | null
+          payment_details_verified?: boolean | null
           phone?: string | null
           role?: Database["public"]["Enums"]["user_role"]
           suspended_at?: string | null

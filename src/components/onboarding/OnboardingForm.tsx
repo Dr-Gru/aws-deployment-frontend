@@ -14,6 +14,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
+import { PaymentDetailsForm } from '@/components/admin/cms/PaymentDetailsForm';
 
 interface FormData {
   [key: string]: string | File | null;
@@ -34,6 +35,10 @@ export const OnboardingForm = () => {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [uploading, setUploading] = useState<Record<string, boolean>>({});
   const [submitting, setSubmitting] = useState(false);
+  
+  // Payment details state
+  const [paymentAccountType, setPaymentAccountType] = useState('');
+  const [paymentAccountDetails, setPaymentAccountDetails] = useState<any>({});
 
   useEffect(() => {
     if (userProfile?.role) {
@@ -97,6 +102,26 @@ export const OnboardingForm = () => {
         }
       }
     });
+
+    // Validate payment details for business users
+    const businessRoles = ['vendor', 'retailer', 'manufacturer'];
+    if (userProfile?.role && businessRoles.includes(userProfile.role)) {
+      if (!paymentAccountType) {
+        newErrors['payment_type'] = 'Payment method is required';
+      }
+      
+      if (paymentAccountType === 'bank_account') {
+        if (!paymentAccountDetails.bank_name) newErrors['bank_name'] = 'Bank name is required';
+        if (!paymentAccountDetails.account_number) newErrors['account_number'] = 'Account number is required';
+        if (!paymentAccountDetails.account_name) newErrors['account_name'] = 'Account holder name is required';
+      }
+      
+      if (paymentAccountType === 'mobile_money') {
+        if (!paymentAccountDetails.provider) newErrors['provider'] = 'Mobile money provider is required';
+        if (!paymentAccountDetails.phone_number) newErrors['phone_number'] = 'Phone number is required';
+        if (!paymentAccountDetails.account_name) newErrors['account_name'] = 'Account name is required';
+      }
+    }
     
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
@@ -119,6 +144,25 @@ export const OnboardingForm = () => {
       })).filter(submission => submission.value || submission.file_url);
 
       await submitOnboarding(submissionData);
+      
+      // Update payment details for business users
+      const businessRoles = ['vendor', 'retailer', 'manufacturer'];
+      if (userProfile?.role && businessRoles.includes(userProfile.role)) {
+        const { error: paymentError } = await supabase
+          .from('profiles')
+          .update({
+            payment_account_type: paymentAccountType,
+            payment_account_details: paymentAccountDetails,
+            payment_details_verified: false,
+          })
+          .eq('id', userProfile.id);
+          
+        if (paymentError) {
+          console.error('Error saving payment details:', paymentError);
+          toast.error('Failed to save payment details');
+          return;
+        }
+      }
       
       toast.success('Application submitted successfully! Awaiting admin review.');
       
@@ -560,6 +604,17 @@ export const OnboardingForm = () => {
                 )}
               </div>
             ))}
+            
+            {/* Payment Details Section for Business Users */}
+            {userProfile?.role && ['vendor', 'retailer', 'manufacturer'].includes(userProfile.role) && (
+              <PaymentDetailsForm
+                accountType={paymentAccountType}
+                accountDetails={paymentAccountDetails}
+                onAccountTypeChange={setPaymentAccountType}
+                onAccountDetailsChange={setPaymentAccountDetails}
+                role={userProfile.role}
+              />
+            )}
             
             <div className="pt-4">
               <Button 

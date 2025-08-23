@@ -12,14 +12,14 @@ export interface CurrencyConfig {
 export const useGlobalCurrency = (): CurrencyConfig => {
   const { getSetting } = useCMSSettings();
   
-  const defaultCurrency = getSetting('default_currency') || 'USD';
-  const supportedCurrenciesStr = getSetting('supported_currencies') || '["USD","EUR","GBP","KES","NGN"]';
+  const defaultCurrency = getSetting('default_currency') || 'KSH';
+  const supportedCurrenciesStr = getSetting('supported_currencies') || '["KSH"]';
   
   const supportedCurrencies = useMemo(() => {
     try {
       return JSON.parse(supportedCurrenciesStr);
     } catch {
-      return ['USD','EUR','GBP','KES','NGN'];
+      return ['KSH'];
     }
   }, [supportedCurrenciesStr]);
 

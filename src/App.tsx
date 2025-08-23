@@ -39,6 +39,7 @@ import ProductDetails from "./pages/ProductDetails";
 import ServiceDetails from "./pages/ServiceDetails";
 import { CartPage } from "@/components/cart/CartPage";
 import { CheckoutFlowTest } from '@/components/checkout/CheckoutFlowTest';
+import { DynamicPage } from './pages/DynamicPage';
 import { Footer } from "@/components/layout/Footer";
 
 const queryClient = new QueryClient();
@@ -392,6 +393,16 @@ const App = () => (
                   </div>
                 } />
                 
+                <Route path="/page/:slug" element={
+                  <div>
+                    <Navigation />
+                    <main className="container mx-auto px-4 py-6">
+                      <DynamicPage />
+                    </main>
+                    <Footer />
+                  </div>
+                } />
+                 
                 {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
                 <Route path="*" element={
                   <div>

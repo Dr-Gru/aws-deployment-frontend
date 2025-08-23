@@ -36,16 +36,33 @@ export const Footer: React.FC = () => {
           <div key={sectionKey}>
             <h3 className="font-semibold text-lg mb-4">{section.title}</h3>
             <ul className="space-y-2">
-              {content?.links?.map((link: any, index: number) => (
-                <li key={index}>
-                  <Link 
-                    to={link.url} 
-                    className="text-muted-foreground transition-colors"
-                  >
-                    {link.text}
-                  </Link>
-                </li>
-              ))}
+              {content?.links?.map((link: any, index: number) => {
+                // Check if link is to a dynamic page (starts with /page/)
+                const isDynamicPage = link.url.startsWith('/page/');
+                const isExternalLink = link.url.startsWith('http');
+                
+                return (
+                  <li key={index}>
+                    {isExternalLink ? (
+                      <a
+                        href={link.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-muted-foreground hover:text-foreground transition-colors"
+                      >
+                        {link.text}
+                      </a>
+                    ) : (
+                      <Link 
+                        to={link.url} 
+                        className="text-muted-foreground hover:text-foreground transition-colors"
+                      >
+                        {link.text}
+                      </Link>
+                    )}
+                  </li>
+                );
+              })}
             </ul>
           </div>
         );

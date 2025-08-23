@@ -20,6 +20,7 @@ import { BannerManager } from './cms/BannerManager';
 import { FeaturedItemsManager } from './cms/FeaturedItemsManager';
 import { FooterManager } from './cms/FooterManager';
 import { PageBannerManager } from './cms/PageBannerManager';
+import { PagesManager } from './cms/PagesManager';
 import { PopupManager } from './cms/PopupManager';
 import { EnhancedThemeManager } from './cms/EnhancedThemeManager';
 import { OnboardingManager } from './cms/OnboardingManager';
@@ -310,7 +311,26 @@ export const CMSDashboard = () => {
         </TabsContent>
 
         <TabsContent value="pages" className="space-y-6">
-          <PageBannerManager />
+          <Tabs defaultValue="banners" className="space-y-6">
+            <TabsList className="grid w-full grid-cols-2">
+              <TabsTrigger value="banners" className="flex items-center gap-2">
+                <Image className="h-4 w-4" />
+                Page Banner Management
+              </TabsTrigger>
+              <TabsTrigger value="pages" className="flex items-center gap-2">
+                <Edit className="h-4 w-4" />
+                Pages Management
+              </TabsTrigger>
+            </TabsList>
+            
+            <TabsContent value="banners">
+              <PageBannerManager />
+            </TabsContent>
+            
+            <TabsContent value="pages">
+              <PagesManager />
+            </TabsContent>
+          </Tabs>
         </TabsContent>
 
         <TabsContent value="popups" className="space-y-6">
