@@ -83,99 +83,72 @@ export const CheckoutForm = () => {
     setProcessing(true);
 
     try {
-      // Create order in database
-      const orderData = {
-        user_id: user?.id || null,
-        total_amount: totalAmount,
-        currency: currency,
-        customer_email: data.email,
-        customer_phone: data.phone,
-        shipping_address: {
-          address: data.address,
-          city: data.city,
-        },
-        notes: data.notes,
-      };
+      // Prepare cart items for order creation
+      const cartItems = items.map(item => ({
+        type: item.type || 'product' as 'product' | 'service',
+        id: item.id,
+        name: item.name,
+        price: item.price,
+        quantity: item.quantity,
+        vendor_id: item.vendor_id,
+        staff_id: item.staff_id,
+        appointment_date: item.appointment_date,
+        duration_minutes: item.duration_minutes,
+        currency: item.currency || currency
+      }));
 
-      const { data: order, error: orderError } = await supabase
-        .from('orders')
-        .insert(orderData)
-        .select()
-        .single();
+      // Create order through secure edge function
+      const { data: orderResult, error: orderError } = await supabase.functions.invoke('create-order', {
+        body: {
+          user_id: user?.id,
+          cart_items: cartItems,
+          customer_email: data.email,
+          customer_phone: data.phone,
+          shipping_address: {
+            address: data.address,
+            city: data.city,
+          },
+          notes: data.notes,
+          currency: currency,
+          total_amount: totalAmount
+        }
+      });
 
       if (orderError) {
         throw new Error(`Failed to create order: ${orderError.message}`);
       }
 
-      // Create order items for products
-      if (productItems.length > 0) {
-        const orderItems = productItems.map(item => ({
-          order_id: order.id,
-          product_id: item.id,
-          quantity: item.quantity,
-          unit_price: item.price,
-          total_price: item.price * item.quantity,
-        }));
-
-        const { error: itemsError } = await supabase
-          .from('order_items')
-          .insert(orderItems);
-
-        if (itemsError) {
-          throw new Error(`Failed to create order items: ${itemsError.message}`);
-        }
+      if (!orderResult?.success) {
+        throw new Error(orderResult?.error || 'Failed to create order');
       }
 
-      // Create service appointments for services
-      if (serviceItems.length > 0) {
-        const serviceAppointments = serviceItems.map(item => ({
-          order_id: order.id,
-          service_id: item.id,
-          vendor_id: item.vendor_id,
-          staff_id: item.staff_id,
-          appointment_date: item.appointment_date,
-          duration_minutes: item.duration_minutes,
-          service_price: item.price,
-          currency: item.currency,
-          status: 'pending',
-        }));
+      const order = orderResult.order;
 
-        const { error: serviceError } = await supabase
-          .from('service_appointments')
-          .insert(serviceAppointments);
-
-        if (serviceError) {
-          throw new Error(`Failed to create service appointments: ${serviceError.message}`);
-        }
-      }
-
-      // For demo purposes, simulate payment success immediately
-      const paymentResult = {
-        success: true,
-        payment_provider: selectedProvider,
-        session_id: `sim_${Date.now()}`,
-        reference: `REF_${Date.now()}`
+      // Process payment with Paystack
+      const paymentRequest = {
+        orderId: order.id,
+        amount: totalAmount,
+        currency: currency,
+        customerEmail: data.email,
+        customerPhone: data.phone,
+        paymentProvider: selectedProvider,
       };
 
-      if (paymentResult.success) {
-        // Update order status to pending confirmation
-        const { error: updateError } = await supabase
-          .from('orders')
-          .update({ status: 'pending' as any })
-          .eq('id', order.id);
+      const paymentResult = await processPayment(paymentRequest);
 
-        if (updateError) {
-          console.warn('Failed to update order status:', updateError);
-        }
-
+      if (paymentResult.success && paymentResult.payment_url) {
         toast({
-          title: "Payment successful!",
-          description: "Your order has been placed and payment confirmed",
+          title: "Redirecting to payment",
+          description: "Please complete your payment with Paystack",
         });
-
-        // Redirect to payment success page with order details
-        const successUrl = `/payment-success?order_id=${order.id}&reference=${paymentResult.reference}`;
-        window.location.href = successUrl;
+        
+        // Clear cart before redirect
+        clearCart();
+        
+        // Redirect to Paystack payment page
+        window.location.href = paymentResult.payment_url;
+      } else {
+        throw new Error(paymentResult.error || 'Payment processing failed');
       }
 
     } catch (error) {
