@@ -19,7 +19,7 @@ export const WORLD_CURRENCIES: Currency[] = [
   // African currencies
   { code: 'ZAR', name: 'South African Rand', symbol: 'R', flag: '🇿🇦' },
   { code: 'NGN', name: 'Nigerian Naira', symbol: '₦', flag: '🇳🇬' },
-  { code: 'KES', name: 'Kenyan Shilling', symbol: 'KSh', flag: '🇰🇪' },
+  { code: 'KSH', name: 'Kenyan Shilling', symbol: 'KSh', flag: '🇰🇪' },
   { code: 'EGP', name: 'Egyptian Pound', symbol: 'E£', flag: '🇪🇬' },
   { code: 'MAD', name: 'Moroccan Dirham', symbol: 'DH', flag: '🇲🇦' },
   { code: 'GHS', name: 'Ghanaian Cedi', symbol: '₵', flag: '🇬🇭' },
