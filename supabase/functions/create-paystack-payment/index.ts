@@ -35,7 +35,7 @@ serve(async (req) => {
     const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
     const PAYSTACK_SECRET_KEY = Deno.env.get("PAYSTACK_SECRET_KEY");
 
-    console.log('🔍 Environment check:', {
+    console.log('🔍 Environment check (v2):', {
       SUPABASE_URL: !!SUPABASE_URL,
       SUPABASE_ANON_KEY: !!SUPABASE_ANON_KEY,
       SUPABASE_SERVICE_ROLE_KEY: !!SUPABASE_SERVICE_ROLE_KEY,
