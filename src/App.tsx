@@ -7,6 +7,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { AuthProvider } from "@/contexts/AuthContext";
 import { CartProvider } from "@/hooks/useCart";
+import { CurrencyProvider } from "@/hooks/useCurrency";
 
 import { Navigation } from "@/components/layout/Navigation";
 import { ProtectedRoute } from "@/components/auth/ProtectedRoute";
@@ -47,7 +48,8 @@ const queryClient = new QueryClient();
 const App = () => (
   <QueryClientProvider client={queryClient}>
     <AuthProvider>
-      <CartProvider>
+      <CurrencyProvider>
+        <CartProvider>
         <TooltipProvider>
         <Toaster />
         <Sonner />
@@ -418,6 +420,7 @@ const App = () => (
         </BrowserRouter>
       </TooltipProvider>
       </CartProvider>
+      </CurrencyProvider>
     </AuthProvider>
   </QueryClientProvider>
 );
