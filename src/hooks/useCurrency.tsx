@@ -43,14 +43,15 @@ export const CurrencyProvider = ({ children }: { children: React.ReactNode }) =>
       .on(
         'postgres_changes',
         {
-          event: 'UPDATE',
+          event: '*',
           schema: 'public',
           table: 'cms_settings',
           filter: 'setting_key=eq.default_currency'
         },
         (payload) => {
           console.log('🔄 Currency setting updated:', payload);
-          loadCurrency();
+          // Force immediate reload
+          setTimeout(loadCurrency, 100);
         }
       )
       .subscribe();
