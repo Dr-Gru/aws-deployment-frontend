@@ -12,6 +12,8 @@ import { useCMS } from '@/hooks/useCMS';
 import { useToast } from '@/hooks/use-toast';
 import { useThemeApplication } from '@/hooks/useThemeApplication';
 import { useCurrencies } from '@/hooks/useCurrencies';
+import { useCMSSettings } from '@/hooks/useCMSSettings';
+import { useCurrency } from '@/hooks/useCurrency';
 import { LogoManager } from './LogoManager';
 
 const COLOR_PRESETS = {
@@ -60,6 +62,8 @@ const BORDER_RADIUS_PRESETS = [
 export const EnhancedThemeManager = () => {
   const { themeSettings, updateThemeSetting } = useCMS();
   const { currencies, loading: currenciesLoading } = useCurrencies();
+  const { updateSetting: updateCMSSetting, getSetting } = useCMSSettings();
+  const { refreshCurrency } = useCurrency();
   const { toast } = useToast();
   const [saving, setSaving] = useState(false);
   const [changes, setChanges] = useState<Record<string, string>>({});
@@ -68,13 +72,42 @@ export const EnhancedThemeManager = () => {
   // Apply theme changes in real-time
   useThemeApplication();
 
-  const getSettingValue = (key: string) => {
-    if (changes[key] !== undefined) return changes[key];
+  const getSettingValue = (key: string): string => {
+    // Handle currency setting from cms_settings
+    if (key === 'default_currency') {
+      return getSetting(key) || 'USD';
+    }
+    
+    // Handle other settings from cms_theme_settings
+    if (changes[key]) return changes[key];
     const setting = themeSettings.find(s => s.setting_key === key);
     return setting?.setting_value || '';
   };
 
-  const updateSetting = (key: string, value: string) => {
+  const updateSetting = async (key: string, value: string) => {
+    // Handle currency setting separately since it's stored in cms_settings, not cms_theme_settings
+    if (key === 'default_currency') {
+      try {
+        setSaving(true);
+        await updateCMSSetting(key, value);
+        await refreshCurrency(); // Immediate refresh of currency context
+        toast({
+          title: "Currency Updated",
+          description: `Currency changed to ${value} and applied globally`,
+        });
+      } catch (error) {
+        toast({
+          title: "Error",
+          description: "Failed to update currency",
+          variant: "destructive",
+        });
+      } finally {
+        setSaving(false);
+      }
+      return;
+    }
+
+    // For other theme settings, use the existing logic
     setChanges(prev => ({ ...prev, [key]: value }));
     
     // Apply changes immediately in preview mode
@@ -487,7 +520,7 @@ export const EnhancedThemeManager = () => {
                 <Select 
                   value={getSettingValue('default_currency') || 'USD'} 
                   onValueChange={(value) => updateSetting('default_currency', value)}
-                  disabled={currenciesLoading}
+                  disabled={currenciesLoading || saving}
                 >
                   <SelectTrigger>
                     <SelectValue placeholder="Select default currency" />
