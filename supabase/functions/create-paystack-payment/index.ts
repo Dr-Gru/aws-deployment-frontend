@@ -58,11 +58,13 @@ serve(async (req) => {
 
   try {
     const paymentRequest: PaymentRequest = await req.json();
-    console.log('💳 Received payment request:', paymentRequest);
+    console.log('💳 Received payment request:', JSON.stringify(paymentRequest, null, 2));
 
     // Get system currency if not provided in request
     const currency = paymentRequest.currency || await getSystemCurrency(supabase);
-    console.log('🏦 Using currency:', currency);
+    console.log('🏦 Request currency:', paymentRequest.currency);
+    console.log('🏦 System currency:', await getSystemCurrency(supabase));
+    console.log('🏦 Final currency:', currency);
 
     // Validate required fields
     if (!paymentRequest.orderId || !paymentRequest.customerEmail) {

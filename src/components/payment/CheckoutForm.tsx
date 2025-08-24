@@ -134,6 +134,12 @@ export const CheckoutForm = () => {
         paymentProvider: selectedProvider,
       };
 
+      console.log('🔍 Checkout currency debug:', {
+        currency,
+        paymentRequest,
+        totalAmount
+      });
+
       const paymentResult = await processPayment(paymentRequest);
 
       if (paymentResult.success && paymentResult.payment_url) {
