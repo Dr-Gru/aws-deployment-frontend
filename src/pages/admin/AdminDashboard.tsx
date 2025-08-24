@@ -13,10 +13,12 @@ import SystemManagement from '@/components/admin/SystemManagement';
 import RealtimeNotifications from '@/components/admin/RealtimeNotifications';
 import { CMSDashboard } from '@/components/admin/CMSDashboard';
 import { useAdminStats } from '@/hooks/useAdminStats';
+import { useGlobalCurrency } from '@/hooks/useGlobalCurrency';
 
 const AdminDashboard = () => {
   const { userProfile } = useAuth();
   const { stats, loading } = useAdminStats(); // Real-time admin statistics
+  const { formatPrice } = useGlobalCurrency();
 
   const pendingVerifications = [
     { id: '1', business: 'Beauty Pro Studio', type: 'vendor', email: 'contact@beautypro.com', submitted: '2024-01-22' },
@@ -101,7 +103,7 @@ const AdminDashboard = () => {
             <BarChart3 className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{loading ? '...' : stats.totalRevenue}</div>
+            <div className="text-2xl font-bold">{loading ? '...' : formatPrice(Number(stats.totalRevenue) || 0)}</div>
             <p className="text-xs text-muted-foreground">Commission earnings</p>
           </CardContent>
         </Card>

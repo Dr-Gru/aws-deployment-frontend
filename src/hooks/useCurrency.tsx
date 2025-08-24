@@ -30,7 +30,7 @@ export const CurrencyProvider = ({ children }: { children: React.ReactNode }) =>
       setCurrency({ code, symbol });
     } catch (error) {
       console.error('Failed to load currency:', error);
-      setCurrency({ code: "NGN", symbol: "₦" });
+      setCurrency({ code: "USD", symbol: "$" });
     }
   };
 
