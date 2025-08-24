@@ -1,5 +1,6 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
+import { logPublicIP } from "../_shared/logPublicIP.ts";
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -28,6 +29,9 @@ serve(async (req) => {
 
   try {
     console.log('📥 Processing POST request');
+    
+    // Log the public IP for Paystack whitelisting
+    await logPublicIP();
     
     // Check environment variables - use Supabase built-in variables
     const SUPABASE_URL = Deno.env.get("SUPABASE_URL");
@@ -139,29 +143,6 @@ serve(async (req) => {
       email: paymentRequest.customerEmail
     });
 
-    // Fetch current server IP for diagnostic purposes
-    let serverIP = "unknown";
-    try {
-      console.log('🌍 Fetching current server IP...');
-      const ipResponse = await fetch("https://api.ipify.org?format=json");
-      if (ipResponse.ok) {
-        const ipData = await ipResponse.json();
-        serverIP = ipData.ip;
-        console.log(`🌍 Current server IP: ${serverIP}`);
-      } else {
-        console.warn('⚠️ Could not fetch server IP from ipify, trying backup...');
-        const backupResponse = await fetch("https://ifconfig.me/ip");
-        if (backupResponse.ok) {
-          serverIP = (await backupResponse.text()).trim();
-          console.log(`🌍 Current server IP (backup): ${serverIP}`);
-        } else {
-          console.warn('⚠️ Could not fetch server IP from backup service either');
-        }
-      }
-    } catch (error) {
-      console.warn('⚠️ Could not fetch server IP, proceeding anyway:', error.message);
-    }
-
     // Initialize Paystack transaction
     const paystackPayload = {
       email: paymentRequest.customerEmail,
@@ -182,7 +163,6 @@ serve(async (req) => {
     };
 
     console.log('🔄 Calling Paystack API with payload:', JSON.stringify(paystackPayload, null, 2));
-    console.log('📤 Sending request to Paystack from IP:', serverIP);
 
     const paystackResponse = await fetch('https://api.paystack.co/transaction/initialize', {
       method: 'POST',
