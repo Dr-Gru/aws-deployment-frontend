@@ -35,7 +35,11 @@ serve(async (req) => {
     const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
     const PAYSTACK_SECRET_KEY = Deno.env.get("PAYSTACK_SECRET_KEY");
 
-    console.log('🔍 Environment check (v2):', {
+    // Debug: List all environment variables that start with certain prefixes
+    console.log('🔍 All PAYSTACK env vars:', Object.keys(Deno.env.toObject()).filter(key => key.includes('PAYSTACK')));
+    console.log('🔍 All SUPABASE env vars:', Object.keys(Deno.env.toObject()).filter(key => key.includes('SUPABASE')));
+
+    console.log('🔍 Environment check (v3):', {
       SUPABASE_URL: !!SUPABASE_URL,
       SUPABASE_ANON_KEY: !!SUPABASE_ANON_KEY,
       SUPABASE_SERVICE_ROLE_KEY: !!SUPABASE_SERVICE_ROLE_KEY,
