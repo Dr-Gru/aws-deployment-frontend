@@ -7,10 +7,11 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Badge } from '@/components/ui/badge';
 import { Switch } from '@/components/ui/switch';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Palette, Monitor, Sun, Moon, Save, RotateCcw, Eye, EyeOff } from 'lucide-react';
+import { Palette, Monitor, Sun, Moon, Save, RotateCcw, Eye, EyeOff, DollarSign } from 'lucide-react';
 import { useCMS } from '@/hooks/useCMS';
 import { useToast } from '@/hooks/use-toast';
 import { useThemeApplication } from '@/hooks/useThemeApplication';
+import { useCurrencies } from '@/hooks/useCurrencies';
 import { LogoManager } from './LogoManager';
 
 const COLOR_PRESETS = {
@@ -58,6 +59,7 @@ const BORDER_RADIUS_PRESETS = [
 
 export const EnhancedThemeManager = () => {
   const { themeSettings, updateThemeSetting } = useCMS();
+  const { currencies, loading: currenciesLoading } = useCurrencies();
   const { toast } = useToast();
   const [saving, setSaving] = useState(false);
   const [changes, setChanges] = useState<Record<string, string>>({});
@@ -302,6 +304,7 @@ export const EnhancedThemeManager = () => {
       <Tabs defaultValue="theme" className="space-y-6">
         <TabsList>
           <TabsTrigger value="theme">Theme Settings</TabsTrigger>
+          <TabsTrigger value="currency">Currency Settings</TabsTrigger>
           <TabsTrigger value="logos">Logo Management</TabsTrigger>
         </TabsList>
 
@@ -463,6 +466,74 @@ export const EnhancedThemeManager = () => {
                   </div>
                 ))}
               </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="currency" className="space-y-6">
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <DollarSign className="h-5 w-5" />
+                Global Currency Settings
+              </CardTitle>
+              <CardDescription>
+                Configure the default currency for your platform's pricing, commissions, and transactions
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="space-y-2">
+                <Label htmlFor="default-currency">Default Currency</Label>
+                <Select 
+                  value={getSettingValue('default_currency') || 'USD'} 
+                  onValueChange={(value) => updateSetting('default_currency', value)}
+                  disabled={currenciesLoading}
+                >
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select default currency" />
+                  </SelectTrigger>
+                  <SelectContent className="max-h-64">
+                    {currencies.map((currency) => (
+                      <SelectItem key={currency.code} value={currency.code}>
+                        <div className="flex items-center gap-2">
+                          <span className="font-mono text-sm bg-muted px-1 rounded">
+                            {currency.symbol}
+                          </span>
+                          <span className="font-medium">{currency.code}</span>
+                          <span className="text-muted-foreground">- {currency.name}</span>
+                        </div>
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <p className="text-xs text-muted-foreground">
+                  This currency will be used across the platform for:
+                </p>
+                <ul className="text-xs text-muted-foreground space-y-1 ml-4">
+                  <li>• Product and service pricing</li>
+                  <li>• Commission calculations</li>
+                  <li>• Order totals and checkout</li>
+                  <li>• Payment processing</li>
+                  <li>• Financial reporting</li>
+                </ul>
+              </div>
+              
+              {getSettingValue('default_currency') && (
+                <div className="mt-4 p-4 bg-muted rounded-lg">
+                  <h4 className="font-medium text-sm mb-2">Current Selection</h4>
+                  <div className="flex items-center gap-2">
+                    <span className="font-mono text-lg bg-background px-2 py-1 rounded">
+                      {currencies.find(c => c.code === getSettingValue('default_currency'))?.symbol}
+                    </span>
+                    <div>
+                      <p className="font-medium">{getSettingValue('default_currency')}</p>
+                      <p className="text-sm text-muted-foreground">
+                        {currencies.find(c => c.code === getSettingValue('default_currency'))?.name}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              )}
             </CardContent>
           </Card>
         </TabsContent>
