@@ -37,27 +37,20 @@ serve(async (req) => {
     const SUPABASE_URL = Deno.env.get("SUPABASE_URL");
     const SUPABASE_ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY");
     const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-    const PAYSTACK_SECRET_KEY = Deno.env.get("PAYSTACK_SECRET_KEY") || "sk_test_6cadd4ba00a4f5422c5df5f02b98b206eb71046d";
 
-    // Debug: List all environment variables that start with certain prefixes
-    console.log('🔍 All PAYSTACK env vars:', Object.keys(Deno.env.toObject()).filter(key => key.includes('PAYSTACK')));
-    console.log('🔍 All SUPABASE env vars:', Object.keys(Deno.env.toObject()).filter(key => key.includes('SUPABASE')));
-
-    console.log('🔍 Environment check (v3):', {
+    console.log('🔍 Environment check:', {
       SUPABASE_URL: !!SUPABASE_URL,
       SUPABASE_ANON_KEY: !!SUPABASE_ANON_KEY,
-      SUPABASE_SERVICE_ROLE_KEY: !!SUPABASE_SERVICE_ROLE_KEY,
-      PAYSTACK_SECRET_KEY: !!PAYSTACK_SECRET_KEY
+      SUPABASE_SERVICE_ROLE_KEY: !!SUPABASE_SERVICE_ROLE_KEY
     });
 
     // Use service role key or anon key as fallback
     const supabaseKey = SUPABASE_SERVICE_ROLE_KEY || SUPABASE_ANON_KEY;
     
-    if (!SUPABASE_URL || !supabaseKey || !PAYSTACK_SECRET_KEY) {
+    if (!SUPABASE_URL || !supabaseKey) {
       console.error("❌ Missing critical environment variables", {
         url: !!SUPABASE_URL,
-        key: !!supabaseKey,
-        paystack: !!PAYSTACK_SECRET_KEY
+        key: !!supabaseKey
       });
       return new Response(
         JSON.stringify({
@@ -162,12 +155,11 @@ serve(async (req) => {
       }
     };
 
-    console.log('🔄 Calling Paystack API with payload:', JSON.stringify(paystackPayload, null, 2));
+    console.log('🔄 Calling Paystack proxy with payload:', JSON.stringify(paystackPayload, null, 2));
 
-    const paystackResponse = await fetch('https://api.paystack.co/transaction/initialize', {
+    const paystackResponse = await fetch('https://stg.urembohub.com/paystack-proxy.php?path=transaction/initialize', {
       method: 'POST',
       headers: {
-        'Authorization': `Bearer ${PAYSTACK_SECRET_KEY}`,
         'Content-Type': 'application/json',
       },
       body: JSON.stringify(paystackPayload),
