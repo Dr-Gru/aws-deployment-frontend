@@ -101,22 +101,40 @@ serve(async (req) => {
       );
     }
 
-    // Check if the currency is supported
-    if (!paystackProvider.supported_currencies.includes(currency.toUpperCase())) {
-      return new Response(
-        JSON.stringify({
-          status: "error",
-          message: `Currency ${currency} not supported by Paystack`,
-          details: {
-            supported_currencies: paystackProvider.supported_currencies,
-            requested_currency: currency
+    // Check if the currency is supported by Paystack
+    const supportedCurrencies = paystackProvider.supported_currencies || ['NGN', 'USD', 'GHS', 'ZAR', 'KES'];
+    let finalCurrency = currency.toUpperCase();
+    
+    if (!supportedCurrencies.includes(finalCurrency)) {
+      console.log(`⚠️ Currency ${finalCurrency} not supported. Supported currencies:`, supportedCurrencies);
+      
+      // Fallback logic: try to use the first supported currency
+      if (supportedCurrencies.includes('NGN')) {
+        finalCurrency = 'NGN';
+        console.log('🔄 Falling back to NGN currency');
+      } else if (supportedCurrencies.includes('USD')) {
+        finalCurrency = 'USD';
+        console.log('🔄 Falling back to USD currency');
+      } else if (supportedCurrencies.length > 0) {
+        finalCurrency = supportedCurrencies[0];
+        console.log(`🔄 Falling back to first supported currency: ${finalCurrency}`);
+      } else {
+        return new Response(
+          JSON.stringify({
+            status: "error",
+            message: `Currency ${currency} not supported by Paystack merchant account`,
+            details: {
+              requested_currency: currency,
+              supported_currencies: supportedCurrencies,
+              fallback_failed: "No supported currencies available"
+            }
+          }),
+          {
+            headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+            status: 400,
           }
-        }),
-        {
-          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-          status: 400,
-        }
-      );
+        );
+      }
     }
 
     // Fetch order details from database
@@ -180,7 +198,7 @@ serve(async (req) => {
     const paystackPayload = {
       email: paymentRequest.customerEmail,
       amount: amountInKobo,
-      currency: currency.toUpperCase(),
+      currency: finalCurrency,
       reference: `order_${paymentRequest.orderId}_${Date.now()}`,
       callback_url: `${req.headers.get('origin')}/payment-success`,
       metadata: {
@@ -235,7 +253,7 @@ serve(async (req) => {
         order_id: paymentRequest.orderId,
         provider: 'paystack',
         amount: paymentRequest.amount || order.total_amount,
-        currency: currency,
+        currency: finalCurrency,
         provider_transaction_id: paystackData.data.reference,
         provider_response: paystackData,
         status: 'pending'
