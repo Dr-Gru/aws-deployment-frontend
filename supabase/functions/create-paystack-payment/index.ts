@@ -51,25 +51,13 @@ const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, {
 });
 
 serve(async (req) => {
+  console.log('🚀 Paystack function started');
+  
   // Handle CORS preflight requests
   if (req.method === 'OPTIONS') {
+    console.log('✅ CORS preflight handled');
     return new Response(null, { headers: corsHeaders });
   }
-
-  // Simple debug - return immediately to test
-  console.log('DEBUG: Function called successfully');
-  
-  return new Response(
-    JSON.stringify({
-      status: "debug",
-      message: "Function is working, but returning early for debugging",
-      timestamp: new Date().toISOString()
-    }),
-    {
-      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-      status: 200,
-    }
-  );
 
   try {
     console.log('📥 Processing POST request');
