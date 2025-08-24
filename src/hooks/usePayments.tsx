@@ -105,7 +105,7 @@ export const usePayments = () => {
 
   const detectPreferredPaymentProvider = (currency: string, userLocation?: string): PaymentProvider => {
     // Logic to detect preferred payment provider based on currency and location
-    if (currency === 'KES' || userLocation === 'KE') {
+    if (currency === 'KSH' || userLocation === 'KE') {
       return 'mpesa';
     } else if (currency === 'NGN' || userLocation === 'NG') {
       return 'paystack';

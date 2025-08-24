@@ -30,7 +30,7 @@ const paymentProviderInfo = {
     name: 'M-Pesa',
     description: 'Mobile money payments',
     icon: Smartphone,
-    currencies: ['KES'],
+    currencies: ['KSH'],
     regions: ['Kenya'],
   },
 };
