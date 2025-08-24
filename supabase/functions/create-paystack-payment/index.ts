@@ -29,17 +29,32 @@ serve(async (req) => {
   try {
     console.log('📥 Processing POST request');
     
-    // Validate environment variables
+    // Check environment variables - use Supabase built-in variables
     const SUPABASE_URL = Deno.env.get("SUPABASE_URL");
+    const SUPABASE_ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY");
     const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
     const PAYSTACK_SECRET_KEY = Deno.env.get("PAYSTACK_SECRET_KEY");
 
-    if (!SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY || !PAYSTACK_SECRET_KEY) {
-      console.error("❌ Missing environment variables");
+    console.log('🔍 Environment check:', {
+      SUPABASE_URL: !!SUPABASE_URL,
+      SUPABASE_ANON_KEY: !!SUPABASE_ANON_KEY,
+      SUPABASE_SERVICE_ROLE_KEY: !!SUPABASE_SERVICE_ROLE_KEY,
+      PAYSTACK_SECRET_KEY: !!PAYSTACK_SECRET_KEY
+    });
+
+    // Use service role key or anon key as fallback
+    const supabaseKey = SUPABASE_SERVICE_ROLE_KEY || SUPABASE_ANON_KEY;
+    
+    if (!SUPABASE_URL || !supabaseKey || !PAYSTACK_SECRET_KEY) {
+      console.error("❌ Missing critical environment variables", {
+        url: !!SUPABASE_URL,
+        key: !!supabaseKey,
+        paystack: !!PAYSTACK_SECRET_KEY
+      });
       return new Response(
         JSON.stringify({
           status: "error",
-          message: "Server configuration error"
+          message: "Server configuration error - missing environment variables"
         }),
         {
           headers: { ...corsHeaders, 'Content-Type': 'application/json' },
@@ -49,7 +64,7 @@ serve(async (req) => {
     }
 
     // Create Supabase client
-    const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, {
+    const supabase = createClient(SUPABASE_URL, supabaseKey, {
       auth: { persistSession: false }
     });
 
