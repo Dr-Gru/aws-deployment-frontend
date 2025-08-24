@@ -51,14 +51,37 @@ const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, {
 });
 
 serve(async (req) => {
+  console.log('🚀 Paystack function started');
+  
   // Handle CORS preflight requests
   if (req.method === 'OPTIONS') {
+    console.log('✅ CORS preflight handled');
     return new Response(null, { headers: corsHeaders });
   }
 
   try {
-    const paymentRequest: PaymentRequest = await req.json();
-    console.log('💳 Received payment request:', JSON.stringify(paymentRequest, null, 2));
+    console.log('📥 Processing POST request');
+    
+    let paymentRequest: PaymentRequest;
+    try {
+      const rawBody = await req.text();
+      console.log('📝 Raw request body:', rawBody);
+      paymentRequest = JSON.parse(rawBody);
+      console.log('💳 Parsed payment request:', JSON.stringify(paymentRequest, null, 2));
+    } catch (parseError) {
+      console.error('❌ JSON parsing error:', parseError);
+      return new Response(
+        JSON.stringify({
+          status: "error",
+          message: "Invalid JSON in request body",
+          details: parseError instanceof Error ? parseError.message : "Unknown parsing error"
+        }),
+        {
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+          status: 400,
+        }
+      );
+    }
 
     // Get system currency if not provided in request
     const currency = paymentRequest.currency || await getSystemCurrency(supabase);
@@ -68,6 +91,7 @@ serve(async (req) => {
 
     // Validate required fields
     if (!paymentRequest.orderId || !paymentRequest.customerEmail) {
+      console.error('❌ Missing required fields:', { orderId: paymentRequest.orderId, customerEmail: paymentRequest.customerEmail });
       return new Response(
         JSON.stringify({
           status: "error",
