@@ -15,6 +15,7 @@ import {
   Building2
 } from 'lucide-react';
 import { useB2BOrders, B2BOrder } from '@/hooks/useB2BOrders';
+import { useCurrency } from '@/hooks/useCurrency';
 import {
   Dialog,
   DialogContent,
@@ -25,6 +26,7 @@ import {
 
 const B2BOrders = () => {
   const { orders, loading } = useB2BOrders();
+  const { symbol } = useCurrency();
   const [selectedOrder, setSelectedOrder] = useState<B2BOrder | null>(null);
   const [detailsOpen, setDetailsOpen] = useState(false);
 
@@ -125,10 +127,7 @@ const B2BOrders = () => {
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">
-              {new Intl.NumberFormat('en-US', {
-                style: 'currency',
-                currency: 'USD'
-              }).format(orders.reduce((sum, order) => sum + order.total_amount, 0))}
+              {symbol}{orders.reduce((sum, order) => sum + order.total_amount, 0).toFixed(2)}
             </div>
             <p className="text-xs text-muted-foreground">This month</p>
           </CardContent>

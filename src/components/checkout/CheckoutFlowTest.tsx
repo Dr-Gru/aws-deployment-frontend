@@ -2,18 +2,20 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { useCart } from '@/hooks/useCart';
+import { useCurrency } from '@/hooks/useCurrency';
 import { CheckCircle, ShoppingCart, CreditCard, Package } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
 export const CheckoutFlowTest = () => {
   const { items, totalItems, totalAmount, addItem, clearCart } = useCart();
+  const { code: currency } = useCurrency();
 
   const addTestProduct = () => {
     addItem({
       id: `test-${Date.now()}`,
       name: 'Test Product',
       price: 25.99,
-      currency: 'USD',
+      currency: currency,
       type: 'product',
       retailer_id: 'test-retailer',
       image_url: '/placeholder.svg'
@@ -25,7 +27,7 @@ export const CheckoutFlowTest = () => {
       id: `service-${Date.now()}`,
       name: 'Test Service',
       price: 45.00,
-      currency: 'USD',
+      currency: currency,
       type: 'service',
       vendor_id: 'test-vendor',
       duration_minutes: 60

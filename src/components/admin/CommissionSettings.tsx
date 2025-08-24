@@ -8,6 +8,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Settings, TrendingUp, Users, DollarSign, Save, AlertCircle } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/components/ui/use-toast';
+import { useCurrency } from '@/hooks/useCurrency';
 
 interface CommissionSetting {
   id: string;
@@ -38,6 +39,7 @@ const CommissionSettings = () => {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const { toast } = useToast();
+  const { symbol } = useCurrency();
 
   const roleDisplayNames = {
     vendor: 'Vendors',
@@ -208,7 +210,7 @@ const CommissionSettings = () => {
             <DollarSign className="h-4 w-4 text-green-600" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">${totalCommissionToday.toFixed(2)}</div>
+            <div className="text-2xl font-bold">{symbol}{totalCommissionToday.toFixed(2)}</div>
             <p className="text-xs text-muted-foreground">Real-time deductions</p>
           </CardContent>
         </Card>
@@ -219,7 +221,7 @@ const CommissionSettings = () => {
             <TrendingUp className="h-4 w-4 text-blue-600" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">${totalCommissionMonth.toFixed(2)}</div>
+            <div className="text-2xl font-bold">{symbol}{totalCommissionMonth.toFixed(2)}</div>
             <p className="text-xs text-muted-foreground">This month</p>
           </CardContent>
         </Card>
@@ -305,8 +307,8 @@ const CommissionSettings = () => {
                       </p>
                     </div>
                     <div className="text-right">
-                      <p className="font-bold text-lg">${transaction.commission_amount.toFixed(2)}</p>
-                      <p className="text-sm text-muted-foreground">from ${transaction.transaction_amount.toFixed(2)}</p>
+                      <p className="font-bold text-lg">{symbol}{transaction.commission_amount.toFixed(2)}</p>
+                      <p className="text-sm text-muted-foreground">from {symbol}{transaction.transaction_amount.toFixed(2)}</p>
                     </div>
                   </div>
                 ))}
@@ -323,7 +325,7 @@ const CommissionSettings = () => {
                   <CardTitle className="text-lg">{roleDisplayNames[role as keyof typeof roleDisplayNames] || role}</CardTitle>
                 </CardHeader>
                 <CardContent>
-                  <div className="text-2xl font-bold text-green-600">${amount.toFixed(2)}</div>
+                  <div className="text-2xl font-bold text-green-600">{symbol}{amount.toFixed(2)}</div>
                   <p className="text-sm text-muted-foreground">Total commission earned</p>
                 </CardContent>
               </Card>

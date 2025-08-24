@@ -1,6 +1,7 @@
 import { useState, useCallback, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
+import { useCurrency } from '@/hooks/useCurrency';
 import { toast } from '@/hooks/use-toast';
 
 export interface Service {
@@ -41,6 +42,7 @@ export const useServices = () => {
   const [services, setServices] = useState<Service[]>([]);
   const [loading, setLoading] = useState(false);
   const { user } = useAuth();
+  const { code: systemCurrency } = useCurrency();
 
   const fetchServices = useCallback(async (vendorId?: string) => {
     setLoading(true);
@@ -97,7 +99,7 @@ export const useServices = () => {
           {
             ...serviceData,
             vendor_id: user.id,
-            currency: serviceData.currency || 'USD',
+            currency: serviceData.currency || systemCurrency,
           },
         ])
         .select()

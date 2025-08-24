@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client'
 import { StrictMode } from 'react'
 import App from './App.tsx'
 import { useThemeApplication } from '@/hooks/useThemeApplication'
+import { CurrencyProvider } from '@/hooks/useCurrency'
 import './index.css'
 
 // Component to apply theme settings
@@ -13,8 +14,10 @@ const ThemeProvider = ({ children }: { children: React.ReactNode }) => {
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    <ThemeProvider>
-      <App />
-    </ThemeProvider>
+    <CurrencyProvider>
+      <ThemeProvider>
+        <App />
+      </ThemeProvider>
+    </CurrencyProvider>
   </StrictMode>,
 )

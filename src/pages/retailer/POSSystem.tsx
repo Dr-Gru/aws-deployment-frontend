@@ -8,6 +8,7 @@ import { Separator } from '@/components/ui/separator';
 import { Plus, Minus, Search, ShoppingCart, CreditCard, Receipt } from 'lucide-react';
 import { useProducts, Product } from '@/hooks/useProducts';
 import { useAuth } from '@/contexts/AuthContext';
+import { useCurrency } from '@/hooks/useCurrency';
 import { toast } from '@/hooks/use-toast';
 
 interface CartItem extends Product {
@@ -21,6 +22,7 @@ const POSSystem = () => {
   const [customerPhone, setCustomerPhone] = useState('');
   const { products, loading, fetchProducts } = useProducts();
   const { user } = useAuth();
+  const { symbol } = useCurrency();
 
   useEffect(() => {
     if (user) {
@@ -272,10 +274,7 @@ const POSSystem = () => {
             <div className="space-y-2">
               <div className="flex justify-between text-lg font-semibold">
                 <span>Total:</span>
-                <span>{new Intl.NumberFormat('en-US', {
-                  style: 'currency',
-                  currency: 'USD'
-                }).format(getTotalAmount())}</span>
+                <span>{symbol}{getTotalAmount().toFixed(2)}</span>
               </div>
             </div>
 

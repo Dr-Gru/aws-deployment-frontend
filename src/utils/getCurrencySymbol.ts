@@ -1,0 +1,17 @@
+// utils/getCurrencySymbol.ts
+export function getCurrencySymbol(code: string): string {
+  const map: Record<string, string> = {
+    USD: "$",
+    EUR: "€",
+    GBP: "£",
+    KES: "KSh",
+    NGN: "₦",
+    GHS: "GH₵",
+    ZAR: "R",
+    INR: "₹",
+    JPY: "¥",
+    CNY: "¥",
+  };
+
+  return map[code.toUpperCase()] || code.toUpperCase(); // fallback to code
+}

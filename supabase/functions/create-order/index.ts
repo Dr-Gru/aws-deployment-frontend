@@ -1,6 +1,23 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 
+// Utility function to get system currency
+async function getSystemCurrency(supabase: any): Promise<string> {
+  const { data, error } = await supabase
+    .from("cms_settings")
+    .select("setting_value")
+    .eq("setting_key", "default_currency")
+    .eq("is_active", true)
+    .single();
+
+  if (error || !data) {
+    console.error("Failed to fetch system currency, defaulting to USD", error);
+    return "USD"; // fallback
+  }
+
+  return data.setting_value;
+}
+
 interface CreateOrderRequest {
   user_id?: string;
   cart_items: Array<{
@@ -57,11 +74,15 @@ serve(async (req) => {
       }
     );
 
+    // Get system currency if not provided in request
+    const currency = orderRequest.currency || await getSystemCurrency(supabaseServiceClient);
+    console.log('🏦 Using currency:', currency);
+
     // Create order in database using service role (bypasses RLS)
     const orderData = {
       user_id: orderRequest.user_id || null,
       total_amount: orderRequest.total_amount,
-      currency: orderRequest.currency,
+      currency: currency,
       customer_email: orderRequest.customer_email,
       customer_phone: orderRequest.customer_phone,
       shipping_address: orderRequest.shipping_address,
@@ -96,7 +117,7 @@ serve(async (req) => {
         quantity: item.quantity || 1,
         unit_price: item.price,
         total_price: item.price * (item.quantity || 1),
-        currency: item.currency,
+        currency: currency,
         title: item.name,
         type: 'product'
       }));
@@ -123,7 +144,7 @@ serve(async (req) => {
         appointment_date: item.appointment_date,
         duration_minutes: item.duration_minutes || 60,
         service_price: item.price,
-        currency: item.currency,
+        currency: currency,
         status: 'pending',
         notes: orderRequest.notes
       }));

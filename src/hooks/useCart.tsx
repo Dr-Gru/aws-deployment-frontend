@@ -1,5 +1,6 @@
 import React, { useState, useEffect, createContext, useContext, ReactNode } from 'react';
 import { toast } from '@/hooks/use-toast';
+import { useCurrency } from '@/hooks/useCurrency';
 
 export interface CartItem {
   id: string;
@@ -47,6 +48,7 @@ interface CartProviderProps {
 
 export const CartProvider = ({ children }: CartProviderProps) => {
   const [items, setItems] = useState<CartItem[]>([]);
+  const { code: systemCurrency } = useCurrency();
 
   // Load cart from localStorage on mount
   useEffect(() => {
@@ -171,8 +173,8 @@ export const CartProvider = ({ children }: CartProviderProps) => {
   const totalAmount = items.reduce((sum, item) => sum + (item.price * item.quantity), 0);
 
   const getCartSummary = () => {
-    // Assume all items use the same currency for simplicity
-    const currency = items.length > 0 ? items[0].currency : 'USD';
+    // Use system currency for consistency
+    const currency = systemCurrency;
     return {
       totalItems,
       totalAmount,

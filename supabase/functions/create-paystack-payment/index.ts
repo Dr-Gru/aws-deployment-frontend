@@ -2,6 +2,23 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 
+// Utility function to get system currency
+async function getSystemCurrency(supabase: any): Promise<string> {
+  const { data, error } = await supabase
+    .from("cms_settings")
+    .select("setting_value")
+    .eq("setting_key", "default_currency")
+    .eq("is_active", true)
+    .single();
+
+  if (error || !data) {
+    console.error("Failed to fetch system currency, defaulting to USD", error);
+    return "USD"; // fallback
+  }
+
+  return data.setting_value;
+}
+
 // Validate required environment variables
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL");
 const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
@@ -43,6 +60,10 @@ serve(async (req) => {
     const paymentRequest: PaymentRequest = await req.json();
     console.log('💳 Received payment request:', paymentRequest);
 
+    // Get system currency if not provided in request
+    const currency = paymentRequest.currency || await getSystemCurrency(supabase);
+    console.log('🏦 Using currency:', currency);
+
     // Validate required fields
     if (!paymentRequest.orderId || !paymentRequest.customerEmail) {
       return new Response(
@@ -81,14 +102,14 @@ serve(async (req) => {
     }
 
     // Check if the currency is supported
-    if (!paystackProvider.supported_currencies.includes(paymentRequest.currency.toUpperCase())) {
+    if (!paystackProvider.supported_currencies.includes(currency.toUpperCase())) {
       return new Response(
         JSON.stringify({
           status: "error",
-          message: `Currency ${paymentRequest.currency} not supported by Paystack`,
+          message: `Currency ${currency} not supported by Paystack`,
           details: {
             supported_currencies: paystackProvider.supported_currencies,
-            requested_currency: paymentRequest.currency
+            requested_currency: currency
           }
         }),
         {
@@ -159,7 +180,7 @@ serve(async (req) => {
     const paystackPayload = {
       email: paymentRequest.customerEmail,
       amount: amountInKobo,
-      currency: paymentRequest.currency.toUpperCase(),
+      currency: currency.toUpperCase(),
       reference: `order_${paymentRequest.orderId}_${Date.now()}`,
       callback_url: `${req.headers.get('origin')}/payment-success`,
       metadata: {
@@ -214,7 +235,7 @@ serve(async (req) => {
         order_id: paymentRequest.orderId,
         provider: 'paystack',
         amount: paymentRequest.amount || order.total_amount,
-        currency: paymentRequest.currency,
+        currency: currency,
         provider_transaction_id: paystackData.data.reference,
         provider_response: paystackData,
         status: 'pending'

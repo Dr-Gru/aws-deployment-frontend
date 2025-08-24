@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { useCMSSettings } from '@/hooks/useCMSSettings';
+import { useCurrency } from './useCurrency';
 import { useCurrencies } from '@/hooks/useCurrencies';
 
 export interface CurrencyConfig {
@@ -12,10 +12,9 @@ export interface CurrencyConfig {
 }
 
 export const useGlobalCurrency = (): CurrencyConfig => {
-  const { getSetting } = useCMSSettings();
+  const { code: defaultCurrency, symbol: defaultSymbol } = useCurrency();
   const { currencies, getCurrencyByCode } = useCurrencies();
   
-  const defaultCurrency = getSetting('default_currency') || 'USD';
   const currentCurrency = getCurrencyByCode(defaultCurrency);
   
   const supportedCurrencies = useMemo(() => {
@@ -52,7 +51,7 @@ export const useGlobalCurrency = (): CurrencyConfig => {
 
   return {
     currency: defaultCurrency,
-    currencySymbol: currentCurrency?.symbol || '$',
+    currencySymbol: defaultSymbol,
     formatPrice,
     getCurrencySymbol,
     getSupportedCurrencies,
