@@ -21,9 +21,15 @@ export const CurrencyProvider = ({ children }: { children: React.ReactNode }) =>
 
   useEffect(() => {
     async function loadCurrency() {
-      const code = await getSystemCurrency();
-      const symbol = getCurrencySymbol(code);
-      setCurrency({ code, symbol });
+      try {
+        const code = await getSystemCurrency();
+        const symbol = getCurrencySymbol(code);
+        console.log('🏦 Currency loaded:', { code, symbol });
+        setCurrency({ code, symbol });
+      } catch (error) {
+        console.error('Failed to load currency:', error);
+        setCurrency({ code: "NGN", symbol: "₦" });
+      }
     }
     loadCurrency();
   }, []);

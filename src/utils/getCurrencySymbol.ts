@@ -5,7 +5,7 @@ export function getCurrencySymbol(code: string): string {
     EUR: "€",
     GBP: "£",
     KES: "KSh",
-    NGN: "₦",
+    NGN: "₦",  // Nigerian Naira symbol
     GHS: "GH₵",
     ZAR: "R",
     INR: "₹",
