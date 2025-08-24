@@ -5,9 +5,10 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
-import { Palette, Monitor, Sun, Moon, Save, RotateCcw } from 'lucide-react';
+import { Palette, Monitor, Sun, Moon, Save, RotateCcw, DollarSign } from 'lucide-react';
 import { useCMS } from '@/hooks/useCMS';
 import { useToast } from '@/hooks/use-toast';
+import { useCurrencies } from '@/hooks/useCurrencies';
 
 const COLOR_PRESETS = {
   default: {
@@ -54,6 +55,7 @@ const BORDER_RADIUS_PRESETS = [
 
 export const ThemeManager = () => {
   const { themeSettings, updateThemeSetting } = useCMS();
+  const { currencies, loading: currenciesLoading } = useCurrencies();
   const { toast } = useToast();
   const [saving, setSaving] = useState(false);
   const [changes, setChanges] = useState<Record<string, string>>({});
@@ -167,7 +169,7 @@ export const ThemeManager = () => {
         </Card>
       )}
 
-      <div className="grid gap-6 md:grid-cols-2">
+      <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
@@ -291,6 +293,48 @@ export const ThemeManager = () => {
                   </SelectItem>
                 </SelectContent>
               </Select>
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <DollarSign className="h-5 w-5" />
+              Currency Settings
+            </CardTitle>
+            <CardDescription>
+              Configure global currency for prices, commissions, and transactions
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="space-y-2">
+              <Label htmlFor="default-currency">Default Currency</Label>
+              <Select 
+                value={getSettingValue('default_currency') || 'USD'} 
+                onValueChange={(value) => updateSetting('default_currency', value)}
+                disabled={currenciesLoading}
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder="Select default currency" />
+                </SelectTrigger>
+                <SelectContent className="max-h-64">
+                  {currencies.map((currency) => (
+                    <SelectItem key={currency.code} value={currency.code}>
+                      <div className="flex items-center gap-2">
+                        <span className="font-mono text-sm bg-muted px-1 rounded">
+                          {currency.symbol}
+                        </span>
+                        <span>{currency.code}</span>
+                        <span className="text-muted-foreground">- {currency.name}</span>
+                      </div>
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <p className="text-xs text-muted-foreground">
+                This currency will be used across the platform for pricing, commissions, and transactions
+              </p>
             </div>
           </CardContent>
         </Card>

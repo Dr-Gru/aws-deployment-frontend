@@ -1,8 +1,10 @@
 import { useMemo } from 'react';
 import { useCMSSettings } from '@/hooks/useCMSSettings';
+import { useCurrencies } from '@/hooks/useCurrencies';
 
 export interface CurrencyConfig {
   currency: string;
+  currencySymbol: string;
   formatPrice: (amount: number, currency?: string) => string;
   getCurrencySymbol: (currency?: string) => string;
   getSupportedCurrencies: () => string[];
@@ -11,42 +13,33 @@ export interface CurrencyConfig {
 
 export const useGlobalCurrency = (): CurrencyConfig => {
   const { getSetting } = useCMSSettings();
+  const { currencies, getCurrencyByCode } = useCurrencies();
   
-  const defaultCurrency = getSetting('default_currency') || 'KSH';
-  const supportedCurrenciesStr = getSetting('supported_currencies') || '["KSH"]';
+  const defaultCurrency = getSetting('default_currency') || 'USD';
+  const currentCurrency = getCurrencyByCode(defaultCurrency);
   
   const supportedCurrencies = useMemo(() => {
-    try {
-      return JSON.parse(supportedCurrenciesStr);
-    } catch {
-      return ['KSH'];
-    }
-  }, [supportedCurrenciesStr]);
+    return currencies.map(c => c.code);
+  }, [currencies]);
 
   const formatPrice = (amount: number, currency?: string): string => {
-    const curr = currency || defaultCurrency;
-    try {
-      return new Intl.NumberFormat('en-US', {
-        style: 'currency',
-        currency: curr,
-        minimumFractionDigits: 2,
-      }).format(amount);
-    } catch {
-      // Fallback for unsupported currencies
-      return `${curr} ${amount.toFixed(2)}`;
+    const currCode = currency || defaultCurrency;
+    const currencyData = getCurrencyByCode(currCode);
+    
+    if (!currencyData) {
+      return `${currCode} ${amount.toFixed(2)}`;
     }
+    
+    return `${currencyData.symbol}${amount.toLocaleString('en-US', { 
+      minimumFractionDigits: 2, 
+      maximumFractionDigits: 2 
+    })}`;
   };
 
   const getCurrencySymbol = (currency?: string): string => {
-    const curr = currency || defaultCurrency;
-    try {
-      return new Intl.NumberFormat('en-US', {
-        style: 'currency',
-        currency: curr,
-      }).formatToParts(0).find(part => part.type === 'currency')?.value || curr;
-    } catch {
-      return curr;
-    }
+    const currCode = currency || defaultCurrency;
+    const currencyData = getCurrencyByCode(currCode);
+    return currencyData?.symbol || currCode;
   };
 
   const getSupportedCurrencies = (): string[] => {
@@ -59,6 +52,7 @@ export const useGlobalCurrency = (): CurrencyConfig => {
 
   return {
     currency: defaultCurrency,
+    currencySymbol: currentCurrency?.symbol || '$',
     formatPrice,
     getCurrencySymbol,
     getSupportedCurrencies,
