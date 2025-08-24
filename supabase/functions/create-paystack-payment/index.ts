@@ -286,14 +286,20 @@ serve(async (req) => {
 
   } catch (error) {
     console.error('❌ Unexpected payment error:', error);
+    console.error('❌ Error details:', {
+      message: error instanceof Error ? error.message : "Unknown error",
+      stack: error instanceof Error ? error.stack : undefined,
+      name: error instanceof Error ? error.name : undefined
+    });
     
     return new Response(
       JSON.stringify({
         status: "error",
-        message: "Unexpected server error",
+        message: "Unexpected server error during payment processing",
         details: {
           error_message: error instanceof Error ? error.message : "Unknown error",
-          stack_trace: error instanceof Error ? error.stack : undefined
+          error_name: error instanceof Error ? error.name : undefined,
+          timestamp: new Date().toISOString()
         }
       }),
       {
