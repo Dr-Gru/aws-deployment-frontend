@@ -1,9 +1,14 @@
+
 import React from 'react';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { CreditCard, Smartphone } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { CreditCard, Smartphone, Loader2 } from 'lucide-react';
+import { useVendorSubaccount } from '@/hooks/useVendorSubaccount';
+import { useAuth } from '@/contexts/AuthContext';
+import { toast } from 'sonner';
 
 interface PaymentDetailsFormProps {
   accountType: string;
@@ -21,11 +26,49 @@ export const PaymentDetailsForm = ({
   role 
 }: PaymentDetailsFormProps) => {
   
+  const { user, userProfile } = useAuth();
+  const { createSubaccount, loading } = useVendorSubaccount();
+
   const handleDetailChange = (field: string, value: string) => {
     onAccountDetailsChange({
       ...accountDetails,
       [field]: value
     });
+  };
+
+  const handleCreateSubaccount = async () => {
+    if (!user || !userProfile) {
+      toast.error('User information not available');
+      return;
+    }
+
+    if (accountType === 'bank_account' && accountDetails.bank_name && 
+        accountDetails.account_number && accountDetails.account_name) {
+      
+      // For now, using a default bank code - in production, you'd have a proper bank code lookup
+      const bankCode = '044'; // Access Bank code as example
+      
+      const result = await createSubaccount({
+        userId: user.id,
+        businessName: userProfile.business_name || accountDetails.account_name,
+        bankCode: bankCode,
+        accountNumber: accountDetails.account_number,
+        accountName: accountDetails.account_name
+      });
+
+      if (result.status === 'success') {
+        // Update the form with the subaccount details
+        onAccountDetailsChange({
+          ...accountDetails,
+          subaccount_code: result.data?.subaccount_code,
+          paystack_account_id: result.data?.paystack_account_id,
+          commission_percentage: result.data?.commission_percentage,
+          verified: true
+        });
+      }
+    } else {
+      toast.error('Please fill in all required bank account details first');
+    }
   };
 
   return (
@@ -73,7 +116,7 @@ export const PaymentDetailsForm = ({
                   id="bank_name"
                   value={accountDetails.bank_name || ''}
                   onChange={(e) => handleDetailChange('bank_name', e.target.value)}
-                  placeholder="e.g., Equity Bank"
+                  placeholder="e.g., Access Bank"
                   required
                 />
               </div>
@@ -107,6 +150,36 @@ export const PaymentDetailsForm = ({
                 placeholder="Bank/Branch code (if required)"
               />
             </div>
+
+            {accountDetails.subaccount_code ? (
+              <div className="bg-green-50 border border-green-200 p-4 rounded-lg">
+                <div className="flex items-center gap-2 text-green-800 font-medium mb-2">
+                  <CreditCard className="h-4 w-4" />
+                  Payment Account Verified
+                </div>
+                <p className="text-sm text-green-700">
+                  Your Paystack subaccount has been created successfully.
+                </p>
+                <p className="text-xs text-green-600 mt-1">
+                  Subaccount Code: {accountDetails.subaccount_code}
+                </p>
+              </div>
+            ) : (
+              <Button 
+                onClick={handleCreateSubaccount}
+                disabled={loading || !accountDetails.bank_name || !accountDetails.account_number || !accountDetails.account_name}
+                className="w-full"
+              >
+                {loading ? (
+                  <>
+                    <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                    Creating Paystack Account...
+                  </>
+                ) : (
+                  'Create Paystack Payment Account'
+                )}
+              </Button>
+            )}
           </div>
         )}
 
@@ -155,7 +228,7 @@ export const PaymentDetailsForm = ({
           <p className="text-sm text-muted-foreground">
             <strong>Security Notice:</strong> Your payment information is encrypted and stored securely. 
             It will only be used for processing payouts from your {role === 'vendor' ? 'services' : 'product sales'} 
-            on our platform.
+            on our platform. Commission rates are automatically applied based on your account type.
           </p>
         </div>
       </CardContent>
