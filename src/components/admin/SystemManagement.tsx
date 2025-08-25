@@ -2,23 +2,20 @@ import { useState } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { CreditCard, Users, Package, Calendar, TrendingUp, Settings, Ban } from 'lucide-react';
-import UserManagement from './UserManagement';
-import BusinessVerification from './BusinessVerification';
-
+import { Ticket, UserCog, Calendar, TrendingUp, Settings, Ban } from 'lucide-react';
 import AnalyticsDashboard from './AnalyticsDashboard';
 import CommissionSettings from './CommissionSettings';
 import RealtimeNotifications from './RealtimeNotifications';
 import { BusinessSuspensionManager } from './BusinessSuspensionManager';
-import { CMSDashboard } from './CMSDashboard';
+import { TicketManagement } from './TicketManagement';
+import { StaffManagement } from './StaffManagement';
 
 const SystemManagement = () => {
-  const [activeSection, setActiveSection] = useState('users');
+  const [activeSection, setActiveSection] = useState('tickets');
 
   const sections = [
-    { id: 'users', name: 'User Management', icon: Users },
-    { id: 'business', name: 'Business Verification', icon: Package },
-    { id: 'cms', name: 'Content Management', icon: CreditCard },
+    { id: 'tickets', name: 'Ticket Management', icon: Ticket },
+    { id: 'staff', name: 'Staff Management', icon: UserCog },
     { id: 'analytics', name: 'Analytics', icon: TrendingUp },
     { id: 'commission', name: 'Commission Settings', icon: Settings },
     { id: 'suspension', name: 'Business Suspension', icon: Ban },
@@ -35,7 +32,7 @@ const SystemManagement = () => {
       </div>
 
       <Tabs value={activeSection} onValueChange={setActiveSection} className="space-y-4">
-        <TabsList className="grid w-full grid-cols-4 lg:grid-cols-7">
+        <TabsList className="grid w-full grid-cols-3 lg:grid-cols-6">
           {sections.map((section) => {
             const Icon = section.icon;
             return (
@@ -47,9 +44,8 @@ const SystemManagement = () => {
           })}
         </TabsList>
 
-        {activeSection === 'users' && <UserManagement />}
-        {activeSection === 'business' && <BusinessVerification />}
-        {activeSection === 'cms' && <CMSDashboard />}
+        {activeSection === 'tickets' && <TicketManagement />}
+        {activeSection === 'staff' && <StaffManagement />}
         {activeSection === 'analytics' && <AnalyticsDashboard />}
         {activeSection === 'commission' && <CommissionSettings />}
         {activeSection === 'suspension' && <BusinessSuspensionManager />}
