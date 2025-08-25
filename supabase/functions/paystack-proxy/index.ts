@@ -29,14 +29,10 @@ serve(async (req) => {
     console.log(`🎯 Proxying ${method} request to: ${endpoint}`);
     console.log('📤 Request payload:', JSON.stringify(payload, null, 2));
     
-    // Call your PHP proxy server at 89.116.120.124
-    // Try multiple possible URLs for your PHP proxy
+    // Try your staging server first, then fall back to direct calls
     const possibleProxyUrls = [
-      `http://89.116.120.124/paystack-proxy.php`,
-      `https://89.116.120.124/paystack-proxy.php`,
-      `http://89.116.120.124/paystack-proxy.php`,
-      `http://89.116.120.124:80/paystack-proxy.php`,
-      `http://89.116.120.124:8080/paystack-proxy.php`,
+      `https://stg.urembohub.com/paystack-proxy.php`,
+      `http://stg.urembohub.com/paystack-proxy.php`,
     ];
     
     const proxyPayload = {
