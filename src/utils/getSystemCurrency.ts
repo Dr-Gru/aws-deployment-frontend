@@ -2,7 +2,7 @@
 import { supabase } from "@/integrations/supabase/client";
 
 export async function getSystemCurrency(): Promise<string> {
-  // Always return NGN for payment processing - locked currency
-  console.log("🔒 Currency locked to NGN for payment processing");
-  return "NGN";
+  // Temporarily use USD until NGN is enabled on Paystack account
+  console.log("🔒 Currency temporarily set to USD for payment processing");
+  return "USD";
 }

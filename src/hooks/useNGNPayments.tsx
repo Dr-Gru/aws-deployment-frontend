@@ -27,15 +27,15 @@ export const useNGNPayments = () => {
     try {
       console.log('🔒 Initializing NGN payment:', paymentRequest);
 
-      // Always force NGN currency and convert to kobo
-      const ngnRequest = {
+      // Use USD currency until NGN is enabled on Paystack account
+      const paymentRequestWithCurrency = {
         ...paymentRequest,
-        currency: 'NGN',
+        currency: 'USD',
         paymentProvider: 'paystack'
       };
 
       const { data, error } = await supabase.functions.invoke('create-paystack-payment', {
-        body: ngnRequest
+        body: paymentRequestWithCurrency
       });
 
       if (error) {
