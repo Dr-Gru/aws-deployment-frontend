@@ -195,6 +195,32 @@ const BusinessVerification = () => {
         }
       }
 
+      // Send status notification email to the user
+      try {
+        const statusEmailResponse = await supabase.functions.invoke('send-onboarding-status-email', {
+          body: {
+            user_id: selectedBusiness.id,
+            user_email: selectedBusiness.email,
+            user_name: selectedBusiness.full_name,
+            user_role: selectedBusiness.role,
+            business_name: selectedBusiness.business_name,
+            status: actionType,
+            rejection_reason: actionType === 'rejected' ? reason : actionType === 'revision_requested' ? reason : undefined,
+            admin_notes: adminNotes
+          }
+        });
+
+        if (statusEmailResponse.error) {
+          console.error('❌ Failed to send status email:', statusEmailResponse.error);
+          toast.error('Status updated but failed to send notification email');
+        } else {
+          console.log('✅ Status notification email sent successfully');
+        }
+      } catch (emailError) {
+        console.error('❌ Error sending status email:', emailError);
+        toast.error('Status updated but failed to send notification email');
+      }
+
       toast.success(
         actionType === 'approved' 
           ? 'Business approved and onboarding completed successfully' 

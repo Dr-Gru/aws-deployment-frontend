@@ -138,9 +138,11 @@ serve(async (req) => {
       onboardingStatus: newProfile.onboarding_status
     });
 
-    // Send welcome email for business users (retailer, vendor, manufacturer)
+    // Send welcome emails for all users (including clients)
+    console.log('📧 Sending welcome email for user role:', userRole);
+    
     if (businessRoles.includes(userRole)) {
-      console.log('📧 Sending welcome email for business user');
+      console.log('📧 Sending business user welcome email');
       
       try {
         // Send welcome email to the new business user
@@ -238,7 +240,96 @@ serve(async (req) => {
         }
 
       } catch (emailError) {
-        console.error('❌ Error sending emails:', emailError);
+        console.error('❌ Error sending business user emails:', emailError);
+        // Don't fail the signup process if emails fail
+      }
+    } else if (userRole === 'client') {
+      // Send welcome email for client users
+      console.log('📧 Sending client welcome email');
+      
+      try {
+        const clientWelcomeResponse = await supabase.functions.invoke('send-email', {
+          body: {
+            to_email: record.email,
+            to_name: userData.full_name || 'Valued Customer',
+            from_email: 'noreply@resend.dev',
+            from_name: 'Urembo Hub',
+            subject: 'Welcome to Urembo Hub - Your Account is Ready!',
+            html_body: `
+              <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
+                <h1 style="color: #333; text-align: center;">Welcome to Urembo Hub!</h1>
+                <p>Hi ${userData.full_name || 'there'},</p>
+                <p>Thank you for joining Urembo Hub! Your client account has been created and is ready to use.</p>
+                <p>You can now:</p>
+                <ul style="margin: 15px 0; padding-left: 20px;">
+                  <li>Browse and purchase products from verified retailers</li>
+                  <li>Book services from professional vendors</li>
+                  <li>Track your orders and appointments</li>
+                  <li>Leave reviews and feedback</li>
+                  <li>Manage your profile and preferences</li>
+                </ul>
+                <p>Start exploring our platform to discover amazing products and services!</p>
+                <div style="text-align: center; margin: 30px 0;">
+                  <a href="https://preview--hub-commerce-sphere.lovable.app" style="background-color: #007bff; color: white; padding: 12px 24px; text-decoration: none; border-radius: 6px; display: inline-block;">Start Shopping</a>
+                </div>
+                <p>Best regards,<br>The Urembo Hub Team</p>
+              </div>
+            `,
+            template_id: 'client-welcome',
+            variables: {
+              user_name: userData.full_name || record.email,
+              company_name: 'Urembo Hub',
+              base_url: 'https://preview--hub-commerce-sphere.lovable.app'
+            }
+          }
+        });
+
+        if (clientWelcomeResponse.error) {
+          console.error('❌ Failed to send client welcome email:', clientWelcomeResponse.error);
+        } else {
+          console.log('✅ Client welcome email sent successfully');
+        }
+
+        // Send admin notification for new client
+        const adminClientNotificationResponse = await supabase.functions.invoke('send-email', {
+          body: {
+            to_email: 'admin@urembohub.com',
+            to_name: 'Admin Team',
+            from_email: 'noreply@resend.dev',
+            from_name: 'Urembo Hub System',
+            subject: 'New Client Registration',
+            html_body: `
+              <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
+                <h1 style="color: #333;">New Client Registration</h1>
+                <p>A new client has registered on the platform:</p>
+                <div style="background-color: #f8f9fa; padding: 15px; border-radius: 6px; margin: 20px 0;">
+                  <p><strong>Client Details:</strong></p>
+                  <ul>
+                    <li>Name: ${userData.full_name || 'Not provided'}</li>
+                    <li>Email: ${record.email}</li>
+                    <li>Registration Date: ${new Date().toLocaleString()}</li>
+                  </ul>
+                </div>
+                <p>The client account is active and ready to use immediately.</p>
+              </div>
+            `,
+            template_id: 'admin-new-client',
+            variables: {
+              user_name: userData.full_name || record.email,
+              user_email: record.email,
+              registration_date: new Date().toISOString()
+            }
+          }
+        });
+
+        if (adminClientNotificationResponse.error) {
+          console.error('❌ Failed to send admin client notification:', adminClientNotificationResponse.error);
+        } else {
+          console.log('✅ Admin client notification sent successfully');
+        }
+
+      } catch (emailError) {
+        console.error('❌ Error sending client emails:', emailError);
         // Don't fail the signup process if emails fail
       }
     }
