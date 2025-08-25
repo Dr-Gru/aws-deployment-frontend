@@ -8,7 +8,7 @@ const corsHeaders = {
 
 interface ProcessPaymentRequest {
   orderId: string;
-  paymentProvider: 'stripe' | 'paystack' | 'mpesa';
+  paymentProvider: 'paystack';
   customerEmail: string;
   customerPhone?: string;
 }
@@ -100,65 +100,26 @@ serve(async (req) => {
 
     console.log('💰 Payment request:', JSON.stringify(paymentRequest, null, 2));
 
-    // Route to appropriate payment provider
-    let paymentData;
-    
-    switch (paymentProvider) {
-      case 'stripe':
-        console.log('🔄 Processing Stripe payment...');
-        const stripeResponse = await supabaseClient.functions.invoke('create-stripe-payment', {
-          body: paymentRequest
-        });
-        
-        console.log('Stripe response:', JSON.stringify(stripeResponse, null, 2));
-        
-        if (stripeResponse.error) {
-          console.error('❌ Stripe error:', stripeResponse.error);
-          throw new Error(stripeResponse.error.message || 'Stripe payment failed');
-        }
-        paymentData = stripeResponse.data;
-        break;
-        
-      case 'paystack':
-        console.log('🔄 Processing Paystack payment...');
-        const paystackResponse = await supabaseClient.functions.invoke('create-paystack-payment', {
-          body: paymentRequest
-        });
-        
-        console.log('Paystack response:', JSON.stringify(paystackResponse, null, 2));
-        
-        if (paystackResponse.error) {
-          console.error('❌ Paystack error:', paystackResponse.error);
-          throw new Error(paystackResponse.error.message || 'Paystack payment failed');
-        }
-        paymentData = paystackResponse.data;
-        break;
-        
-      case 'mpesa':
-        if (!customerPhone) {
-          const error = "Phone number is required for MPesa payments";
-          console.error('❌ MPesa validation error:', error);
-          throw new Error(error);
-        }
-        console.log('🔄 Processing MPesa payment...');
-        const mpesaResponse = await supabaseClient.functions.invoke('create-mpesa-payment', {
-          body: paymentRequest
-        });
-        
-        console.log('MPesa response:', JSON.stringify(mpesaResponse, null, 2));
-        
-        if (mpesaResponse.error) {
-          console.error('❌ MPesa error:', mpesaResponse.error);
-          throw new Error(mpesaResponse.error.message || 'MPesa payment failed');
-        }
-        paymentData = mpesaResponse.data;
-        break;
-        
-      default:
-        const error = `Unsupported payment provider: ${paymentProvider}`;
-        console.error('❌ Unsupported provider:', error);
-        throw new Error(error);
+    // Only support Paystack now
+    if (paymentProvider !== 'paystack') {
+      const error = `Payment provider "${paymentProvider}" is not supported. Only Paystack is available.`;
+      console.error('❌ Unsupported provider:', error);
+      throw new Error(error);
     }
+
+    console.log('🔄 Processing Paystack payment...');
+    const paystackResponse = await supabaseClient.functions.invoke('create-paystack-payment', {
+      body: paymentRequest
+    });
+    
+    console.log('Paystack response:', JSON.stringify(paystackResponse, null, 2));
+    
+    if (paystackResponse.error) {
+      console.error('❌ Paystack error:', paystackResponse.error);
+      throw new Error(paystackResponse.error.message || 'Paystack payment failed');
+    }
+    
+    const paymentData = paystackResponse.data;
 
     console.log('✅ Payment processing successful:', JSON.stringify(paymentData, null, 2));
 

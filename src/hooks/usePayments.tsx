@@ -32,14 +32,12 @@ export const usePayments = () => {
     setLoading(true);
     
     try {
-      let functionName = 'process-payment';
-      
-      // Use specific Paystack function for Paystack payments
-      if (paymentRequest.paymentProvider === 'paystack') {
-        functionName = 'create-paystack-payment';
+      // Only support Paystack now
+      if (paymentRequest.paymentProvider !== 'paystack') {
+        throw new Error(`Payment provider "${paymentRequest.paymentProvider}" is not supported. Only Paystack is available.`);
       }
 
-      const { data, error } = await supabase.functions.invoke(functionName, {
+      const { data, error } = await supabase.functions.invoke('create-paystack-payment', {
         body: paymentRequest
       });
 
@@ -104,16 +102,8 @@ export const usePayments = () => {
   };
 
   const detectPreferredPaymentProvider = (currency: string, userLocation?: string): PaymentProvider => {
-    // Logic to detect preferred payment provider based on currency and location
-    if (currency === 'KSH' || userLocation === 'KE') {
-      return 'mpesa';
-    } else if (currency === 'NGN' || userLocation === 'NG') {
-      return 'paystack';
-    } else if (currency === 'GHS' || userLocation === 'GH') {
-      return 'paystack';
-    } else {
-      return 'stripe'; // Default to Stripe for international payments
-    }
+    // Only Paystack is supported now
+    return 'paystack';
   };
 
   return {
