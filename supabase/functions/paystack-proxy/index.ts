@@ -35,12 +35,18 @@ serve(async (req) => {
       `http://stg.urembohub.com/paystack-proxy.php`,
     ];
     
+    // Ensure endpoint doesn't start with slash and log the exact payload
+    const cleanEndpoint = endpoint.startsWith('/') ? endpoint.substring(1) : endpoint;
+    
     const proxyPayload = {
-      endpoint: endpoint.startsWith('/') ? endpoint.substring(1) : endpoint, // Remove leading slash
+      endpoint: cleanEndpoint,
       method: method,
       payload: payload || {},
       query: query || {}
     };
+    
+    console.log('🔍 Clean endpoint:', cleanEndpoint);
+    console.log('🔍 Full payload being sent:', JSON.stringify(proxyPayload, null, 2));
 
     console.log('📡 Trying PHP proxy URLs:', possibleProxyUrls);
     console.log('📡 With payload:', JSON.stringify(proxyPayload, null, 2));
