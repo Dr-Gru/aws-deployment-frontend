@@ -83,52 +83,59 @@ export const CMSDashboard = () => {
       </div>
 
       <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
-        <TabsList className="grid w-full grid-cols-11 gap-1">
-          <TabsTrigger value="overview" className="flex items-center gap-2">
-            <Eye className="h-4 w-4" />
-            Overview
-          </TabsTrigger>
-          <TabsTrigger value="banners" className="flex items-center gap-2">
-            <Image className="h-4 w-4" />
-            Banners
-          </TabsTrigger>
-          <TabsTrigger value="featured" className="flex items-center gap-2">
-            <Star className="h-4 w-4" />
-            Featured
-          </TabsTrigger>
-          <TabsTrigger value="products-services" className="flex items-center gap-2">
-            <ShoppingBag className="h-4 w-4" />
-            Products/Services
-          </TabsTrigger>
-          <TabsTrigger value="footer" className="flex items-center gap-2">
-            <Globe className="h-4 w-4" />
-            Footer
-          </TabsTrigger>
-          <TabsTrigger value="pages" className="flex items-center gap-2">
-            <Edit className="h-4 w-4" />
-            Pages
-          </TabsTrigger>
-          <TabsTrigger value="popups" className="flex items-center gap-2">
-            <MessageSquare className="h-4 w-4" />
-            Popups
-          </TabsTrigger>
-          <TabsTrigger value="checkout" className="flex items-center gap-2">
-            <Settings2 className="h-4 w-4" />
-            Checkout
-          </TabsTrigger>
-          <TabsTrigger value="onboarding" className="flex items-center gap-2">
-            <Users className="h-4 w-4" />
-            Onboarding
-          </TabsTrigger>
-          <TabsTrigger value="flash-sales" className="flex items-center gap-2">
-            <Zap className="h-4 w-4" />
-            Flash Sales
-          </TabsTrigger>
-          <TabsTrigger value="theme" className="flex items-center gap-2">
-            <Palette className="h-4 w-4" />
-            Theme
-          </TabsTrigger>
-        </TabsList>
+        <div className="space-y-2">
+          {/* First Row - Main Content Management */}
+          <TabsList className="grid w-full grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-2 h-auto p-2">
+            <TabsTrigger value="overview" className="flex items-center gap-2 py-3 px-4 text-sm">
+              <Eye className="h-5 w-5" />
+              <span className="hidden sm:inline">Overview</span>
+            </TabsTrigger>
+            <TabsTrigger value="banners" className="flex items-center gap-2 py-3 px-4 text-sm">
+              <Image className="h-5 w-5" />
+              <span className="hidden sm:inline">Banners</span>
+            </TabsTrigger>
+            <TabsTrigger value="featured" className="flex items-center gap-2 py-3 px-4 text-sm">
+              <Star className="h-5 w-5" />
+              <span className="hidden sm:inline">Featured</span>
+            </TabsTrigger>
+            <TabsTrigger value="products-services" className="flex items-center gap-2 py-3 px-4 text-sm">
+              <ShoppingBag className="h-5 w-5" />
+              <span className="hidden sm:inline">Products</span>
+            </TabsTrigger>
+            <TabsTrigger value="footer" className="flex items-center gap-2 py-3 px-4 text-sm">
+              <Globe className="h-5 w-5" />
+              <span className="hidden sm:inline">Footer</span>
+            </TabsTrigger>
+            <TabsTrigger value="pages" className="flex items-center gap-2 py-3 px-4 text-sm">
+              <Edit className="h-5 w-5" />
+              <span className="hidden sm:inline">Pages</span>
+            </TabsTrigger>
+          </TabsList>
+
+          {/* Second Row - Settings & Configuration */}
+          <TabsList className="grid w-full grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-2 h-auto p-2">
+            <TabsTrigger value="popups" className="flex items-center gap-2 py-3 px-4 text-sm">
+              <MessageSquare className="h-5 w-5" />
+              <span className="hidden sm:inline">Popups</span>
+            </TabsTrigger>
+            <TabsTrigger value="checkout" className="flex items-center gap-2 py-3 px-4 text-sm">
+              <Settings2 className="h-5 w-5" />
+              <span className="hidden sm:inline">Checkout</span>
+            </TabsTrigger>
+            <TabsTrigger value="onboarding" className="flex items-center gap-2 py-3 px-4 text-sm">
+              <Users className="h-5 w-5" />
+              <span className="hidden sm:inline">Onboarding</span>
+            </TabsTrigger>
+            <TabsTrigger value="flash-sales" className="flex items-center gap-2 py-3 px-4 text-sm">
+              <Zap className="h-5 w-5" />
+              <span className="hidden sm:inline">Flash Sales</span>
+            </TabsTrigger>
+            <TabsTrigger value="theme" className="flex items-center gap-2 py-3 px-4 text-sm">
+              <Palette className="h-5 w-5" />
+              <span className="hidden sm:inline">Theme</span>
+            </TabsTrigger>
+          </TabsList>
+        </div>
 
         <TabsContent value="overview" className="space-y-6">
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
