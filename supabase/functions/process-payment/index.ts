@@ -71,55 +71,48 @@ serve(async (req) => {
     };
 
     // Route to appropriate payment provider
-    let paymentResponse;
+    let paymentData;
     
     switch (paymentProvider) {
       case 'stripe':
-        paymentResponse = await fetch(`${req.headers.get("origin")}/functions/v1/create-stripe-payment`, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': req.headers.get('Authorization') || '',
-          },
-          body: JSON.stringify(paymentRequest),
+        const stripeResponse = await supabaseClient.functions.invoke('create-stripe-payment', {
+          body: paymentRequest
         });
+        
+        if (stripeResponse.error) {
+          throw new Error(stripeResponse.error.message || 'Stripe payment failed');
+        }
+        paymentData = stripeResponse.data;
         break;
         
       case 'paystack':
-        paymentResponse = await fetch(`${req.headers.get("origin")}/functions/v1/create-paystack-payment`, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': req.headers.get('Authorization') || '',
-          },
-          body: JSON.stringify(paymentRequest),
+        const paystackResponse = await supabaseClient.functions.invoke('create-paystack-payment', {
+          body: paymentRequest
         });
+        
+        if (paystackResponse.error) {
+          throw new Error(paystackResponse.error.message || 'Paystack payment failed');
+        }
+        paymentData = paystackResponse.data;
         break;
         
       case 'mpesa':
         if (!customerPhone) {
           throw new Error("Phone number is required for MPesa payments");
         }
-        paymentResponse = await fetch(`${req.headers.get("origin")}/functions/v1/create-mpesa-payment`, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': req.headers.get('Authorization') || '',
-          },
-          body: JSON.stringify(paymentRequest),
+        const mpesaResponse = await supabaseClient.functions.invoke('create-mpesa-payment', {
+          body: paymentRequest
         });
+        
+        if (mpesaResponse.error) {
+          throw new Error(mpesaResponse.error.message || 'MPesa payment failed');
+        }
+        paymentData = mpesaResponse.data;
         break;
         
       default:
         throw new Error(`Unsupported payment provider: ${paymentProvider}`);
     }
-
-    if (!paymentResponse.ok) {
-      const errorData = await paymentResponse.json();
-      throw new Error(errorData.error || 'Payment processing failed');
-    }
-
-    const paymentData = await paymentResponse.json();
 
     // Update order status to processing
     await supabaseClient
