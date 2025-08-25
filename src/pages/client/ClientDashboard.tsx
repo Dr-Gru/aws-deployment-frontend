@@ -6,7 +6,8 @@ import { ServiceBookings } from '@/components/client/ServiceBookings';
 import { ReviewsManagement } from '@/components/client/ReviewsManagement';
 import { WishlistManagement } from '@/components/client/WishlistManagement';
 import { ProfileSettings } from '@/components/client/ProfileSettings';
-import { ShoppingBag, Calendar, MessageSquare, Heart, User } from 'lucide-react';
+import TicketSubmission from '@/components/client/TicketSubmission';
+import { ShoppingBag, Calendar, MessageSquare, Heart, User, HelpCircle } from 'lucide-react';
 
 const ClientDashboard = () => {
   const { userProfile } = useAuth();
@@ -20,7 +21,7 @@ const ClientDashboard = () => {
         </div>
 
         <Tabs defaultValue="orders" className="w-full">
-          <TabsList className="grid w-full grid-cols-5">
+          <TabsList className="grid w-full grid-cols-6">
             <TabsTrigger value="orders" className="flex items-center gap-2">
               <ShoppingBag className="h-4 w-4" />
               <span className="hidden sm:inline">Orders</span>
@@ -32,6 +33,10 @@ const ClientDashboard = () => {
             <TabsTrigger value="reviews" className="flex items-center gap-2">
               <MessageSquare className="h-4 w-4" />
               <span className="hidden sm:inline">Reviews</span>
+            </TabsTrigger>
+            <TabsTrigger value="support" className="flex items-center gap-2">
+              <HelpCircle className="h-4 w-4" />
+              <span className="hidden sm:inline">Support</span>
             </TabsTrigger>
             <TabsTrigger value="wishlist" className="flex items-center gap-2">
               <Heart className="h-4 w-4" />
@@ -53,6 +58,10 @@ const ClientDashboard = () => {
 
           <TabsContent value="reviews" className="mt-6">
             <ReviewsManagement />
+          </TabsContent>
+
+          <TabsContent value="support" className="mt-6">
+            <TicketSubmission />
           </TabsContent>
 
           <TabsContent value="wishlist" className="mt-6">

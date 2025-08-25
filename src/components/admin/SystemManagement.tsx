@@ -20,8 +20,6 @@ const SystemManagement = () => {
     { id: 'staff', name: 'Staff Management', icon: UserCog },
     { id: 'audit', name: 'Audit Logs', icon: Shield },
     { id: 'partner-deletion', name: 'Partner Deletion', icon: Trash2 },
-    { id: 'analytics', name: 'Analytics', icon: TrendingUp },
-    { id: 'commission', name: 'Commission Settings', icon: Settings },
     { id: 'suspension', name: 'Business Suspension', icon: Ban },
     { id: 'realtime', name: 'Realtime Updates', icon: Calendar },
   ];
@@ -36,7 +34,7 @@ const SystemManagement = () => {
       </div>
 
       <Tabs value={activeSection} onValueChange={setActiveSection} className="space-y-4">
-        <TabsList className="grid w-full grid-cols-4 lg:grid-cols-8">
+        <TabsList className="grid w-full grid-cols-3 lg:grid-cols-6">
           {sections.map((section) => {
             const Icon = section.icon;
             return (
@@ -52,8 +50,6 @@ const SystemManagement = () => {
         {activeSection === 'staff' && <StaffManagement />}
         {activeSection === 'audit' && <AuditLogDashboard />}
         {activeSection === 'partner-deletion' && <PartnerDeletionManager />}
-        {activeSection === 'analytics' && <AnalyticsDashboard />}
-        {activeSection === 'commission' && <CommissionSettings />}
         {activeSection === 'suspension' && <BusinessSuspensionManager />}
         {activeSection === 'realtime' && <RealtimeNotifications />}
       </Tabs>
