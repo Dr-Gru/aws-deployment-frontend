@@ -1147,6 +1147,196 @@ export type Database = {
         }
         Relationships: []
       }
+      flash_sale_items: {
+        Row: {
+          created_at: string
+          flash_sale_id: string
+          id: string
+          original_price: number
+          product_id: string | null
+          quantity_sold: number | null
+          sale_price: number
+          service_id: string | null
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          flash_sale_id: string
+          id?: string
+          original_price: number
+          product_id?: string | null
+          quantity_sold?: number | null
+          sale_price: number
+          service_id?: string | null
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          flash_sale_id?: string
+          id?: string
+          original_price?: number
+          product_id?: string | null
+          quantity_sold?: number | null
+          sale_price?: number
+          service_id?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "flash_sale_items_flash_sale_id_fkey"
+            columns: ["flash_sale_id"]
+            isOneToOne: false
+            referencedRelation: "flash_sales"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      flash_sale_requests: {
+        Row: {
+          admin_id: string
+          admin_notes: string | null
+          created_at: string
+          flash_sale_id: string | null
+          id: string
+          partner_id: string
+          partner_notes: string | null
+          partner_response: string | null
+          product_id: string | null
+          proposed_description: string | null
+          proposed_discount_type: string
+          proposed_discount_value: number
+          proposed_end_date: string
+          proposed_start_date: string
+          proposed_stock_limit: number | null
+          proposed_title: string
+          responded_at: string | null
+          service_id: string | null
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          admin_id: string
+          admin_notes?: string | null
+          created_at?: string
+          flash_sale_id?: string | null
+          id?: string
+          partner_id: string
+          partner_notes?: string | null
+          partner_response?: string | null
+          product_id?: string | null
+          proposed_description?: string | null
+          proposed_discount_type: string
+          proposed_discount_value: number
+          proposed_end_date: string
+          proposed_start_date: string
+          proposed_stock_limit?: number | null
+          proposed_title: string
+          responded_at?: string | null
+          service_id?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          admin_id?: string
+          admin_notes?: string | null
+          created_at?: string
+          flash_sale_id?: string | null
+          id?: string
+          partner_id?: string
+          partner_notes?: string | null
+          partner_response?: string | null
+          product_id?: string | null
+          proposed_description?: string | null
+          proposed_discount_type?: string
+          proposed_discount_value?: number
+          proposed_end_date?: string
+          proposed_start_date?: string
+          proposed_stock_limit?: number | null
+          proposed_title?: string
+          responded_at?: string | null
+          service_id?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "flash_sale_requests_flash_sale_id_fkey"
+            columns: ["flash_sale_id"]
+            isOneToOne: false
+            referencedRelation: "flash_sales"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      flash_sales: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          currency: string
+          description: string | null
+          discount_type: string
+          discount_value: number
+          end_date: string
+          id: string
+          image_url: string | null
+          is_active: boolean | null
+          is_featured: boolean | null
+          max_per_customer: number | null
+          partner_id: string
+          position: number | null
+          start_date: string
+          status: string
+          stock_limit: number | null
+          stock_remaining: number | null
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          currency?: string
+          description?: string | null
+          discount_type: string
+          discount_value: number
+          end_date: string
+          id?: string
+          image_url?: string | null
+          is_active?: boolean | null
+          is_featured?: boolean | null
+          max_per_customer?: number | null
+          partner_id: string
+          position?: number | null
+          start_date: string
+          status?: string
+          stock_limit?: number | null
+          stock_remaining?: number | null
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          currency?: string
+          description?: string | null
+          discount_type?: string
+          discount_value?: number
+          end_date?: string
+          id?: string
+          image_url?: string | null
+          is_active?: boolean | null
+          is_featured?: boolean | null
+          max_per_customer?: number | null
+          partner_id?: string
+          position?: number | null
+          start_date?: string
+          status?: string
+          stock_limit?: number | null
+          stock_remaining?: number | null
+          title?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       live_shopping_sessions: {
         Row: {
           actual_end: string | null
@@ -1723,6 +1913,45 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      partner_flash_sale_preferences: {
+        Row: {
+          auto_approve_threshold: number | null
+          categories_opted_in: string[] | null
+          created_at: string
+          id: string
+          is_active: boolean | null
+          max_discount_percentage: number | null
+          min_notice_hours: number | null
+          partner_id: string
+          seasonal_participation: boolean | null
+          updated_at: string
+        }
+        Insert: {
+          auto_approve_threshold?: number | null
+          categories_opted_in?: string[] | null
+          created_at?: string
+          id?: string
+          is_active?: boolean | null
+          max_discount_percentage?: number | null
+          min_notice_hours?: number | null
+          partner_id: string
+          seasonal_participation?: boolean | null
+          updated_at?: string
+        }
+        Update: {
+          auto_approve_threshold?: number | null
+          categories_opted_in?: string[] | null
+          created_at?: string
+          id?: string
+          is_active?: boolean | null
+          max_discount_percentage?: number | null
+          min_notice_hours?: number | null
+          partner_id?: string
+          seasonal_participation?: boolean | null
+          updated_at?: string
+        }
+        Relationships: []
       }
       payment_accounts: {
         Row: {

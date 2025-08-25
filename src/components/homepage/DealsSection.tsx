@@ -1,96 +1,87 @@
-import React from 'react';
-import { Card, CardContent } from '@/components/ui/card';
+import React, { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Clock, Timer, Percent, Tag, ChevronRight } from 'lucide-react';
+import { Card, CardContent } from '@/components/ui/card';
+import { Clock, Star, ShoppingCart } from 'lucide-react';
+import { useFlashSales } from '@/hooks/useFlashSales';
+import { useGlobalCurrency } from '@/hooks/useGlobalCurrency';
 
-export const DealsSection = () => {
-  // Mock deals data - in a real app, this would come from your CMS/database
-  const [timeLeft, setTimeLeft] = React.useState({
-    hours: 23,
-    minutes: 45,
-    seconds: 30
+const DealsSection = () => {
+  const { getActiveFlashSales, getFeaturedFlashSales, loading } = useFlashSales();
+  const { formatPrice } = useGlobalCurrency();
+  const [timeLeft, setTimeLeft] = useState({
+    hours: 0,
+    minutes: 0,
+    seconds: 0
   });
 
-  const deals = [
-    {
-      id: 1,
-      title: 'Flash Sale: Hair Care Bundle',
-      originalPrice: 5000,
-      salePrice: 3500,
-      discount: 30,
-      image: '/placeholder.svg',
-      vendor: 'Natural Beauty Co.',
-      endsAt: '2024-01-25T23:59:59',
-      stockLeft: 15,
-      isFeatured: true
-    },
-    {
-      id: 2,
-      title: 'Weekend Special: Spa Package',
-      originalPrice: 8000,
-      salePrice: 6000,
-      discount: 25,
-      image: '/placeholder.svg',
-      vendor: 'Serenity Spa',
-      endsAt: '2024-01-25T23:59:59',
-      stockLeft: 8,
-      isFeatured: false
-    },
-    {
-      id: 3,
-      title: 'New Year Glow: Skincare Set',
-      originalPrice: 12000,
-      salePrice: 8400,
-      discount: 30,
-      image: '/placeholder.svg',
-      vendor: 'Glow Beauty',
-      endsAt: '2024-01-25T23:59:59',
-      stockLeft: 23,
-      isFeatured: false
-    }
-  ];
+  const activeDeals = getActiveFlashSales();
+  const featuredDeals = getFeaturedFlashSales();
+  const featuredDeal = featuredDeals[0];
 
-  // Update countdown timer
-  React.useEffect(() => {
-    const timer = setInterval(() => {
-      setTimeLeft(prev => {
-        if (prev.seconds > 0) {
-          return { ...prev, seconds: prev.seconds - 1 };
-        } else if (prev.minutes > 0) {
-          return { ...prev, minutes: prev.minutes - 1, seconds: 59 };
-        } else if (prev.hours > 0) {
-          return { ...prev, hours: prev.hours - 1, minutes: 59, seconds: 59 };
-        }
-        return prev;
-      });
-    }, 1000);
+  useEffect(() => {
+    if (!featuredDeal) return;
 
+    const updateCountdown = () => {
+      const now = new Date().getTime();
+      const endTime = new Date(featuredDeal.end_date).getTime();
+      const distance = endTime - now;
+
+      if (distance > 0) {
+        setTimeLeft({
+          hours: Math.floor((distance % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60)),
+          minutes: Math.floor((distance % (1000 * 60 * 60)) / (1000 * 60)),
+          seconds: Math.floor((distance % (1000 * 60)) / 1000)
+        });
+      } else {
+        setTimeLeft({ hours: 0, minutes: 0, seconds: 0 });
+      }
+    };
+
+    updateCountdown();
+    const timer = setInterval(updateCountdown, 1000);
     return () => clearInterval(timer);
-  }, []);
+  }, [featuredDeal]);
 
-  const formatPrice = (price: number) => {
-    return new Intl.NumberFormat('en-KE', {
-      style: 'currency',
-      currency: 'KES',
-    }).format(price);
+  const calculateSalePrice = (originalPrice: number, discountType: string, discountValue: number) => {
+    if (discountType === 'percentage') {
+      return originalPrice * (1 - discountValue / 100);
+    } else {
+      return Math.max(0, originalPrice - discountValue);
+    }
   };
 
-  const CountdownTimer = () => (
-    <div className="flex items-center space-x-4 bg-red-50 dark:bg-red-950/20 px-4 py-3 rounded-lg border border-red-200 dark:border-red-800">
-      <Timer className="h-5 w-5 text-red-600" />
-      <div className="flex items-center space-x-2 text-red-600">
-        <span className="text-sm font-medium">Ends in:</span>
-        <div className="flex items-center space-x-1 font-mono font-bold">
-          <span className="bg-red-600 text-white px-2 py-1 rounded text-sm">
+  if (loading) {
+    return (
+      <section className="py-16 bg-gradient-to-br from-primary/5 to-secondary/5">
+        <div className="container mx-auto px-4">
+          <div className="text-center mb-12">
+            <h2 className="text-4xl font-bold mb-4">Loading Flash Deals...</h2>
+          </div>
+        </div>
+      </section>
+    );
+  }
+
+  if (activeDeals.length === 0) {
+    return null;
+  }
+
+  const CountdownTimer = ({ timeLeft }: { timeLeft: { hours: number; minutes: number; seconds: number } }) => (
+    <div className="flex items-center space-x-4 bg-gradient-to-r from-destructive/10 to-destructive/5 px-6 py-4 rounded-lg border border-destructive/20">
+      <Clock className="h-6 w-6 text-destructive animate-pulse" />
+      <div className="flex items-center space-x-2 text-destructive">
+        <span className="text-lg font-medium">Deal ends in:</span>
+        <div className="flex items-center space-x-1 font-mono font-bold text-xl">
+          <span className="bg-destructive text-destructive-foreground px-3 py-2 rounded-md min-w-[3rem] text-center">
             {String(timeLeft.hours).padStart(2, '0')}
           </span>
-          <span>:</span>
-          <span className="bg-red-600 text-white px-2 py-1 rounded text-sm">
+          <span className="text-destructive">:</span>
+          <span className="bg-destructive text-destructive-foreground px-3 py-2 rounded-md min-w-[3rem] text-center">
             {String(timeLeft.minutes).padStart(2, '0')}
           </span>
-          <span>:</span>
-          <span className="bg-red-600 text-white px-2 py-1 rounded text-sm">
+          <span className="text-destructive">:</span>
+          <span className="bg-destructive text-destructive-foreground px-3 py-2 rounded-md min-w-[3rem] text-center">
             {String(timeLeft.seconds).padStart(2, '0')}
           </span>
         </div>
@@ -98,140 +89,160 @@ export const DealsSection = () => {
     </div>
   );
 
-  const DealCard = ({ deal }: { deal: any }) => (
-    <Card className="group cursor-pointer hover:shadow-lg transition-all duration-300 overflow-hidden">
-      <div className="relative">
-        <img
-          src={deal.image}
-          alt={deal.title}
-          className="w-full h-48 object-cover group-hover:scale-105 transition-transform duration-300"
-        />
-        
-        {/* Discount Badge */}
-        <div className="absolute top-3 left-3">
-          <Badge className="bg-red-600 text-white font-bold text-sm">
-            -{deal.discount}%
+  const DealCard = ({ sale }: { sale: any }) => {
+    const firstItem = sale.items?.[0];
+    const originalPrice = firstItem?.original_price || 100;
+    const salePrice = firstItem?.sale_price || calculateSalePrice(originalPrice, sale.discount_type, sale.discount_value);
+    
+    return (
+      <Card className="group hover:shadow-xl transition-all duration-300 overflow-hidden border-0 bg-background">
+        <div className="relative overflow-hidden">
+          <img 
+            src={sale.image_url || "/api/placeholder/300/200"} 
+            alt={sale.title}
+            className="w-full h-48 object-cover group-hover:scale-105 transition-transform duration-300"
+          />
+          <Badge className="absolute top-3 left-3 bg-destructive hover:bg-destructive">
+            {sale.discount_type === 'percentage' ? `${sale.discount_value}%` : `$${sale.discount_value}`} OFF
           </Badge>
-        </div>
-
-        {/* Stock Badge */}
-        <div className="absolute top-3 right-3">
-          <Badge variant="secondary" className="text-xs">
-            {deal.stockLeft} left
-          </Badge>
-        </div>
-      </div>
-
-      <CardContent className="p-4">
-        <h3 className="font-semibold text-base mb-2 line-clamp-2 group-hover:text-primary transition-colors">
-          {deal.title}
-        </h3>
-        
-        <p className="text-sm text-muted-foreground mb-3">{deal.vendor}</p>
-        
-        <div className="flex items-center justify-between mb-4">
-          <div className="space-y-1">
-            <div className="flex items-center space-x-2">
-              <span className="text-lg font-bold text-primary">
-                {formatPrice(deal.salePrice)}
-              </span>
-              <span className="text-sm text-muted-foreground line-through">
-                {formatPrice(deal.originalPrice)}
-              </span>
-            </div>
-            <div className="flex items-center text-xs text-green-600">
-              <Percent className="h-3 w-3 mr-1" />
-              Save {formatPrice(deal.originalPrice - deal.salePrice)}
+          <div className="absolute top-3 right-3 bg-background/90 backdrop-blur-sm rounded-full p-2">
+            <div className="flex items-center space-x-1">
+              <Star className="w-3 h-3 fill-warning text-warning" />
+              <span className="text-xs font-medium">4.8</span>
             </div>
           </div>
         </div>
         
-        <Button size="sm" className="w-full group-hover:bg-primary/90 transition-colors">
-          Grab Deal Now
-        </Button>
-      </CardContent>
-    </Card>
-  );
-
-  return (
-    <section className="space-y-6">
-      {/* Header */}
-      <div className="text-center space-y-4">
-        <div className="flex items-center justify-center space-x-2">
-          <Tag className="h-6 w-6 text-red-600" />
-          <h2 className="text-2xl md:text-3xl font-bold">
-            <span className="text-red-600">Flash Deals</span> & Special Offers
-          </h2>
-        </div>
-        <p className="text-muted-foreground max-w-2xl mx-auto">
-          Limited time offers on your favorite beauty products and services. Don't miss out!
-        </p>
-        
-        {/* Countdown Timer */}
-        <div className="flex justify-center">
-          <CountdownTimer />
-        </div>
-      </div>
-
-      {/* Featured Deal */}
-      {deals.find(deal => deal.isFeatured) && (
-        <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-red-500/10 to-orange-500/10 p-6 md:p-8">
-          <div className="absolute top-4 left-4">
-            <Badge className="bg-red-600 text-white font-bold animate-pulse">
-              FEATURED DEAL
-            </Badge>
-          </div>
-          
-          <div className="grid md:grid-cols-2 gap-6 items-center">
-            <div className="space-y-4">
-              <h3 className="text-2xl font-bold">
-                {deals.find(deal => deal.isFeatured)?.title}
+        <CardContent className="p-4">
+          <div className="space-y-3">
+            <div>
+              <h3 className="font-semibold text-lg mb-1 group-hover:text-primary transition-colors">
+                {sale.title}
               </h3>
-              <div className="flex items-center space-x-4">
-                <span className="text-3xl font-bold text-primary">
-                  {formatPrice(deals.find(deal => deal.isFeatured)?.salePrice || 0)}
-                </span>
-                <span className="text-xl text-muted-foreground line-through">
-                  {formatPrice(deals.find(deal => deal.isFeatured)?.originalPrice || 0)}
-                </span>
-                <Badge className="bg-green-600 text-white">
-                  Save {deals.find(deal => deal.isFeatured)?.discount}%
-                </Badge>
-              </div>
-              <p className="text-muted-foreground">
-                by {deals.find(deal => deal.isFeatured)?.vendor}
-              </p>
-              <Button size="lg" className="bg-red-600 hover:bg-red-700">
-                Claim This Deal
-                <ChevronRight className="h-4 w-4 ml-2" />
-              </Button>
+              <p className="text-sm text-muted-foreground">{sale.partner?.business_name}</p>
             </div>
             
-            <div className="relative">
-              <img
-                src={deals.find(deal => deal.isFeatured)?.image}
-                alt="Featured deal"
-                className="w-full h-64 object-cover rounded-lg"
-              />
+            <div className="flex items-center justify-between">
+              <div className="space-y-1">
+                <div className="flex items-center space-x-2">
+                  <span className="text-xl font-bold text-primary">
+                    {formatPrice(salePrice)}
+                  </span>
+                  <span className="text-sm text-muted-foreground line-through">
+                    {formatPrice(originalPrice)}
+                  </span>
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  {sale.stock_remaining ? `${sale.stock_remaining} left` : 'Limited time'}
+                </p>
+              </div>
             </div>
+            
+            <Button 
+              className="w-full group-hover:bg-primary group-hover:text-primary-foreground transition-colors"
+              size="sm"
+            >
+              <ShoppingCart className="w-4 h-4 mr-2" />
+              Grab Deal Now
+            </Button>
           </div>
+        </CardContent>
+      </Card>
+    );
+  };
+
+  const displayFeaturedDeal = featuredDeal || activeDeals[0];
+
+  return (
+    <section className="py-16 bg-gradient-to-br from-primary/5 to-secondary/5">
+      <div className="container mx-auto px-4">
+        <div className="text-center mb-12 space-y-6">
+          <div>
+            <h2 className="text-4xl font-bold mb-4">
+              <span className="text-destructive">Flash Deals</span> & Special Offers
+            </h2>
+            <p className="text-muted-foreground text-lg max-w-2xl mx-auto">
+              Limited-time offers approved by our partners. Don't miss out on these exclusive deals!
+            </p>
+          </div>
+          
+          {featuredDeal && <CountdownTimer timeLeft={timeLeft} />}
         </div>
-      )}
 
-      {/* Other Deals Grid */}
-      <div className="grid md:grid-cols-3 gap-6">
-        {deals.filter(deal => !deal.isFeatured).map((deal) => (
-          <DealCard key={deal.id} deal={deal} />
-        ))}
-      </div>
+        {/* Featured Deal */}
+        {displayFeaturedDeal && (
+          <div className="mb-12">
+            <Card className="overflow-hidden bg-gradient-to-r from-primary/10 to-secondary/10 border-primary/20">
+              <div className="grid md:grid-cols-2 gap-6 p-6">
+                <div className="relative overflow-hidden rounded-lg">
+                  <img 
+                    src={displayFeaturedDeal.image_url || "/api/placeholder/400/300"} 
+                    alt={displayFeaturedDeal.title}
+                    className="w-full h-64 object-cover"
+                  />
+                  <Badge className="absolute top-4 left-4 bg-destructive hover:bg-destructive text-lg px-3 py-1">
+                    {displayFeaturedDeal.discount_type === 'percentage' 
+                      ? `${displayFeaturedDeal.discount_value}%` 
+                      : `$${displayFeaturedDeal.discount_value}`} OFF
+                  </Badge>
+                </div>
+                
+                <div className="flex flex-col justify-center space-y-4">
+                  <div>
+                    <Badge variant="secondary" className="mb-2">Featured Deal</Badge>
+                    <h3 className="text-2xl font-bold mb-2">{displayFeaturedDeal.title}</h3>
+                    <p className="text-muted-foreground mb-4">{displayFeaturedDeal.partner?.business_name}</p>
+                  </div>
+                  
+                  <div className="space-y-2">
+                    <div className="flex items-center space-x-3">
+                      <span className="text-3xl font-bold text-primary">
+                        {formatPrice(
+                          displayFeaturedDeal.items?.[0]?.sale_price || 
+                          calculateSalePrice(100, displayFeaturedDeal.discount_type, displayFeaturedDeal.discount_value)
+                        )}
+                      </span>
+                      <span className="text-xl text-muted-foreground line-through">
+                        {formatPrice(displayFeaturedDeal.items?.[0]?.original_price || 100)}
+                      </span>
+                    </div>
+                    <div className="flex items-center space-x-4 text-sm text-muted-foreground">
+                      <div className="flex items-center space-x-1">
+                        <Star className="w-4 h-4 fill-warning text-warning" />
+                        <span>4.8 (234 reviews)</span>
+                      </div>
+                      {displayFeaturedDeal.stock_remaining && (
+                        <span>Only {displayFeaturedDeal.stock_remaining} left!</span>
+                      )}
+                    </div>
+                  </div>
+                  
+                  <Button size="lg" className="w-full md:w-auto">
+                    <ShoppingCart className="w-5 h-5 mr-2" />
+                    Grab This Deal Now
+                  </Button>
+                </div>
+              </div>
+            </Card>
+          </div>
+        )}
 
-      {/* View All Button */}
-      <div className="text-center">
-        <Button variant="outline" size="lg">
-          View All Deals
-          <ChevronRight className="h-4 w-4 ml-2" />
-        </Button>
+        {/* Other Deals Grid */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-8">
+          {activeDeals.filter(deal => !deal.is_featured).map((sale) => (
+            <DealCard key={sale.id} sale={sale} />
+          ))}
+        </div>
+
+        {/* View All Button */}
+        <div className="text-center">
+          <Button variant="outline" size="lg">
+            View All Deals
+          </Button>
+        </div>
       </div>
     </section>
   );
 };
+
+export { DealsSection };
