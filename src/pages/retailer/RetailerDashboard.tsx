@@ -257,7 +257,7 @@ const RetailerDashboard = () => {
           <CardDescription>Quick access to key store functions</CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
             <Button variant="outline" className="h-16 flex-col" onClick={() => navigate('/pos')}>
               <Store className="h-5 w-5 mb-2" />
               POS System
@@ -277,6 +277,10 @@ const RetailerDashboard = () => {
             <Button variant="outline" className="h-16 flex-col" onClick={() => navigate('/products')}>
               <Package className="h-5 w-5 mb-2" />
               Inventory Management
+            </Button>
+            <Button variant="outline" className="h-16 flex-col" onClick={() => navigate('/retailer/payments')}>
+              <DollarSign className="h-5 w-5 mb-2" />
+              Payment Management
             </Button>
           </div>
         </CardContent>
