@@ -4,6 +4,7 @@ import { Badge } from "@/components/ui/badge";
 import { useAuth } from "@/contexts/AuthContext";
 import { useProducts } from "@/hooks/useProducts";
 import { useDashboardStats } from "@/hooks/useDashboardStats";
+import { useGlobalCurrency } from "@/hooks/useGlobalCurrency";
 import { useNavigate } from "react-router-dom";
 import { useEffect } from "react";
 import { 
@@ -24,6 +25,7 @@ const RetailerDashboard = () => {
   const { userProfile, user } = useAuth();
   const { products, loading: productsLoading, fetchProducts } = useProducts();
   const { stats, loading: statsLoading } = useDashboardStats();
+  const { formatPrice } = useGlobalCurrency();
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -128,7 +130,7 @@ const RetailerDashboard = () => {
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">
-              ${statsLoading ? '...' : stats.todayRevenue.toLocaleString()}
+              {statsLoading ? '...' : formatPrice(stats.todayRevenue)}
             </div>
             <p className="text-xs text-muted-foreground">Today's sales</p>
           </CardContent>
@@ -151,7 +153,7 @@ const RetailerDashboard = () => {
             <TrendingUp className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">${statsLoading ? '...' : (stats.totalOrders > 0 ? (stats.totalRevenue / stats.totalOrders).toFixed(2) : '0.00')}</div>
+            <div className="text-2xl font-bold">{statsLoading ? '...' : formatPrice(stats.totalOrders > 0 ? (stats.totalRevenue / stats.totalOrders) : 0)}</div>
             <p className="text-xs text-muted-foreground">Average order value</p>
           </CardContent>
         </Card>
@@ -204,7 +206,7 @@ const RetailerDashboard = () => {
                     <Badge variant={getStatusColor(order.status)}>
                       {order.status}
                     </Badge>
-                    <p className="text-sm font-medium">${order.total}</p>
+                    <p className="text-sm font-medium">{formatPrice(order.total)}</p>
                   </div>
                 </div>
               ))}
@@ -235,7 +237,7 @@ const RetailerDashboard = () => {
                     </Badge>
                   </div>
                   <div className="text-right">
-                    <p className="font-medium">${product.revenue.toLocaleString()}</p>
+                    <p className="font-medium">{formatPrice(product.revenue)}</p>
                     <p className="text-sm text-muted-foreground">Revenue</p>
                   </div>
                 </div>
