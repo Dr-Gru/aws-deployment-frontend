@@ -35,12 +35,13 @@ const AuditLogDashboard = () => {
 
   const filteredLogs = logs.filter(log => {
     if (!searchTerm) return true;
+    const searchLower = searchTerm.toLowerCase();
     return (
-      log.action_description.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      log.admin_profile?.email?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      log.target_profile?.email?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      log.action_description?.toLowerCase().includes(searchLower) ||
+      log.admin_profile?.email?.toLowerCase().includes(searchLower) ||
+      log.target_profile?.email?.toLowerCase().includes(searchLower) ||
       log.ip_address?.includes(searchTerm) ||
-      log.action_type.toLowerCase().includes(searchTerm.toLowerCase())
+      log.action_type?.toLowerCase().includes(searchLower)
     );
   });
 
@@ -201,17 +202,24 @@ const AuditLogDashboard = () => {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {filteredLogs.map((log) => {
-                  const SeverityIcon = getSeverityIcon(log.severity_level);
-                  return (
-                    <TableRow key={log.id}>
+                {filteredLogs.length === 0 ? (
+                  <TableRow>
+                    <TableCell colSpan={7} className="text-center py-8 text-muted-foreground">
+                      No audit logs found matching your criteria
+                    </TableCell>
+                  </TableRow>
+                ) : (
+                  filteredLogs.map((log) => {
+                    const SeverityIcon = getSeverityIcon(log.severity_level);
+                    return (
+                      <TableRow key={log.id}>
                       <TableCell className="font-mono text-sm">
                         {format(new Date(log.created_at), 'MMM dd, yyyy HH:mm:ss')}
                       </TableCell>
                       <TableCell>
                         <div>
-                          <div className="font-medium">{log.admin_profile?.full_name || 'Unknown'}</div>
-                          <div className="text-sm text-muted-foreground">{log.admin_profile?.email}</div>
+                          <div className="font-medium">{log.admin_profile?.full_name || 'System'}</div>
+                          <div className="text-sm text-muted-foreground">{log.admin_profile?.email || 'Automated Action'}</div>
                         </div>
                       </TableCell>
                       <TableCell>
@@ -300,9 +308,10 @@ const AuditLogDashboard = () => {
                           </DialogContent>
                         </Dialog>
                       </TableCell>
-                    </TableRow>
-                  );
-                })}
+                      </TableRow>
+                    );
+                  })
+                )}
               </TableBody>
             </Table>
           )}

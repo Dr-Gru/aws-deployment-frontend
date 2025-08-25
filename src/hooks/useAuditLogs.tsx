@@ -4,7 +4,7 @@ import { useToast } from '@/hooks/use-toast';
 
 interface AuditLog {
   id: string;
-  admin_id: string;
+  admin_id: string | null;
   action_type: string;
   action_category: string;
   action_description: string;
@@ -53,11 +53,7 @@ export function useAuditLogs() {
       
       let query = supabase
         .from('comprehensive_audit_logs')
-        .select(`
-          *,
-          admin_profile:profiles!admin_id(email, full_name),
-          target_profile:profiles!target_user_id(email, full_name, business_name)
-        `)
+        .select('*')
         .order('created_at', { ascending: false });
 
       // Apply filters
@@ -86,7 +82,41 @@ export function useAuditLogs() {
       const { data, error } = await query.limit(100);
 
       if (error) throw error;
-      setLogs((data || []) as AuditLog[]);
+      
+      // Fetch admin and target profiles separately to avoid join issues
+      const logsWithProfiles = await Promise.all((data || []).map(async (log) => {
+        const logWithProfiles = { ...log } as any;
+        
+        // Fetch admin profile if admin_id exists
+        if (log.admin_id) {
+          const { data: adminProfile } = await supabase
+            .from('profiles')
+            .select('email, full_name')
+            .eq('id', log.admin_id)
+            .maybeSingle();
+          
+          if (adminProfile) {
+            logWithProfiles.admin_profile = adminProfile;
+          }
+        }
+        
+        // Fetch target profile if target_user_id exists
+        if (log.target_user_id) {
+          const { data: targetProfile } = await supabase
+            .from('profiles')
+            .select('email, full_name, business_name')
+            .eq('id', log.target_user_id)
+            .maybeSingle();
+            
+          if (targetProfile) {
+            logWithProfiles.target_profile = targetProfile;
+          }
+        }
+        
+        return logWithProfiles;
+      }));
+      
+      setLogs(logsWithProfiles as AuditLog[]);
     } catch (error) {
       console.error('Error fetching audit logs:', error);
       toast({
@@ -172,6 +202,15 @@ export function useAuditLogs() {
 
   const exportAuditLogs = async (format: 'csv' | 'json' = 'csv') => {
     try {
+      if (logs.length === 0) {
+        toast({
+          title: "No Data",
+          description: "No audit logs available to export",
+          variant: "destructive",
+        });
+        return;
+      }
+
       const dataToExport = logs.map(log => ({
         timestamp: log.created_at,
         admin_email: log.admin_profile?.email || 'Unknown',
@@ -187,7 +226,7 @@ export function useAuditLogs() {
         metadata: JSON.stringify(log.metadata),
       }));
 
-      if (format === 'csv') {
+      if (format === 'csv' && dataToExport.length > 0) {
         const csv = [
           Object.keys(dataToExport[0]).join(','),
           ...dataToExport.map(row => Object.values(row).map(val => `"${val}"`).join(','))
