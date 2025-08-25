@@ -1156,6 +1156,39 @@ export type Database = {
           },
         ]
       }
+      notification_preferences: {
+        Row: {
+          created_at: string
+          email_notifications: boolean | null
+          id: string
+          notification_types: Json | null
+          push_notifications: boolean | null
+          updated_at: string
+          user_id: string
+          whatsapp_notifications: boolean | null
+        }
+        Insert: {
+          created_at?: string
+          email_notifications?: boolean | null
+          id?: string
+          notification_types?: Json | null
+          push_notifications?: boolean | null
+          updated_at?: string
+          user_id: string
+          whatsapp_notifications?: boolean | null
+        }
+        Update: {
+          created_at?: string
+          email_notifications?: boolean | null
+          id?: string
+          notification_types?: Json | null
+          push_notifications?: boolean | null
+          updated_at?: string
+          user_id?: string
+          whatsapp_notifications?: boolean | null
+        }
+        Relationships: []
+      }
       onboarding_requirements: {
         Row: {
           created_at: string
@@ -1424,9 +1457,11 @@ export type Database = {
           escrow_amount: number | null
           escrow_status: string | null
           id: string
+          manufacturer_id: string | null
           notes: string | null
           retailer_id: string | null
           service_id: string | null
+          service_type: string | null
           shipping_address: Json | null
           status: Database["public"]["Enums"]["order_status"]
           status_enhanced:
@@ -1453,9 +1488,11 @@ export type Database = {
           escrow_amount?: number | null
           escrow_status?: string | null
           id?: string
+          manufacturer_id?: string | null
           notes?: string | null
           retailer_id?: string | null
           service_id?: string | null
+          service_type?: string | null
           shipping_address?: Json | null
           status?: Database["public"]["Enums"]["order_status"]
           status_enhanced?:
@@ -1482,9 +1519,11 @@ export type Database = {
           escrow_amount?: number | null
           escrow_status?: string | null
           id?: string
+          manufacturer_id?: string | null
           notes?: string | null
           retailer_id?: string | null
           service_id?: string | null
+          service_type?: string | null
           shipping_address?: Json | null
           status?: Database["public"]["Enums"]["order_status"]
           status_enhanced?:
@@ -1710,6 +1749,48 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      payout_requests: {
+        Row: {
+          admin_notes: string | null
+          amount: number
+          created_at: string
+          currency: string
+          id: string
+          payment_account_id: string | null
+          processed_at: string | null
+          requested_at: string
+          status: string | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          admin_notes?: string | null
+          amount: number
+          created_at?: string
+          currency?: string
+          id?: string
+          payment_account_id?: string | null
+          processed_at?: string | null
+          requested_at?: string
+          status?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          admin_notes?: string | null
+          amount?: number
+          created_at?: string
+          currency?: string
+          id?: string
+          payment_account_id?: string | null
+          processed_at?: string | null
+          requested_at?: string
+          status?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
       }
       payouts: {
         Row: {
