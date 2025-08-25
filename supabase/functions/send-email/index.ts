@@ -1,9 +1,12 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
+import { Resend } from "npm:resend@2.0.0";
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 };
+
+const resend = new Resend(Deno.env.get("RESEND_API_KEY"));
 
 interface SendEmailRequest {
   to_email: string;
@@ -34,21 +37,7 @@ const handler = async (req: Request): Promise<Response> => {
       subject: requestData.subject
     });
 
-    // For now, we'll simulate email sending since Resend isn't configured yet
-    // In production, you would integrate with Resend, SendGrid, or another provider
-    
-    // Simulate processing delay
-    await new Promise(resolve => setTimeout(resolve, 1000));
-
-    // Log email content for development/testing
-    console.log('📧 Email HTML preview (first 200 chars):', 
-      requestData.html_body.substring(0, 200) + '...'
-    );
-
-    // In production, replace this with actual email sending:
-    /*
-    const resend = new Resend(Deno.env.get("RESEND_API_KEY"));
-    
+    // Send email using Resend
     const emailResponse = await resend.emails.send({
       from: `${requestData.from_name} <${requestData.from_email}>`,
       to: [requestData.to_email],
@@ -58,9 +47,11 @@ const handler = async (req: Request): Promise<Response> => {
     });
     
     if (emailResponse.error) {
+      console.error('❌ Resend error:', emailResponse.error);
       throw new Error(emailResponse.error.message);
     }
-    */
+
+    console.log('✅ Email sent successfully:', emailResponse.data?.id);
 
     // Return success response
     return new Response(
@@ -68,7 +59,7 @@ const handler = async (req: Request): Promise<Response> => {
         success: true, 
         message: 'Email sent successfully',
         template_id: requestData.template_id,
-        simulated: true // Remove this in production
+        email_id: emailResponse.data?.id
       }),
       {
         status: 200,

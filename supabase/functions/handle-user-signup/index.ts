@@ -138,6 +138,111 @@ serve(async (req) => {
       onboardingStatus: newProfile.onboarding_status
     });
 
+    // Send welcome email for business users (retailer, vendor, manufacturer)
+    if (businessRoles.includes(userRole)) {
+      console.log('📧 Sending welcome email for business user');
+      
+      try {
+        // Send welcome email to the new business user
+        const welcomeEmailResponse = await supabase.functions.invoke('send-email', {
+          body: {
+            to_email: record.email,
+            to_name: userData.full_name || 'New Business Partner',
+            from_email: 'noreply@resend.dev',
+            from_name: 'Urembo Hub',
+            subject: 'Welcome to Urembo Hub - Account Created Successfully',
+            html_body: `
+              <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
+                <h1 style="color: #333; text-align: center;">Welcome to Urembo Hub!</h1>
+                <p>Hi ${userData.full_name || 'there'},</p>
+                <p>Thank you for creating your ${userRole} account with Urembo Hub!</p>
+                <p>Your account has been created and is currently under review by our team. We'll verify your business information and approve your account within 24-48 hours.</p>
+                <div style="background-color: #f8f9fa; padding: 15px; border-radius: 6px; margin: 20px 0;">
+                  <p><strong>Account Details:</strong></p>
+                  <ul>
+                    <li>Email: ${record.email}</li>
+                    <li>Role: ${userRole.charAt(0).toUpperCase() + userRole.slice(1)}</li>
+                    <li>Business Name: ${userData.business_name || 'Not provided'}</li>
+                    <li>Status: Pending Review</li>
+                  </ul>
+                </div>
+                <p>You'll receive another email once your account has been approved and you can start using all our business features.</p>
+                <p>In the meantime, feel free to browse our platform and familiarize yourself with our services.</p>
+                <div style="text-align: center; margin: 30px 0;">
+                  <a href="https://preview--hub-commerce-sphere.lovable.app" style="background-color: #007bff; color: white; padding: 12px 24px; text-decoration: none; border-radius: 6px; display: inline-block;">Browse Platform</a>
+                </div>
+                <p>Best regards,<br>The Urembo Hub Team</p>
+              </div>
+            `,
+            template_id: 'onboarding-account-created',
+            variables: {
+              user_name: userData.full_name || record.email,
+              company_name: 'Urembo Hub',
+              base_url: 'https://preview--hub-commerce-sphere.lovable.app',
+              user_role: userRole,
+              business_name: userData.business_name
+            }
+          }
+        });
+
+        if (welcomeEmailResponse.error) {
+          console.error('❌ Failed to send welcome email:', welcomeEmailResponse.error);
+        } else {
+          console.log('✅ Welcome email sent successfully');
+        }
+
+        // Send admin notification email
+        const adminEmailResponse = await supabase.functions.invoke('send-email', {
+          body: {
+            to_email: 'admin@urembohub.com', // Replace with actual admin email
+            to_name: 'Admin Team',
+            from_email: 'noreply@resend.dev',
+            from_name: 'Urembo Hub System',
+            subject: `New ${userRole.charAt(0).toUpperCase() + userRole.slice(1)} Registration - Review Required`,
+            html_body: `
+              <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
+                <h1 style="color: #333;">New Business Registration</h1>
+                <p>A new ${userRole} has registered and requires review:</p>
+                <div style="background-color: #f8f9fa; padding: 15px; border-radius: 6px; margin: 20px 0;">
+                  <p><strong>Registration Details:</strong></p>
+                  <ul>
+                    <li>Name: ${userData.full_name || 'Not provided'}</li>
+                    <li>Email: ${record.email}</li>
+                    <li>Role: ${userRole.charAt(0).toUpperCase() + userRole.slice(1)}</li>
+                    <li>Business Name: ${userData.business_name || 'Not provided'}</li>
+                    <li>Business Phone: ${userData.business_phone || 'Not provided'}</li>
+                    <li>Registration Date: ${new Date().toLocaleString()}</li>
+                  </ul>
+                </div>
+                <p>Please review this registration in the admin dashboard and approve or request additional information.</p>
+                <div style="text-align: center; margin: 30px 0;">
+                  <a href="https://preview--hub-commerce-sphere.lovable.app/admin/dashboard" style="background-color: #28a745; color: white; padding: 12px 24px; text-decoration: none; border-radius: 6px; display: inline-block;">Review in Admin Dashboard</a>
+                </div>
+              </div>
+            `,
+            template_id: 'admin-new-registration',
+            variables: {
+              user_name: userData.full_name || record.email,
+              user_email: record.email,
+              user_role: userRole,
+              business_name: userData.business_name,
+              registration_date: new Date().toISOString()
+            }
+          }
+        });
+
+        if (adminEmailResponse.error) {
+          console.error('❌ Failed to send admin notification email:', adminEmailResponse.error);
+        } else {
+          console.log('✅ Admin notification email sent successfully');
+        }
+
+      } catch (emailError) {
+        console.error('❌ Error sending emails:', emailError);
+        // Don't fail the signup process if emails fail
+      }
+    }
+
     return new Response(JSON.stringify({ 
       success: true,
       message: 'Profile created successfully',
