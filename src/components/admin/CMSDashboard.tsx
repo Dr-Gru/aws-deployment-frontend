@@ -13,9 +13,12 @@ import {
   Edit,
   Eye,
   Users,
-  ShoppingBag
+  ShoppingBag,
+  Zap
 } from 'lucide-react';
 import { useCMS } from '@/hooks/useCMS';
+import { useFlashSales } from '@/hooks/useFlashSales';
+import { useFlashSaleRequests } from '@/hooks/useFlashSaleRequests';
 import { BannerManager } from './cms/BannerManager';
 import { FeaturedItemsManager } from './cms/FeaturedItemsManager';
 import { FooterManager } from './cms/FooterManager';
@@ -28,6 +31,7 @@ import { ProductsServicesManager } from './cms/ProductsServicesManager';
 import { CheckoutSettingsManager } from './cms/CheckoutSettingsManager';
 import { PartnerSectionManager } from './cms/PartnerSectionManager';
 import { CategoryBannerManager } from './cms/CategoryBannerManager';
+import { FlashSaleManager } from './FlashSaleManager';
 
 export const CMSDashboard = () => {
   const { 
@@ -39,6 +43,9 @@ export const CMSDashboard = () => {
     themeSettings, 
     loading 
   } = useCMS();
+
+  const { flashSales, getActiveFlashSales } = useFlashSales();
+  const { requests, getPendingRequests } = useFlashSaleRequests();
 
   const [activeTab, setActiveTab] = useState('overview');
 
@@ -56,7 +63,9 @@ export const CMSDashboard = () => {
     footerSections: footerContent.filter(f => f.is_active).length,
     activePopups: popups.filter(p => p.is_active).length,
     pageBanners: pageBanners.filter(p => p.is_active).length,
-    themeSettings: themeSettings.filter(t => t.is_active).length
+    themeSettings: themeSettings.filter(t => t.is_active).length,
+    activeFlashSales: getActiveFlashSales().length,
+    pendingFlashSaleRequests: getPendingRequests().length
   };
 
   return (
@@ -74,7 +83,7 @@ export const CMSDashboard = () => {
       </div>
 
       <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
-        <TabsList className="grid w-full grid-cols-10 gap-1">
+        <TabsList className="grid w-full grid-cols-11 gap-1">
           <TabsTrigger value="overview" className="flex items-center gap-2">
             <Eye className="h-4 w-4" />
             Overview
@@ -110,6 +119,10 @@ export const CMSDashboard = () => {
           <TabsTrigger value="onboarding" className="flex items-center gap-2">
             <Users className="h-4 w-4" />
             Onboarding
+          </TabsTrigger>
+          <TabsTrigger value="flash-sales" className="flex items-center gap-2">
+            <Zap className="h-4 w-4" />
+            Flash Sales
           </TabsTrigger>
           <TabsTrigger value="theme" className="flex items-center gap-2">
             <Palette className="h-4 w-4" />
@@ -180,6 +193,32 @@ export const CMSDashboard = () => {
                 <div className="text-2xl font-bold">{stats.footerSections}</div>
                 <p className="text-xs text-muted-foreground">
                   Footer content blocks
+                </p>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="text-sm font-medium">Flash Sales</CardTitle>
+                <Zap className="h-4 w-4 text-muted-foreground" />
+              </CardHeader>
+              <CardContent>
+                <div className="text-2xl font-bold">{stats.activeFlashSales}</div>
+                <p className="text-xs text-muted-foreground">
+                  Active flash sales
+                </p>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="text-sm font-medium">Pending Requests</CardTitle>
+                <MessageSquare className="h-4 w-4 text-muted-foreground" />
+              </CardHeader>
+              <CardContent>
+                <div className="text-2xl font-bold">{stats.pendingFlashSaleRequests}</div>
+                <p className="text-xs text-muted-foreground">
+                  Flash sale requests to review
                 </p>
               </CardContent>
             </Card>
@@ -260,6 +299,13 @@ export const CMSDashboard = () => {
                   >
                     <MessageSquare className="h-4 w-4" />
                     <span className="text-sm font-medium">Create Announcement</span>
+                  </button>
+                  <button 
+                    onClick={() => setActiveTab('flash-sales')}
+                    className="flex items-center gap-2 p-3 text-left rounded-lg border border-border hover:bg-accent transition-colors"
+                  >
+                    <Zap className="h-4 w-4" />
+                    <span className="text-sm font-medium">Manage Flash Sales</span>
                   </button>
                   <button 
                     onClick={() => setActiveTab('theme')}
@@ -343,6 +389,10 @@ export const CMSDashboard = () => {
 
         <TabsContent value="onboarding" className="space-y-6">
           <OnboardingManager />
+        </TabsContent>
+
+        <TabsContent value="flash-sales" className="space-y-6">
+          <FlashSaleManager />
         </TabsContent>
 
         <TabsContent value="theme" className="space-y-6">
