@@ -58,6 +58,9 @@ verify_jwt = false
 [functions.paystack-proxy]
 verify_jwt = false
 
+[functions.paystack-proxy-v2]
+verify_jwt = false
+
 [analytics]
 enabled = true
 port = 54328

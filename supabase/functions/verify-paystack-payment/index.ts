@@ -31,10 +31,46 @@ serve(async (req) => {
     const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
     const verificationRequest: VerificationRequest = await req.json();
 
-    const verifyResponse = await fetch(`https://stg.urembohub.com/paystack-proxy.php?path=transaction/verify/${verificationRequest.reference}`);
-    const verifyData = await verifyResponse.json();
+    console.log('🔍 Verifying payment reference:', verificationRequest.reference);
 
-    if (!verifyResponse.ok || !verifyData.status) {
+    // Get PAYSTACK_SECRET_KEY from environment
+    const PAYSTACK_SECRET_KEY = Deno.env.get("PAYSTACK_SECRET_KEY");
+    
+    if (!PAYSTACK_SECRET_KEY) {
+      console.error("❌ Missing PAYSTACK_SECRET_KEY");
+      return new Response(JSON.stringify({ error: "Payment service configuration error" }), {
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 500
+      });
+    }
+
+    // Route through proxy function to handle IP restrictions
+    const proxyPayload = {
+      endpoint: `/transaction/verify/${verificationRequest.reference}`,
+      method: 'GET',
+      headers: {
+        Authorization: `Bearer ${PAYSTACK_SECRET_KEY}`,
+        'Content-Type': 'application/json',
+      }
+    };
+
+    console.log('📡 Calling proxy function for verification');
+    
+    const verifyResponse = await supabase.functions.invoke('paystack-proxy', {
+      body: proxyPayload
+    });
+
+    if (verifyResponse.error) {
+      console.error("❌ Proxy function error:", verifyResponse.error);
+      return new Response(JSON.stringify({ error: "Payment verification failed", details: verifyResponse.error }), {
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 400
+      });
+    }
+
+    const verifyData = verifyResponse.data;
+
+    console.log('📋 Verification response:', JSON.stringify(verifyData, null, 2));
+
+    if (!verifyData.status) {
       return new Response(JSON.stringify({ error: "Payment verification failed" }), {
         headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 400
       });
