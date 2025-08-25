@@ -14,6 +14,56 @@ export type Database = {
   }
   public: {
     Tables: {
+      admin_sessions: {
+        Row: {
+          device_fingerprint: string | null
+          id: string
+          ip_address: unknown | null
+          is_active: boolean
+          last_activity: string
+          location_data: Json | null
+          login_at: string
+          logout_at: string | null
+          session_token: string
+          user_agent: string | null
+          user_id: string
+        }
+        Insert: {
+          device_fingerprint?: string | null
+          id?: string
+          ip_address?: unknown | null
+          is_active?: boolean
+          last_activity?: string
+          location_data?: Json | null
+          login_at?: string
+          logout_at?: string | null
+          session_token: string
+          user_agent?: string | null
+          user_id: string
+        }
+        Update: {
+          device_fingerprint?: string | null
+          id?: string
+          ip_address?: unknown | null
+          is_active?: boolean
+          last_activity?: string
+          location_data?: Json | null
+          login_at?: string
+          logout_at?: string | null
+          session_token?: string
+          user_agent?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "admin_sessions_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       appointments: {
         Row: {
           appointment_date: string
@@ -828,6 +878,84 @@ export type Database = {
         }
         Relationships: []
       }
+      comprehensive_audit_logs: {
+        Row: {
+          action_category: string
+          action_description: string
+          action_type: string
+          admin_id: string | null
+          created_at: string
+          device_info: Json | null
+          geolocation: Json | null
+          id: string
+          ip_address: unknown | null
+          metadata: Json | null
+          page_route: string | null
+          session_id: string | null
+          severity_level: string | null
+          target_resource_id: string | null
+          target_resource_type: string | null
+          target_user_id: string | null
+          user_agent: string | null
+          user_id: string | null
+        }
+        Insert: {
+          action_category: string
+          action_description: string
+          action_type: string
+          admin_id?: string | null
+          created_at?: string
+          device_info?: Json | null
+          geolocation?: Json | null
+          id?: string
+          ip_address?: unknown | null
+          metadata?: Json | null
+          page_route?: string | null
+          session_id?: string | null
+          severity_level?: string | null
+          target_resource_id?: string | null
+          target_resource_type?: string | null
+          target_user_id?: string | null
+          user_agent?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          action_category?: string
+          action_description?: string
+          action_type?: string
+          admin_id?: string | null
+          created_at?: string
+          device_info?: Json | null
+          geolocation?: Json | null
+          id?: string
+          ip_address?: unknown | null
+          metadata?: Json | null
+          page_route?: string | null
+          session_id?: string | null
+          severity_level?: string | null
+          target_resource_id?: string | null
+          target_resource_type?: string | null
+          target_user_id?: string | null
+          user_agent?: string | null
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "comprehensive_audit_logs_admin_id_fkey"
+            columns: ["admin_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "comprehensive_audit_logs_target_user_id_fkey"
+            columns: ["target_user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       currencies: {
         Row: {
           code: string
@@ -1535,6 +1663,66 @@ export type Database = {
           vendor_id?: string | null
         }
         Relationships: []
+      }
+      partner_deletion_requests: {
+        Row: {
+          completed_at: string | null
+          confirmation_steps: Json | null
+          created_at: string
+          deletion_type: string
+          id: string
+          impact_assessment: Json | null
+          partner_id: string
+          reason: string
+          requested_by: string
+          scheduled_deletion_at: string | null
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          completed_at?: string | null
+          confirmation_steps?: Json | null
+          created_at?: string
+          deletion_type?: string
+          id?: string
+          impact_assessment?: Json | null
+          partner_id: string
+          reason: string
+          requested_by: string
+          scheduled_deletion_at?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          completed_at?: string | null
+          confirmation_steps?: Json | null
+          created_at?: string
+          deletion_type?: string
+          id?: string
+          impact_assessment?: Json | null
+          partner_id?: string
+          reason?: string
+          requested_by?: string
+          scheduled_deletion_at?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "partner_deletion_requests_partner_id_fkey"
+            columns: ["partner_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "partner_deletion_requests_requested_by_fkey"
+            columns: ["requested_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       payment_accounts: {
         Row: {
@@ -2883,6 +3071,14 @@ export type Database = {
         Args: { target_order_id: string }
         Returns: boolean
       }
+      delete_partner: {
+        Args: {
+          p_deletion_type?: string
+          p_partner_id: string
+          p_reason?: string
+        }
+        Returns: boolean
+      }
       generate_b2b_order_number: {
         Args: Record<PropertyKey, never>
         Returns: string
@@ -2910,6 +3106,25 @@ export type Database = {
       is_admin: {
         Args: Record<PropertyKey, never>
         Returns: boolean
+      }
+      log_admin_action: {
+        Args: {
+          p_action_category: string
+          p_action_description: string
+          p_action_type: string
+          p_device_info?: Json
+          p_geolocation?: Json
+          p_ip_address?: unknown
+          p_metadata?: Json
+          p_page_route?: string
+          p_session_id?: string
+          p_severity_level?: string
+          p_target_resource_id?: string
+          p_target_resource_type?: string
+          p_target_user_id?: string
+          p_user_agent?: string
+        }
+        Returns: string
       }
       reinstate_business: {
         Args: { target_user_id: string }
