@@ -39,7 +39,7 @@ serve(async (req) => {
     const cleanEndpoint = endpoint.startsWith('/') ? endpoint.substring(1) : endpoint;
     
     const proxyPayload = {
-      endpoint: cleanEndpoint,
+      path: cleanEndpoint,       // Changed from 'endpoint' to 'path'
       method: method,
       payload: payload || {},
       query: query || {}
