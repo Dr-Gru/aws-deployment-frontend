@@ -20,7 +20,7 @@ import Browse from "./pages/client/Browse";
 import Shop from "./pages/Shop";
 import Checkout from "./pages/Checkout";
 import Products from "./pages/vendor/Products";
-import POSSystem from "./pages/retailer/POSSystem";
+
 import B2BOrders from "./pages/retailer/B2BOrders";
 import RetailerOrders from "./pages/retailer/RetailerOrders";
 import RetailerPayments from "./pages/retailer/RetailerPayments";
@@ -281,16 +281,6 @@ const App = () => (
                       <Navigation />
                       <main className="container mx-auto px-4 py-6">
                         <Products />
-                      </main>
-                    </div>
-                  </ProtectedRoute>
-                } />
-                <Route path="/pos" element={
-                  <ProtectedRoute requiredRole="retailer">
-                    <div>
-                      <Navigation />
-                      <main className="container mx-auto px-4 py-6">
-                        <POSSystem />
                       </main>
                     </div>
                   </ProtectedRoute>
