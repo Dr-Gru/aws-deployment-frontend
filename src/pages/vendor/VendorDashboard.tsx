@@ -9,6 +9,8 @@ import { useGlobalCurrency } from "@/hooks/useGlobalCurrency";
 import { VendorEarningsWidget } from "@/components/vendor/VendorEarningsWidget";
 import { VendorNotificationCenter } from "@/components/vendor/VendorNotificationCenter";
 import { VendorBookings } from "@/components/vendor/VendorBookings";
+import { EnhancedFinancialDashboard } from "@/components/financial/EnhancedFinancialDashboard";
+import { NotificationPreferencesManager } from "@/components/notifications/NotificationPreferencesManager";
 import { CalendarDays, Clock, DollarSign, Star, Users, Calendar, BarChart3, MessageSquare, CheckCircle, X } from "lucide-react";
 import { Link } from "react-router-dom";
 
@@ -60,9 +62,11 @@ const VendorDashboard = () => {
       </div>
 
       <Tabs defaultValue="overview" className="w-full">
-        <TabsList className="grid w-full grid-cols-2">
+        <TabsList className="grid w-full grid-cols-4">
           <TabsTrigger value="overview">Overview</TabsTrigger>
           <TabsTrigger value="bookings">Service Bookings</TabsTrigger>
+          <TabsTrigger value="financials">Financials</TabsTrigger>
+          <TabsTrigger value="notifications">Notifications</TabsTrigger>
         </TabsList>
 
         <TabsContent value="overview" className="mt-6">
@@ -318,6 +322,14 @@ const VendorDashboard = () => {
 
         <TabsContent value="bookings" className="mt-6">
           <VendorBookings />
+        </TabsContent>
+
+        <TabsContent value="financials" className="mt-6">
+          <EnhancedFinancialDashboard userRole="vendor" />
+        </TabsContent>
+
+        <TabsContent value="notifications" className="mt-6">
+          <NotificationPreferencesManager />
         </TabsContent>
       </Tabs>
     </div>
