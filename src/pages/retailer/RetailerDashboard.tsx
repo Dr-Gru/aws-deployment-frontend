@@ -257,7 +257,7 @@ const RetailerDashboard = () => {
           <CardDescription>Quick access to key store functions</CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
             <Button variant="outline" className="h-16 flex-col" onClick={() => navigate('/live-shopping')}>
               <Video className="h-5 w-5 mb-2" />
               Live Shopping
