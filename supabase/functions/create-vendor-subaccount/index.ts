@@ -130,19 +130,41 @@ serve(async (req) => {
 
     console.log('🔄 Calling Paystack API with payload:', JSON.stringify(paystackPayload, null, 2));
 
-    const paystackResponse = await fetch("https://api.paystack.co/subaccount", {
-      method: "POST",
+    // Route through proxy function to handle IP restrictions
+    const proxyPayload = {
+      endpoint: '/subaccount',
+      method: 'POST',
       headers: {
         Authorization: `Bearer ${PAYSTACK_SECRET_KEY}`,
         "Content-Type": "application/json",
       },
-      body: JSON.stringify(paystackPayload),
+      body: paystackPayload
+    };
+
+    const paystackResponse = await supabase.functions.invoke('paystack-proxy', {
+      body: proxyPayload
     });
 
-    const paystackResult = await paystackResponse.json();
+    if (paystackResponse.error) {
+      console.error("❌ Proxy function error:", paystackResponse.error);
+      return new Response(
+        JSON.stringify({
+          status: "error",
+          message: "Failed to reach Paystack API through proxy",
+          details: paystackResponse.error
+        }),
+        { 
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+          status: 500 
+        }
+      );
+    }
+
+    const paystackResult = paystackResponse.data;
+
     console.log('📋 Paystack API response:', JSON.stringify(paystackResult, null, 2));
 
-    if (!paystackResponse.ok) {
+    if (!paystackResult.status) {
       console.error("❌ Paystack API error:", paystackResult);
       return new Response(
         JSON.stringify({

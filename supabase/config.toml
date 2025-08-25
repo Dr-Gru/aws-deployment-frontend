@@ -55,6 +55,9 @@ port = 54327
 [functions.handle-user-signup]
 verify_jwt = false
 
+[functions.paystack-proxy]
+verify_jwt = false
+
 [analytics]
 enabled = true
 port = 54328
