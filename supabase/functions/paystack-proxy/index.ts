@@ -30,7 +30,14 @@ serve(async (req) => {
     console.log('📤 Request payload:', JSON.stringify(payload, null, 2));
     
     // Call your PHP proxy server at 89.116.120.124
-    const proxyUrl = `http://89.116.120.124/paystack-proxy.php`;
+    // Try multiple possible URLs for your PHP proxy
+    const possibleProxyUrls = [
+      `http://89.116.120.124/paystack-proxy.php`,
+      `https://89.116.120.124/paystack-proxy.php`,
+      `http://89.116.120.124/paystack-proxy.php`,
+      `http://89.116.120.124:80/paystack-proxy.php`,
+      `http://89.116.120.124:8080/paystack-proxy.php`,
+    ];
     
     const proxyPayload = {
       endpoint: endpoint.startsWith('/') ? endpoint.substring(1) : endpoint, // Remove leading slash
@@ -39,18 +46,85 @@ serve(async (req) => {
       query: query || {}
     };
 
-    console.log('📡 Calling PHP proxy with payload:', JSON.stringify(proxyPayload, null, 2));
+    console.log('📡 Trying PHP proxy URLs:', possibleProxyUrls);
+    console.log('📡 With payload:', JSON.stringify(proxyPayload, null, 2));
     
-    const proxyResponse = await fetch(proxyUrl, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'User-Agent': 'Supabase-Edge-Function/1.0',
-      },
-      body: JSON.stringify(proxyPayload),
-    });
+    let proxyResponse: Response | null = null;
+    let responseText = '';
+    let lastError = '';
+    
+    // Try each URL until one works
+    for (const proxyUrl of possibleProxyUrls) {
+      try {
+        console.log(`🔗 Trying URL: ${proxyUrl}`);
+        
+        proxyResponse = await fetch(proxyUrl, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'User-Agent': 'Supabase-Edge-Function/1.0',
+            'Accept': 'application/json',
+          },
+          body: JSON.stringify(proxyPayload),
+        });
 
-    const responseData = await proxyResponse.json();
+        responseText = await proxyResponse.text();
+        console.log(`📋 Response from ${proxyUrl} - Status: ${proxyResponse.status}`);
+        console.log(`📋 Response preview:`, responseText.substring(0, 200));
+        
+        // If we get a response that looks like JSON, use it
+        if (responseText.trim().startsWith('{') || responseText.trim().startsWith('[')) {
+          console.log(`✅ Got JSON response from: ${proxyUrl}`);
+          break;
+        } else {
+          console.log(`❌ Non-JSON response from ${proxyUrl}, trying next...`);
+          lastError = `Got HTML/non-JSON response: ${responseText.substring(0, 100)}`;
+        }
+        
+      } catch (fetchError) {
+        console.log(`❌ Error with ${proxyUrl}:`, fetchError);
+        lastError = fetchError instanceof Error ? fetchError.message : 'Unknown fetch error';
+        continue;
+      }
+    }
+    
+    if (!proxyResponse || !responseText.trim().startsWith('{')) {
+      return new Response(
+        JSON.stringify({
+          status: false,
+          message: "All PHP proxy URLs failed",
+          error: lastError,
+          attempted_urls: possibleProxyUrls,
+          last_response: responseText.substring(0, 300)
+        }),
+        { 
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+          status: 200
+        }
+      );
+    }
+    
+    let responseData;
+    try {
+      responseData = JSON.parse(responseText);
+      console.log('✅ Successfully parsed JSON response:', JSON.stringify(responseData, null, 2));
+    } catch (parseError) {
+      console.error('❌ Failed to parse JSON response:', parseError);
+      console.error('❌ Response was:', responseText);
+      
+      return new Response(
+        JSON.stringify({
+          status: false,
+          message: "PHP proxy returned invalid JSON",
+          error: `Failed to parse response as JSON: ${parseError}`,
+          response_preview: responseText.substring(0, 300)
+        }),
+        { 
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+          status: 200
+        }
+      );
+    }
     
     console.log(`📋 Proxy response status: ${proxyResponse.status}`);
     console.log('📋 Proxy response:', JSON.stringify(responseData, null, 2));
