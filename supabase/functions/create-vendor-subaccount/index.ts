@@ -134,10 +134,6 @@ serve(async (req) => {
     const proxyPayload = {
       endpoint: '/subaccount',
       method: 'POST',
-      headers: {
-        Authorization: `Bearer ${PAYSTACK_SECRET_KEY}`,
-        "Content-Type": "application/json",
-      },
       body: paystackPayload
     };
 

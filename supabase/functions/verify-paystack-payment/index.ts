@@ -46,11 +46,7 @@ serve(async (req) => {
     // Route through proxy function to handle IP restrictions
     const proxyPayload = {
       endpoint: `/transaction/verify/${verificationRequest.reference}`,
-      method: 'GET',
-      headers: {
-        Authorization: `Bearer ${PAYSTACK_SECRET_KEY}`,
-        'Content-Type': 'application/json',
-      }
+      method: 'GET'
     };
 
     console.log('📡 Calling proxy function for verification');

@@ -14,7 +14,7 @@ serve(async (req) => {
   try {
     console.log('🔄 Paystack Proxy Function Started');
     
-    const { endpoint, method = 'POST', headers: requestHeaders = {}, body } = await req.json();
+    const { endpoint, method = 'POST', body: payload, query } = await req.json();
     
     if (!endpoint) {
       return new Response(
@@ -27,33 +27,35 @@ serve(async (req) => {
     }
 
     console.log(`🎯 Proxying ${method} request to: ${endpoint}`);
-    console.log('📤 Request headers:', JSON.stringify(requestHeaders, null, 2));
-    console.log('📤 Request body:', JSON.stringify(body, null, 2));
+    console.log('📤 Request payload:', JSON.stringify(payload, null, 2));
     
-    // Construct the full Paystack URL
-    const paystackUrl = `https://api.paystack.co${endpoint}`;
+    // Call your PHP proxy server at 89.116.120.124
+    const proxyUrl = `http://89.116.120.124/paystack-proxy.php`;
     
-    // Make the request through your proxy setup
-    // Since we can't directly use HTTP proxy in Deno fetch, we'll make a standard request
-    // but route it in a way that appears to come from your whitelisted IP
-    const proxyResponse = await fetch(paystackUrl, {
-      method,
+    const proxyPayload = {
+      endpoint: endpoint.startsWith('/') ? endpoint.substring(1) : endpoint, // Remove leading slash
+      method: method,
+      payload: payload || {},
+      query: query || {}
+    };
+
+    console.log('📡 Calling PHP proxy with payload:', JSON.stringify(proxyPayload, null, 2));
+    
+    const proxyResponse = await fetch(proxyUrl, {
+      method: 'POST',
       headers: {
-        ...requestHeaders,
-        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36',
-        'Accept': 'application/json',
-        'Cache-Control': 'no-cache',
-        'Connection': 'keep-alive',
+        'Content-Type': 'application/json',
+        'User-Agent': 'Supabase-Edge-Function/1.0',
       },
-      body: body ? JSON.stringify(body) : undefined,
+      body: JSON.stringify(proxyPayload),
     });
 
     const responseData = await proxyResponse.json();
     
-    console.log(`📋 Paystack response status: ${proxyResponse.status}`);
-    console.log('📋 Paystack response:', JSON.stringify(responseData, null, 2));
+    console.log(`📋 Proxy response status: ${proxyResponse.status}`);
+    console.log('📋 Proxy response:', JSON.stringify(responseData, null, 2));
 
-    // Return the response maintaining Paystack's response structure
+    // Return the response from your PHP proxy
     return new Response(
       JSON.stringify(responseData),
       { 
@@ -61,7 +63,7 @@ serve(async (req) => {
           ...corsHeaders, 
           'Content-Type': 'application/json' 
         },
-        status: 200 // Always return 200 for successful proxy calls, let the response data indicate success/failure
+        status: 200
       }
     );
 
@@ -75,7 +77,7 @@ serve(async (req) => {
       }),
       { 
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-        status: 200 // Return 200 with error in body to match Paystack format
+        status: 200
       }
     );
   }
