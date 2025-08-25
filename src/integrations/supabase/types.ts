@@ -1337,50 +1337,206 @@ export type Database = {
         }
         Relationships: []
       }
+      live_session_analytics: {
+        Row: {
+          additional_data: Json | null
+          id: string
+          metric_type: string
+          metric_value: number
+          recorded_at: string
+          session_id: string
+        }
+        Insert: {
+          additional_data?: Json | null
+          id?: string
+          metric_type: string
+          metric_value?: number
+          recorded_at?: string
+          session_id: string
+        }
+        Update: {
+          additional_data?: Json | null
+          id?: string
+          metric_type?: string
+          metric_value?: number
+          recorded_at?: string
+          session_id?: string
+        }
+        Relationships: []
+      }
+      live_session_messages: {
+        Row: {
+          created_at: string
+          id: string
+          is_deleted: boolean
+          is_flagged: boolean
+          message: string
+          message_type: string
+          moderation_reason: string | null
+          session_id: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          is_deleted?: boolean
+          is_flagged?: boolean
+          message: string
+          message_type?: string
+          moderation_reason?: string | null
+          session_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          is_deleted?: boolean
+          is_flagged?: boolean
+          message?: string
+          message_type?: string
+          moderation_reason?: string | null
+          session_id?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      live_session_participants: {
+        Row: {
+          id: string
+          is_active: boolean
+          joined_at: string
+          left_at: string | null
+          participant_type: string
+          session_id: string
+          user_id: string | null
+          watch_duration_seconds: number | null
+        }
+        Insert: {
+          id?: string
+          is_active?: boolean
+          joined_at?: string
+          left_at?: string | null
+          participant_type?: string
+          session_id: string
+          user_id?: string | null
+          watch_duration_seconds?: number | null
+        }
+        Update: {
+          id?: string
+          is_active?: boolean
+          joined_at?: string
+          left_at?: string | null
+          participant_type?: string
+          session_id?: string
+          user_id?: string | null
+          watch_duration_seconds?: number | null
+        }
+        Relationships: []
+      }
+      live_session_products: {
+        Row: {
+          cart_additions: number | null
+          clicks: number | null
+          discount_percentage: number | null
+          featured_at: string
+          id: string
+          is_currently_featured: boolean
+          product_id: string
+          session_id: string
+          spotlight_duration_seconds: number | null
+        }
+        Insert: {
+          cart_additions?: number | null
+          clicks?: number | null
+          discount_percentage?: number | null
+          featured_at?: string
+          id?: string
+          is_currently_featured?: boolean
+          product_id: string
+          session_id: string
+          spotlight_duration_seconds?: number | null
+        }
+        Update: {
+          cart_additions?: number | null
+          clicks?: number | null
+          discount_percentage?: number | null
+          featured_at?: string
+          id?: string
+          is_currently_featured?: boolean
+          product_id?: string
+          session_id?: string
+          spotlight_duration_seconds?: number | null
+        }
+        Relationships: []
+      }
       live_shopping_sessions: {
         Row: {
           actual_end: string | null
           actual_start: string | null
+          agora_channel_name: string | null
+          agora_token: string | null
+          chat_mode: string | null
+          concurrent_viewers: number | null
           created_at: string
           description: string | null
           id: string
           max_viewers: number | null
+          peak_viewers: number | null
           product_ids: string[] | null
           retailer_id: string
           scheduled_start: string
+          session_analytics: Json | null
           status: string
           stream_url: string | null
           title: string
+          total_messages: number | null
+          total_sales: number | null
           updated_at: string
         }
         Insert: {
           actual_end?: string | null
           actual_start?: string | null
+          agora_channel_name?: string | null
+          agora_token?: string | null
+          chat_mode?: string | null
+          concurrent_viewers?: number | null
           created_at?: string
           description?: string | null
           id?: string
           max_viewers?: number | null
+          peak_viewers?: number | null
           product_ids?: string[] | null
           retailer_id: string
           scheduled_start: string
+          session_analytics?: Json | null
           status?: string
           stream_url?: string | null
           title: string
+          total_messages?: number | null
+          total_sales?: number | null
           updated_at?: string
         }
         Update: {
           actual_end?: string | null
           actual_start?: string | null
+          agora_channel_name?: string | null
+          agora_token?: string | null
+          chat_mode?: string | null
+          concurrent_viewers?: number | null
           created_at?: string
           description?: string | null
           id?: string
           max_viewers?: number | null
+          peak_viewers?: number | null
           product_ids?: string[] | null
           retailer_id?: string
           scheduled_start?: string
+          session_analytics?: Json | null
           status?: string
           stream_url?: string | null
           title?: string
+          total_messages?: number | null
+          total_sales?: number | null
           updated_at?: string
         }
         Relationships: []
