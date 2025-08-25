@@ -11,13 +11,13 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '
 import { PaymentProviderSelector } from './PaymentProviderSelector';
 import { GuestCheckoutModal } from '@/components/checkout/GuestCheckoutModal';
 import { useCart } from '@/hooks/useCart';
-import { usePayments, PaymentProvider } from '@/hooks/usePayments';
+import { useNGNPayments } from '@/hooks/useNGNPayments';
 import { useAuth } from '@/contexts/AuthContext';
 import { useCMSSettings } from '@/hooks/useCMSSettings';
 import { useGlobalCurrency } from '@/hooks/useGlobalCurrency';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from '@/hooks/use-toast';
-import { UserX } from 'lucide-react';
+import { UserX, DollarSign } from 'lucide-react';
 
 const checkoutSchema = z.object({
   email: z.string().email('Please enter a valid email address'),
@@ -30,7 +30,6 @@ const checkoutSchema = z.object({
 type CheckoutFormData = z.infer<typeof checkoutSchema>;
 
 export const CheckoutForm = () => {
-  const [selectedProvider, setSelectedProvider] = useState<PaymentProvider>();
   const [processing, setProcessing] = useState(false);
   const [showGuestModal, setShowGuestModal] = useState(false);
   
@@ -40,10 +39,9 @@ export const CheckoutForm = () => {
   const [checkoutMode, setCheckoutMode] = useState<'guest' | 'user'>(urlMode || 'user');
   
   const { items, getCartSummary, clearCart, getProductItems, getServiceItems } = useCart();
-  const { processPayment, loading } = usePayments();
+  const { initializePayment, loading, formatNGN } = useNGNPayments();
   const { user, userProfile } = useAuth();
   const { getBooleanSetting } = useCMSSettings();
-  const { currency, formatPrice } = useGlobalCurrency();
   
   const { totalAmount } = getCartSummary();
   const productItems = getProductItems();
@@ -62,15 +60,6 @@ export const CheckoutForm = () => {
   });
 
   const onSubmit = async (data: CheckoutFormData) => {
-    if (!selectedProvider) {
-      toast({
-        title: "Payment method required",
-        description: "Please select a payment method",
-        variant: "destructive",
-      });
-      return;
-    }
-
     if (items.length === 0) {
       toast({
         title: "Cart is empty",
@@ -83,7 +72,7 @@ export const CheckoutForm = () => {
     setProcessing(true);
 
     try {
-      // Prepare cart items for order creation
+      // Prepare cart items for order creation - FORCE NGN
       const cartItems = items.map(item => ({
         type: item.type || 'product' as 'product' | 'service',
         id: item.id,
@@ -94,10 +83,10 @@ export const CheckoutForm = () => {
         staff_id: item.staff_id,
         appointment_date: item.appointment_date,
         duration_minutes: item.duration_minutes,
-        currency: item.currency || currency
+        currency: 'NGN' // LOCKED TO NGN
       }));
 
-      // Create order through secure edge function
+      // Create order through secure edge function - FORCE NGN
       const { data: orderResult, error: orderError } = await supabase.functions.invoke('create-order', {
         body: {
           user_id: user?.id,
@@ -109,7 +98,7 @@ export const CheckoutForm = () => {
             city: data.city,
           },
           notes: data.notes,
-          currency: currency,
+          currency: 'NGN', // LOCKED TO NGN
           total_amount: totalAmount
         }
       });
@@ -124,28 +113,20 @@ export const CheckoutForm = () => {
 
       const order = orderResult.order;
 
-      // Process payment with Paystack
-      const paymentRequest = {
+      console.log('🔒 Processing NGN payment for order:', order.id);
+
+      // Process payment with NGN-locked Paystack
+      const paymentResult = await initializePayment({
         orderId: order.id,
         amount: totalAmount,
-        currency: currency,
         customerEmail: data.email,
         customerPhone: data.phone,
-        paymentProvider: selectedProvider,
-      };
-
-      console.log('🔍 Checkout currency debug:', {
-        currency,
-        paymentRequest,
-        totalAmount
       });
-
-      const paymentResult = await processPayment(paymentRequest);
 
       if (paymentResult.success && paymentResult.payment_url) {
         toast({
           title: "Redirecting to payment",
-          description: "Please complete your payment with Paystack",
+          description: "Please complete your payment in Nigerian Naira (NGN)",
         });
         
         // Clear cart before redirect
@@ -260,31 +241,37 @@ export const CheckoutForm = () => {
             {productItems.map((item) => (
               <div key={`product-${item.id}`} className="flex justify-between">
                 <span>{item.name} x {item.quantity}</span>
-                <span>{formatPrice(item.price * item.quantity)}</span>
+                <span>{formatNGN(item.price * item.quantity)}</span>
               </div>
             ))}
             {serviceItems.map((item) => (
               <div key={`service-${item.id}`} className="flex justify-between">
                 <span>{item.name} (Service)</span>
-                <span>{formatPrice(item.price)}</span>
+                <span>{formatNGN(item.price)}</span>
               </div>
             ))}
             <div className="border-t pt-2 font-semibold">
               <div className="flex justify-between">
-                <span>Total</span>
-                <span>{formatPrice(totalAmount)}</span>
+                <span>Total (NGN)</span>
+                <span>{formatNGN(totalAmount)}</span>
               </div>
             </div>
           </div>
         </CardContent>
       </Card>
 
-      {/* Payment Provider Selection */}
-      <PaymentProviderSelector
-        currency={currency}
-        onProviderSelect={setSelectedProvider}
-        selectedProvider={selectedProvider}
-      />
+      {/* NGN Payment Notice */}
+      <Card className="border-green-200 bg-green-50">
+        <CardContent className="pt-6">
+          <div className="flex items-center gap-2 text-green-700">
+            <DollarSign className="h-5 w-5" />
+            <span className="font-medium">Payment in Nigerian Naira (NGN)</span>
+          </div>
+          <p className="text-sm text-green-600 mt-1">
+            All payments are processed securely in Nigerian Naira through Paystack.
+          </p>
+        </CardContent>
+      </Card>
 
       {/* Show checkout form only when appropriate */}
       {shouldShowCheckoutForm && (
@@ -316,22 +303,17 @@ export const CheckoutForm = () => {
                 name="phone"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>
-                      Phone Number {selectedProvider === 'mpesa' && <span className="text-red-500">*</span>}
-                    </FormLabel>
+                    <FormLabel>Phone Number (Optional)</FormLabel>
                     <FormControl>
                       <Input 
-                        placeholder="+254 700 000 000" 
+                        placeholder="+234 800 000 000" 
                         {...field} 
-                        required={selectedProvider === 'mpesa'}
                       />
                     </FormControl>
                     <FormMessage />
-                    {selectedProvider === 'mpesa' && (
-                      <p className="text-sm text-muted-foreground">
-                        Required for M-Pesa payments
-                      </p>
-                    )}
+                    <p className="text-sm text-muted-foreground">
+                      Nigerian phone number for payment notifications
+                    </p>
                   </FormItem>
                 )}
               />
@@ -386,14 +368,14 @@ export const CheckoutForm = () => {
 
               <Button 
                 type="submit" 
-                className="w-full" 
+                className="w-full bg-green-600 hover:bg-green-700" 
                 size="lg"
-                disabled={processing || loading || !selectedProvider}
+                disabled={processing || loading}
               >
                 {processing || loading ? (
                   "Processing..."
                 ) : (
-                  `Pay ${formatPrice(totalAmount)} (Test)`
+                  `Pay ${formatNGN(totalAmount)} with Paystack`
                 )}
               </Button>
                 </form>

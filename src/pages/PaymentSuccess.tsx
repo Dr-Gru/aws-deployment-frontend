@@ -17,24 +17,37 @@ const PaymentSuccess = () => {
   });
 
   useEffect(() => {
-    // Clear cart only after reaching success page (order confirmed)
-    const confirmOrder = async () => {
-      if (paymentDetails.orderId) {
-        // Update order status to confirmed
-        const { error } = await supabase
-          .from('orders')
-          .update({ status: 'processing' as any })
-          .eq('id', paymentDetails.orderId);
+    const verifyAndConfirmPayment = async () => {
+      if (paymentDetails.orderId && paymentDetails.reference) {
+        try {
+          // Verify payment with backend
+          const { data, error } = await supabase.functions.invoke('verify-paystack-payment', {
+            body: {
+              reference: paymentDetails.reference,
+              orderId: paymentDetails.orderId
+            }
+          });
 
-        if (!error) {
-          // Only clear cart after successful order confirmation
-          clearCart();
+          if (error) {
+            console.error('Payment verification error:', error);
+            return;
+          }
+
+          if (data?.verified) {
+            console.log('✅ Payment verified successfully');
+            // Only clear cart after successful payment verification
+            clearCart();
+          } else {
+            console.error('❌ Payment verification failed:', data);
+          }
+        } catch (error) {
+          console.error('Error verifying payment:', error);
         }
       }
     };
 
-    confirmOrder();
-  }, [paymentDetails.orderId, clearCart]);
+    verifyAndConfirmPayment();
+  }, [paymentDetails.orderId, paymentDetails.reference, clearCart]);
 
   return (
     <div className="min-h-screen bg-background">

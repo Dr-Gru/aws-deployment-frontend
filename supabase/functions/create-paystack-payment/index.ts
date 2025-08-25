@@ -126,9 +126,11 @@ serve(async (req) => {
       );
     }
 
-    // Use USD currency and calculate amount in kobo (cents)
-    const currency = 'USD';
+    // LOCKED TO NGN CURRENCY - convert amount to kobo
+    const currency = 'NGN';
     const amountInKobo = (paymentRequest.amount || order.total_amount) * 100;
+    
+    console.log('🔒 Payment currency locked to NGN, amount in kobo:', amountInKobo);
 
     console.log('💰 Creating Paystack transaction:', {
       amount: amountInKobo,

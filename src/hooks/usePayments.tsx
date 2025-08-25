@@ -32,13 +32,21 @@ export const usePayments = () => {
     setLoading(true);
     
     try {
-      // Only support Paystack now
+      // Only support Paystack and lock currency to NGN
       if (paymentRequest.paymentProvider !== 'paystack') {
         throw new Error(`Payment provider "${paymentRequest.paymentProvider}" is not supported. Only Paystack is available.`);
       }
 
+      // Force NGN currency for all payments
+      const ngnPaymentRequest = {
+        ...paymentRequest,
+        currency: 'NGN' // Always override to NGN
+      };
+
+      console.log('🔒 Payment locked to NGN:', ngnPaymentRequest);
+
       const { data, error } = await supabase.functions.invoke('create-paystack-payment', {
-        body: paymentRequest
+        body: ngnPaymentRequest
       });
 
       if (error) {
@@ -102,7 +110,8 @@ export const usePayments = () => {
   };
 
   const detectPreferredPaymentProvider = (currency: string, userLocation?: string): PaymentProvider => {
-    // Only Paystack is supported now
+    // Only Paystack is supported, currency locked to NGN
+    console.log('🔒 Currency locked to NGN, using Paystack');
     return 'paystack';
   };
 
