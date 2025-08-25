@@ -138,6 +138,23 @@ serve(async (req) => {
       email: paymentRequest.customerEmail
     });
 
+    // Get PAYSTACK_SECRET_KEY from environment
+    const PAYSTACK_SECRET_KEY = Deno.env.get("PAYSTACK_SECRET_KEY");
+    
+    if (!PAYSTACK_SECRET_KEY) {
+      console.error("❌ Missing PAYSTACK_SECRET_KEY");
+      return new Response(
+        JSON.stringify({
+          status: "error",
+          message: "Payment service configuration error"
+        }),
+        {
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+          status: 500,
+        }
+      );
+    }
+
     // Initialize Paystack transaction
     const paystackPayload = {
       email: paymentRequest.customerEmail,
@@ -157,11 +174,13 @@ serve(async (req) => {
       }
     };
 
-    console.log('🔄 Calling Paystack proxy with payload:', JSON.stringify(paystackPayload, null, 2));
+    console.log('🔄 Calling Paystack API with payload:', JSON.stringify(paystackPayload, null, 2));
 
-    const paystackResponse = await fetch('https://stg.urembohub.com/paystack-proxy.php?path=transaction/initialize', {
+    // Call Paystack API directly instead of proxy
+    const paystackResponse = await fetch('https://api.paystack.co/transaction/initialize', {
       method: 'POST',
       headers: {
+        'Authorization': `Bearer ${PAYSTACK_SECRET_KEY}`,
         'Content-Type': 'application/json',
       },
       body: JSON.stringify(paystackPayload),
