@@ -29,27 +29,20 @@ serve(async (req) => {
     console.log(`🎯 Proxying ${method} request to: ${endpoint}`);
     console.log('📤 Request payload:', JSON.stringify(payload, null, 2));
     
-    // Try your staging server first, then fall back to direct calls
-    const possibleProxyUrls = [
-      `https://stg.urembohub.com/paystack-proxy.php`,
-      `http://stg.urembohub.com/paystack-proxy.php`,
-    ];
-    
-    // Ensure endpoint doesn't start with slash and log the exact payload
+    // Ensure endpoint doesn't start with slash
     const cleanEndpoint = endpoint.startsWith('/') ? endpoint.substring(1) : endpoint;
     
-    const proxyPayload = {
-      endpoint: cleanEndpoint,   // PHP script expects 'endpoint' 
-      method: method,
-      payload: payload || {},
-      query: query || {}
-    };
+    // Build PHP proxy URLs with path parameter
+    const possibleProxyUrls = [
+      `https://stg.urembohub.com/paystack-proxy.php?path=${cleanEndpoint}`,
+      `http://stg.urembohub.com/paystack-proxy.php?path=${cleanEndpoint}`,
+    ];
     
     console.log('🔍 Clean endpoint:', cleanEndpoint);
-    console.log('🔍 Full payload being sent:', JSON.stringify(proxyPayload, null, 2));
+    console.log('🔍 Payload being sent:', JSON.stringify(payload, null, 2));
 
     console.log('📡 Trying PHP proxy URLs:', possibleProxyUrls);
-    console.log('📡 With payload:', JSON.stringify(proxyPayload, null, 2));
+    console.log('📡 With payload:', JSON.stringify(payload, null, 2));
     
     let proxyResponse: Response | null = null;
     let responseText = '';
@@ -67,7 +60,7 @@ serve(async (req) => {
             'User-Agent': 'Supabase-Edge-Function/1.0',
             'Accept': 'application/json',
           },
-          body: JSON.stringify(proxyPayload),
+          body: JSON.stringify(payload || {}),
         });
 
         responseText = await proxyResponse.text();
