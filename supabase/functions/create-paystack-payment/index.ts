@@ -126,14 +126,23 @@ serve(async (req) => {
       );
     }
 
-    // LOCKED TO NGN CURRENCY - convert amount to kobo
-    const currency = 'NGN';
-    const amountInKobo = (paymentRequest.amount || order.total_amount) * 100;
+    // Use currency from request, with conversion logic
+    const currency = paymentRequest.currency || 'USD';
+    const baseAmount = paymentRequest.amount || order.total_amount;
     
-    console.log('🔒 Payment currency locked to NGN, amount in kobo:', amountInKobo);
+    // Convert to kobo only if currency is NGN, otherwise use base amount
+    const finalAmount = currency === 'NGN' ? Math.round(baseAmount * 100) : baseAmount;
+    
+    console.log('💰 Payment details:', {
+      requestedCurrency: paymentRequest.currency,
+      finalCurrency: currency,
+      baseAmount: baseAmount,
+      finalAmount: finalAmount,
+      isNGN: currency === 'NGN'
+    });
 
     console.log('💰 Creating Paystack transaction:', {
-      amount: amountInKobo,
+      amount: finalAmount,
       currency: currency,
       email: paymentRequest.customerEmail
     });
@@ -158,7 +167,7 @@ serve(async (req) => {
     // Initialize Paystack transaction
     const paystackPayload = {
       email: paymentRequest.customerEmail,
-      amount: amountInKobo,
+      amount: finalAmount,
       currency: currency,
       reference: `order_${paymentRequest.orderId}_${Date.now()}`,
       callback_url: `${req.headers.get('origin')}/payment-success`,
@@ -178,7 +187,7 @@ serve(async (req) => {
 
     // Route through proxy function to handle IP restrictions
     const proxyPayload = {
-      endpoint: '/transaction/initialize',
+      endpoint: 'transaction/initialize',
       method: 'POST',
       body: paystackPayload
     };
