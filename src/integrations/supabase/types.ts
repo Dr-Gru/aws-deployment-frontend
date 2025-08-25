@@ -1109,6 +1109,53 @@ export type Database = {
         }
         Relationships: []
       }
+      notification_logs: {
+        Row: {
+          channel: string
+          created_at: string
+          error_message: string | null
+          failed_at: string | null
+          id: string
+          order_id: string | null
+          payload: Json | null
+          sent_at: string | null
+          type: string
+          user_id: string
+        }
+        Insert: {
+          channel: string
+          created_at?: string
+          error_message?: string | null
+          failed_at?: string | null
+          id?: string
+          order_id?: string | null
+          payload?: Json | null
+          sent_at?: string | null
+          type: string
+          user_id: string
+        }
+        Update: {
+          channel?: string
+          created_at?: string
+          error_message?: string | null
+          failed_at?: string | null
+          id?: string
+          order_id?: string | null
+          payload?: Json | null
+          sent_at?: string | null
+          type?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "notification_logs_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       onboarding_requirements: {
         Row: {
           created_at: string
@@ -1253,6 +1300,53 @@ export type Database = {
           },
         ]
       }
+      order_disputes: {
+        Row: {
+          admin_notes: string | null
+          client_id: string
+          created_at: string
+          evidence: Json | null
+          id: string
+          order_id: string
+          reason: string
+          resolved_at: string | null
+          status: string
+          vendor_id: string
+        }
+        Insert: {
+          admin_notes?: string | null
+          client_id: string
+          created_at?: string
+          evidence?: Json | null
+          id?: string
+          order_id: string
+          reason: string
+          resolved_at?: string | null
+          status?: string
+          vendor_id: string
+        }
+        Update: {
+          admin_notes?: string | null
+          client_id?: string
+          created_at?: string
+          evidence?: Json | null
+          id?: string
+          order_id?: string
+          reason?: string
+          resolved_at?: string | null
+          status?: string
+          vendor_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "order_disputes_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       order_items: {
         Row: {
           created_at: string
@@ -1319,16 +1413,20 @@ export type Database = {
           client_id: string | null
           commission_amount: number | null
           commission_rate: number | null
+          completed_at: string | null
           completion_confirmed_at: string | null
+          confirmed_at: string | null
           created_at: string
           currency: string
           customer_email: string
           customer_phone: string | null
+          disputed_at: string | null
           escrow_amount: number | null
           escrow_status: string | null
           id: string
           notes: string | null
           retailer_id: string | null
+          service_id: string | null
           shipping_address: Json | null
           status: Database["public"]["Enums"]["order_status"]
           status_enhanced:
@@ -1337,22 +1435,27 @@ export type Database = {
           total_amount: number
           updated_at: string
           user_id: string | null
+          vendor_id: string | null
         }
         Insert: {
           auto_release_at?: string | null
           client_id?: string | null
           commission_amount?: number | null
           commission_rate?: number | null
+          completed_at?: string | null
           completion_confirmed_at?: string | null
+          confirmed_at?: string | null
           created_at?: string
           currency?: string
           customer_email: string
           customer_phone?: string | null
+          disputed_at?: string | null
           escrow_amount?: number | null
           escrow_status?: string | null
           id?: string
           notes?: string | null
           retailer_id?: string | null
+          service_id?: string | null
           shipping_address?: Json | null
           status?: Database["public"]["Enums"]["order_status"]
           status_enhanced?:
@@ -1361,22 +1464,27 @@ export type Database = {
           total_amount: number
           updated_at?: string
           user_id?: string | null
+          vendor_id?: string | null
         }
         Update: {
           auto_release_at?: string | null
           client_id?: string | null
           commission_amount?: number | null
           commission_rate?: number | null
+          completed_at?: string | null
           completion_confirmed_at?: string | null
+          confirmed_at?: string | null
           created_at?: string
           currency?: string
           customer_email?: string
           customer_phone?: string | null
+          disputed_at?: string | null
           escrow_amount?: number | null
           escrow_status?: string | null
           id?: string
           notes?: string | null
           retailer_id?: string | null
+          service_id?: string | null
           shipping_address?: Json | null
           status?: Database["public"]["Enums"]["order_status"]
           status_enhanced?:
@@ -1385,6 +1493,7 @@ export type Database = {
           total_amount?: number
           updated_at?: string
           user_id?: string | null
+          vendor_id?: string | null
         }
         Relationships: []
       }
@@ -1598,6 +1707,53 @@ export type Database = {
             columns: ["payment_account_id"]
             isOneToOne: false
             referencedRelation: "payment_accounts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      payouts: {
+        Row: {
+          amount: number
+          commission: number
+          created_at: string
+          id: string
+          order_id: string
+          paystack_response: Json | null
+          paystack_transaction_id: string | null
+          released_at: string | null
+          status: string
+          vendor_id: string
+        }
+        Insert: {
+          amount: number
+          commission: number
+          created_at?: string
+          id?: string
+          order_id: string
+          paystack_response?: Json | null
+          paystack_transaction_id?: string | null
+          released_at?: string | null
+          status?: string
+          vendor_id: string
+        }
+        Update: {
+          amount?: number
+          commission?: number
+          created_at?: string
+          id?: string
+          order_id?: string
+          paystack_response?: Json | null
+          paystack_transaction_id?: string | null
+          released_at?: string | null
+          status?: string
+          vendor_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "payouts_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
             referencedColumns: ["id"]
           },
         ]
@@ -2217,6 +2373,89 @@ export type Database = {
           is_active?: boolean
           name?: string
           specialties?: string[] | null
+          updated_at?: string
+          vendor_id?: string
+        }
+        Relationships: []
+      }
+      user_role_assignments: {
+        Row: {
+          assigned_at: string
+          assigned_by: string | null
+          role_id: string
+          user_id: string
+        }
+        Insert: {
+          assigned_at?: string
+          assigned_by?: string | null
+          role_id: string
+          user_id: string
+        }
+        Update: {
+          assigned_at?: string
+          assigned_by?: string | null
+          role_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "user_role_assignments_role_id_fkey"
+            columns: ["role_id"]
+            isOneToOne: false
+            referencedRelation: "user_roles_dynamic"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      user_roles_dynamic: {
+        Row: {
+          created_at: string
+          description: string | null
+          id: string
+          name: string
+          permissions: Json | null
+        }
+        Insert: {
+          created_at?: string
+          description?: string | null
+          id?: string
+          name: string
+          permissions?: Json | null
+        }
+        Update: {
+          created_at?: string
+          description?: string | null
+          id?: string
+          name?: string
+          permissions?: Json | null
+        }
+        Relationships: []
+      }
+      vendor_commission_settings: {
+        Row: {
+          auto_release_hours: number
+          commission_rate: number
+          created_at: string
+          id: string
+          is_active: boolean
+          updated_at: string
+          vendor_id: string
+        }
+        Insert: {
+          auto_release_hours?: number
+          commission_rate?: number
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          updated_at?: string
+          vendor_id: string
+        }
+        Update: {
+          auto_release_hours?: number
+          commission_rate?: number
+          created_at?: string
+          id?: string
+          is_active?: boolean
           updated_at?: string
           vendor_id?: string
         }
