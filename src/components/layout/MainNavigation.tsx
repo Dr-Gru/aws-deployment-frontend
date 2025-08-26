@@ -45,7 +45,7 @@ export const MainNavigation: React.FC = () => {
 
 
   return (
-    <nav className="w-full bg-card border-b border-border">
+    <nav className="sticky top-16 z-40 w-full bg-card border-b border-border">
       <div className="container mx-auto px-4">
         <NavigationMenu className="w-full max-w-none">
           <NavigationMenuList className="flex items-center justify-center space-x-1 w-full h-12">

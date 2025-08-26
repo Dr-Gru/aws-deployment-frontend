@@ -95,25 +95,23 @@ export default function Index() {
       {/* Main Navigation */}
       <MainNavigation />
 
+      {/* Sticky Navigation - appears on scroll */}
+      <StickyNavigation />
+
       {/* Hero Banner Carousel - Full Width */}
       <div className="w-full">
         <HeroBannerCarousel />
       </div>
 
+      {/* Flash Deals Section - Full Width */}
+      <DealsSection />
+
       <div className="container mx-auto px-4 py-6 space-y-16">
-
-
         {/* Categories Section */}
         <CategoriesSection />
 
-        {/* Flash Deals Section */}
-        <DealsSection />
-
         {/* Featured Sections */}
         <FeaturedSections />
-
-        {/* Live Shopping Section */}
-        <LiveShoppingSection />
 
         {/* Top Selling Products Section */}
         <TopSellingProductsSection />
@@ -124,6 +122,9 @@ export default function Index() {
         {/* Partner Section */}
         <PartnerSection />
       </div>
+
+      {/* Live Shopping Section - Full Width */}
+      <LiveShoppingSection />
 
 
       {/* Quick Access for Authenticated Users */}
