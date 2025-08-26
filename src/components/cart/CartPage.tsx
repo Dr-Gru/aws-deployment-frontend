@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { Badge } from "@/components/ui/badge";
 import { useCart } from "@/hooks/useCart";
+import { useGlobalCurrency } from "@/hooks/useGlobalCurrency";
 import { Trash2, Plus, Minus, ShoppingBag, Calendar, Clock, User } from "lucide-react";
 import { format } from "date-fns";
 
@@ -20,6 +21,7 @@ export const CartPage = () => {
     getServiceItems 
   } = useCart();
 
+  const { formatPrice } = useGlobalCurrency();
   const productItems = getProductItems();
   const serviceItems = getServiceItems();
   const { currency } = getCartSummary();
@@ -78,7 +80,7 @@ export const CartPage = () => {
                     <div className="flex-1">
                       <h3 className="font-medium">{item.name}</h3>
                       <p className="text-sm text-muted-foreground">
-                        {item.price} {item.currency}
+                        {formatPrice(item.price)}
                       </p>
                     </div>
                     <div className="flex items-center space-x-2">
@@ -101,7 +103,7 @@ export const CartPage = () => {
                     </div>
                     <div className="text-right">
                       <p className="font-medium">
-                        {(item.price * item.quantity).toFixed(2)} {item.currency}
+                        {formatPrice(item.price * item.quantity)}
                       </p>
                     </div>
                     <Button
@@ -163,7 +165,7 @@ export const CartPage = () => {
                     </div>
                     <div className="text-right">
                       <p className="font-medium">
-                        {item.price} {item.currency}
+                        {formatPrice(item.price)}
                       </p>
                     </div>
                     <Button
@@ -191,7 +193,7 @@ export const CartPage = () => {
               <div className="space-y-2">
                 <div className="flex justify-between">
                   <span>Subtotal ({totalItems} items)</span>
-                  <span>{totalAmount.toFixed(2)} {currency}</span>
+                  <span>{formatPrice(totalAmount)}</span>
                 </div>
                 <div className="flex justify-between">
                   <span>Tax</span>
@@ -203,7 +205,7 @@ export const CartPage = () => {
               
               <div className="flex justify-between font-bold">
                 <span>Total</span>
-                <span>{totalAmount.toFixed(2)} {currency}</span>
+                <span>{formatPrice(totalAmount)}</span>
               </div>
 
               <div className="space-y-3">

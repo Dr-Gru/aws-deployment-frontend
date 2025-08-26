@@ -1,6 +1,6 @@
 import React, { useState, useEffect, createContext, useContext, ReactNode } from 'react';
 import { toast } from '@/hooks/use-toast';
-import { useCurrency } from '@/hooks/useCurrency';
+import { useGlobalCurrency } from '@/hooks/useGlobalCurrency';
 
 export interface CartItem {
   id: string;
@@ -48,7 +48,7 @@ interface CartProviderProps {
 
 export const CartProvider = ({ children }: CartProviderProps) => {
   const [items, setItems] = useState<CartItem[]>([]);
-  const { code: systemCurrency } = useCurrency();
+  const { currency: systemCurrency } = useGlobalCurrency();
 
   // Load cart from localStorage on mount
   useEffect(() => {
