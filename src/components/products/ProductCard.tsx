@@ -31,7 +31,7 @@ export const ProductCard = ({ product }: ProductCardProps) => {
       
       <CardHeader className="flex-1">
         <div className="flex items-start justify-between gap-2">
-          <CardTitle className="text-lg line-clamp-2 text-cosmos-text">{product.name}</CardTitle>
+          <CardTitle className="text-lg line-clamp-2" style={{ color: 'hsl(var(--title-blue))' }}>{product.name}</CardTitle>
           {product.category && (
             <Badge variant="secondary" className="shrink-0">
               {product.category}
@@ -39,7 +39,7 @@ export const ProductCard = ({ product }: ProductCardProps) => {
           )}
         </div>
         {product.description && (
-          <CardDescription className="line-clamp-3 text-cosmos-muted">
+          <CardDescription className="line-clamp-3" style={{ color: 'hsl(var(--text-gray))' }}>
             {product.description}
           </CardDescription>
         )}
@@ -48,9 +48,9 @@ export const ProductCard = ({ product }: ProductCardProps) => {
       <CardContent>
         <div className="space-y-2">
           <div className="flex items-center justify-between">
-            <span className="text-2xl font-bold text-cosmos-primary">
-              {formatPrice(product.price)}
-            </span>
+          <span className="text-2xl font-bold" style={{ color: 'hsl(var(--price-red))' }}>
+            {formatPrice(product.price)}
+          </span>
           </div>
           
           <div className="flex items-center gap-2 text-sm text-muted-foreground">

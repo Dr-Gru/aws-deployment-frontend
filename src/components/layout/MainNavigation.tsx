@@ -11,10 +11,16 @@ import {
   ShoppingBag, 
   Calendar, 
   HandHeart, 
-  Mail
+  Mail,
+  Zap
 } from 'lucide-react';
+import { useLocation } from 'react-router-dom';
+import { useAuth } from '@/contexts/AuthContext';
 
 export const MainNavigation: React.FC = () => {
+  const location = useLocation();
+  const { user } = useAuth();
+  
   const navigationItems = [
     {
       name: 'Home',
@@ -32,6 +38,11 @@ export const MainNavigation: React.FC = () => {
       icon: <Calendar className="h-4 w-4" />
     },
     {
+      name: 'Live Shopping',
+      href: '/live-shopping',
+      icon: <Zap className="h-4 w-4" />
+    },
+    {
       name: 'Contact Us',
       href: '/contact',
       icon: <Mail className="h-4 w-4" />
@@ -43,25 +54,33 @@ export const MainNavigation: React.FC = () => {
     }
   ];
 
+  const isActivePath = (path: string) => {
+    return location.pathname === path;
+  };
+
 
   return (
-    <nav className="w-full bg-card border-b border-border">
+    <nav className="sticky top-16 z-40 w-full bg-card border-b border-border">
       <div className="container mx-auto px-4">
         <NavigationMenu className="w-full max-w-none">
           <NavigationMenuList className="flex items-center justify-center space-x-1 w-full h-12">
-            {navigationItems.map((item) => (
-              <NavigationMenuItem key={item.name}>
-                <Link to={item.href}>
-                  <Button 
-                    variant="ghost" 
-                    className="flex items-center space-x-2 h-10 px-4 hover:bg-accent hover:text-accent-foreground"
-                  >
-                    {item.icon}
-                    <span>{item.name}</span>
-                  </Button>
-                </Link>
-              </NavigationMenuItem>
-            ))}
+            {navigationItems.map((item) => {
+              const isActive = isActivePath(item.href) && !user;
+              
+              return (
+                <NavigationMenuItem key={item.name}>
+                  <Link to={item.href}>
+                    <Button 
+                      variant={isActive ? "default" : "ghost"}
+                      className="flex items-center space-x-2 h-10 px-4 hover:bg-accent hover:text-accent-foreground"
+                    >
+                      {item.icon}
+                      <span>{item.name}</span>
+                    </Button>
+                  </Link>
+                </NavigationMenuItem>
+              );
+            })}
           </NavigationMenuList>
         </NavigationMenu>
       </div>

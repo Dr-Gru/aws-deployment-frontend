@@ -101,7 +101,7 @@ export const Footer: React.FC = () => {
   };
 
   return (
-    <footer className="bg-muted border-t mt-16">
+    <footer className="border-t mt-16" style={{ backgroundColor: 'hsl(var(--footer-bg))' }}>
       <div className="container mx-auto px-4 py-12">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-8">
           {/* Logo and main info */}

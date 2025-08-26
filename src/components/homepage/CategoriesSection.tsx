@@ -81,10 +81,10 @@ export const CategoriesSection = () => {
             />
           </div>
           <div className="p-4 text-center">
-            <h3 className="font-semibold text-base mb-1 group-hover:text-primary transition-colors">
+            <h3 className="font-semibold text-base mb-1 group-hover:text-primary transition-colors" style={{ color: 'hsl(var(--title-blue))' }}>
               {category.name}
             </h3>
-            <p className="text-sm text-muted-foreground">{category.count}</p>
+            <p className="text-sm" style={{ color: 'hsl(var(--text-gray))' }}>{category.count}</p>
           </div>
         </CardContent>
       </Card>

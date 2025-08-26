@@ -9,6 +9,7 @@ import { DealsSection } from '@/components/homepage/DealsSection';
 import { TopSellingProductsSection } from '@/components/homepage/TopSellingProductsSection';
 import { PromotionalCardsSection } from '@/components/homepage/PromotionalCardsSection';
 import { StickyNavigation } from '@/components/layout/StickyNavigation';
+import { AdCardsSection } from '@/components/homepage/AdCardsSection';
 import { PopupAnnouncements } from '@/components/homepage/PopupAnnouncements';
 import { PartnerSection } from '@/components/homepage/PartnerSection';
 import { Footer } from '@/components/layout/Footer';
@@ -101,28 +102,39 @@ export default function Index() {
       </div>
 
       <div className="container mx-auto px-4 py-6 space-y-16">
-
-
         {/* Categories Section */}
         <CategoriesSection />
+
+        {/* Ad Cards Section */}
+        <AdCardsSection />
 
         {/* Flash Deals Section */}
         <DealsSection />
 
         {/* Featured Sections */}
         <FeaturedSections />
+      </div>
 
-        {/* Live Shopping Section */}
-        <LiveShoppingSection />
+      {/* Live Shopping Section - Full Width */}
+      <div className="w-full bg-gradient-to-br from-red-500/5 to-pink-500/5 py-16">
+        <div className="container mx-auto px-4">
+          <LiveShoppingSection />
+        </div>
+      </div>
 
+      <div className="container mx-auto px-4 py-6 space-y-16">
         {/* Top Selling Products Section */}
         <TopSellingProductsSection />
         
         {/* Promotional Cards Section */}
         <PromotionalCardsSection />
+      </div>
 
-        {/* Partner Section */}
-        <PartnerSection />
+      {/* Partner Section - Full Width */}
+      <div className="w-full bg-gradient-to-br from-primary/5 to-primary/10 py-16">
+        <div className="container mx-auto px-4">
+          <PartnerSection />
+        </div>
       </div>
 
 
