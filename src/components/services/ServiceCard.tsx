@@ -34,7 +34,7 @@ export const ServiceCard = ({ service }: ServiceCardProps) => {
         )}
         <div className="flex items-start justify-between">
           <div className="space-y-1">
-            <CardTitle className="text-lg">{service.name}</CardTitle>
+            <CardTitle className="text-lg text-cosmos-text">{service.name}</CardTitle>
             {service.category && (
               <Badge variant="outline" className="text-xs">
                 {service.category}
@@ -42,7 +42,7 @@ export const ServiceCard = ({ service }: ServiceCardProps) => {
             )}
           </div>
           <div className="text-right">
-            <div className="text-lg font-bold">
+            <div className="text-lg font-bold text-cosmos-primary">
               {formatPrice(service.price)}
             </div>
           </div>
@@ -51,7 +51,7 @@ export const ServiceCard = ({ service }: ServiceCardProps) => {
       
       <CardContent className="space-y-4">
         {service.description && (
-          <p className="text-sm text-muted-foreground line-clamp-2">
+          <p className="text-sm text-cosmos-muted line-clamp-2">
             {service.description}
           </p>
         )}

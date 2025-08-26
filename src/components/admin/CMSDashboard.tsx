@@ -32,6 +32,7 @@ import { ProductsServicesManager } from './cms/ProductsServicesManager';
 import { CheckoutSettingsManager } from './cms/CheckoutSettingsManager';
 import { PartnerSectionManager } from './cms/PartnerSectionManager';
 import { CategoryBannerManager } from './cms/CategoryBannerManager';
+import { PromotionalCardsManager } from './cms/PromotionalCardsManager';
 import { CurrencyManagement } from './CurrencyManagement';
 import { FlashSaleManager } from './FlashSaleManager';
 
@@ -43,6 +44,7 @@ export const CMSDashboard = () => {
     pageBanners, 
     popups, 
     themeSettings, 
+    promotionalCards,
     loading 
   } = useCMS();
 
@@ -66,6 +68,7 @@ export const CMSDashboard = () => {
     activePopups: popups.filter(p => p.is_active).length,
     pageBanners: pageBanners.filter(p => p.is_active).length,
     themeSettings: themeSettings.filter(t => t.is_active).length,
+    promotionalCards: promotionalCards.filter(p => p.is_active).length,
     activeFlashSales: getActiveFlashSales().length,
     pendingFlashSaleRequests: getPendingRequests().length
   };
@@ -99,6 +102,10 @@ export const CMSDashboard = () => {
             <TabsTrigger value="featured" className="flex items-center gap-2 py-3 px-4 text-sm">
               <Star className="h-5 w-5" />
               <span className="hidden sm:inline">Featured</span>
+            </TabsTrigger>
+            <TabsTrigger value="promotional" className="flex items-center gap-2 py-3 px-4 text-sm">
+              <MessageSquare className="h-5 w-5" />
+              <span className="hidden sm:inline">Promos</span>
             </TabsTrigger>
             <TabsTrigger value="products-services" className="flex items-center gap-2 py-3 px-4 text-sm">
               <ShoppingBag className="h-5 w-5" />
@@ -248,6 +255,19 @@ export const CMSDashboard = () => {
                 </p>
               </CardContent>
             </Card>
+
+            <Card>
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="text-sm font-medium">Promotional Cards</CardTitle>
+                <MessageSquare className="h-4 w-4 text-muted-foreground" />
+              </CardHeader>
+              <CardContent>
+                <div className="text-2xl font-bold">{stats.promotionalCards}</div>
+                <p className="text-xs text-muted-foreground">
+                  Active promotional cards
+                </p>
+              </CardContent>
+            </Card>
           </div>
 
           <div className="grid gap-6 md:grid-cols-2">
@@ -359,6 +379,10 @@ export const CMSDashboard = () => {
         <TabsContent value="featured" className="space-y-6">
           <FeaturedItemsManager />
           <PartnerSectionManager />
+        </TabsContent>
+
+        <TabsContent value="promotional" className="space-y-6">
+          <PromotionalCardsManager />
         </TabsContent>
 
         <TabsContent value="products-services" className="space-y-6">
