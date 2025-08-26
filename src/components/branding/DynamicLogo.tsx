@@ -15,13 +15,9 @@ export const DynamicLogo: React.FC<DynamicLogoProps> = ({
 }) => {
   const { themeSettings, loading } = useCMS();
   
-  console.log('DynamicLogo render:', { type, themeSettings, loading });
-  
   const getLogoUrl = () => {
     const setting = themeSettings.find(s => s.setting_key === type);
     let logoUrl = setting?.setting_value || '';
-    
-    console.log('Theme setting found:', setting);
     
     // Fallback logic
     if (!logoUrl && type !== 'main_logo') {
@@ -35,34 +31,10 @@ export const DynamicLogo: React.FC<DynamicLogoProps> = ({
       logoUrl = logoImage;
     }
     
-    console.log('Final logo URL:', logoUrl);
     return logoUrl;
   };
 
-  // If still loading CMS data, show default logo
-  if (loading) {
-    return (
-      <img
-        src={logoImage}
-        alt={alt}
-        width={250}
-        height={67}
-        className={`object-contain ${className}`}
-        style={{ maxWidth: '250px', height: 'auto' }}
-      />
-    );
-  }
-
   const logoUrl = getLogoUrl();
-  
-  if (!logoUrl) {
-    // Fallback to text logo
-    return (
-      <div className={`font-bold text-xl ${className}`}>
-        Urembo Hub
-      </div>
-    );
-  }
 
   return (
     <img
@@ -73,13 +45,8 @@ export const DynamicLogo: React.FC<DynamicLogoProps> = ({
       className={`object-contain ${className}`}
       style={{ maxWidth: '250px', height: 'auto' }}
       onError={(e) => {
-        console.log('Logo failed to load, showing text fallback');
-        // Hide broken image and show text fallback
-        e.currentTarget.style.display = 'none';
-        const textFallback = document.createElement('div');
-        textFallback.className = `font-bold text-xl ${className}`;
-        textFallback.textContent = 'Urembo Hub';
-        e.currentTarget.parentNode?.appendChild(textFallback);
+        // On error, fall back to default logo instead of text
+        e.currentTarget.src = logoImage;
       }}
     />
   );
