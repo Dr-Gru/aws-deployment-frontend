@@ -50,17 +50,23 @@ export const CartProvider = ({ children }: CartProviderProps) => {
   const [items, setItems] = useState<CartItem[]>([]);
   const { currency: systemCurrency } = useGlobalCurrency();
 
-  // Load cart from localStorage on mount
+  // Load cart from localStorage on mount and normalize currencies
   useEffect(() => {
     const savedCart = localStorage.getItem('urembo_cart');
     if (savedCart) {
       try {
-        setItems(JSON.parse(savedCart));
+        const cartItems = JSON.parse(savedCart);
+        // Normalize all existing cart items to use system currency
+        const normalizedItems = cartItems.map((item: CartItem) => ({
+          ...item,
+          currency: systemCurrency
+        }));
+        setItems(normalizedItems);
       } catch (error) {
         console.error('Error loading cart from localStorage:', error);
       }
     }
-  }, []);
+  }, [systemCurrency]);
 
   // Save cart to localStorage whenever items change
   useEffect(() => {
@@ -69,6 +75,8 @@ export const CartProvider = ({ children }: CartProviderProps) => {
 
   const addItem = (item: Omit<CartItem, 'quantity'>) => {
     setItems(currentItems => {
+      // Normalize currency to system currency
+      const normalizedItem = { ...item, currency: systemCurrency };
       const existingItem = currentItems.find(cartItem => cartItem.id === item.id);
       
       if (existingItem) {
@@ -79,7 +87,7 @@ export const CartProvider = ({ children }: CartProviderProps) => {
         });
         return currentItems.map(cartItem =>
           cartItem.id === item.id
-            ? { ...cartItem, quantity: cartItem.quantity + 1 }
+            ? { ...cartItem, quantity: cartItem.quantity + 1, currency: systemCurrency }
             : cartItem
         );
       } else {
@@ -88,7 +96,7 @@ export const CartProvider = ({ children }: CartProviderProps) => {
           title: "Item added",
           description: `${item.name} added to cart`,
         });
-        return [...currentItems, { ...item, quantity: 1 }];
+        return [...currentItems, { ...normalizedItem, quantity: 1 }];
       }
     });
   };
@@ -98,7 +106,7 @@ export const CartProvider = ({ children }: CartProviderProps) => {
       id: service.id,
       name: service.name,
       price: service.price,
-      currency: service.currency,
+      currency: systemCurrency, // Use system currency instead of service.currency
       quantity: 1,
       image_url: service.image_url,
       vendor_id: service.vendor_id,
