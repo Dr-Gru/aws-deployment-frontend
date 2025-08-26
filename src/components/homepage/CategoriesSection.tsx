@@ -117,7 +117,7 @@ export const CategoriesSection = () => {
               <p className="text-muted-foreground">Book appointments with top professionals</p>
             </div>
             <Link 
-              to="/browse" 
+              to="/services" 
               className="hidden md:flex items-center text-primary hover:text-primary/80 font-medium transition-colors"
             >
               View All Services
