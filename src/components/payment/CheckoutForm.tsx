@@ -42,6 +42,7 @@ export const CheckoutForm = () => {
   const { initializePayment, loading, formatNGN } = useNGNPayments();
   const { user, userProfile } = useAuth();
   const { getBooleanSetting } = useCMSSettings();
+  const { currency, formatPrice } = useGlobalCurrency();
   
   const { totalAmount } = getCartSummary();
   const productItems = getProductItems();
@@ -72,7 +73,7 @@ export const CheckoutForm = () => {
     setProcessing(true);
 
     try {
-      // Prepare cart items for order creation - FORCE NGN
+      // Prepare cart items for order creation
       const cartItems = items.map(item => ({
         type: item.type || 'product' as 'product' | 'service',
         id: item.id,
@@ -83,10 +84,10 @@ export const CheckoutForm = () => {
         staff_id: item.staff_id,
         appointment_date: item.appointment_date,
         duration_minutes: item.duration_minutes,
-        currency: 'NGN' // LOCKED TO NGN
+        currency: currency
       }));
 
-      // Create order through secure edge function - FORCE NGN
+      // Create order through secure edge function
       const { data: orderResult, error: orderError } = await supabase.functions.invoke('create-order', {
         body: {
           user_id: user?.id,
@@ -98,7 +99,7 @@ export const CheckoutForm = () => {
             city: data.city,
           },
           notes: data.notes,
-          currency: 'NGN', // LOCKED TO NGN
+          currency: currency,
           total_amount: totalAmount
         }
       });
@@ -113,9 +114,9 @@ export const CheckoutForm = () => {
 
       const order = orderResult.order;
 
-      console.log('🔒 Processing NGN payment for order:', order.id);
+      console.log(`🔒 Processing ${currency} payment for order:`, order.id);
 
-      // Process payment with NGN-locked Paystack
+      // Process payment
       const paymentResult = await initializePayment({
         orderId: order.id,
         amount: totalAmount,
@@ -126,7 +127,7 @@ export const CheckoutForm = () => {
       if (paymentResult.success && paymentResult.payment_url) {
         toast({
           title: "Redirecting to payment",
-          description: "Please complete your payment in Nigerian Naira (NGN)",
+          description: `Please complete your payment in ${currency}`,
         });
         
         // Clear cart before redirect
@@ -241,34 +242,34 @@ export const CheckoutForm = () => {
             {productItems.map((item) => (
               <div key={`product-${item.id}`} className="flex justify-between">
                 <span>{item.name} x {item.quantity}</span>
-                <span>{formatNGN(item.price * item.quantity)}</span>
+                <span>{formatPrice(item.price * item.quantity)}</span>
               </div>
             ))}
             {serviceItems.map((item) => (
               <div key={`service-${item.id}`} className="flex justify-between">
                 <span>{item.name} (Service)</span>
-                <span>{formatNGN(item.price)}</span>
+                <span>{formatPrice(item.price)}</span>
               </div>
             ))}
             <div className="border-t pt-2 font-semibold">
               <div className="flex justify-between">
-                <span>Total (NGN)</span>
-                <span>{formatNGN(totalAmount)}</span>
+                <span>Total ({currency})</span>
+                <span>{formatPrice(totalAmount)}</span>
               </div>
             </div>
           </div>
         </CardContent>
       </Card>
 
-      {/* NGN Payment Notice */}
+      {/* Payment Notice */}
       <Card className="border-green-200 bg-green-50">
         <CardContent className="pt-6">
           <div className="flex items-center gap-2 text-green-700">
             <DollarSign className="h-5 w-5" />
-            <span className="font-medium">Payment in Nigerian Naira (NGN)</span>
+            <span className="font-medium">Payment in {currency}</span>
           </div>
           <p className="text-sm text-green-600 mt-1">
-            All payments are processed securely in Nigerian Naira through Paystack.
+            All payments are processed securely in {currency} through our payment gateway.
           </p>
         </CardContent>
       </Card>
@@ -306,13 +307,13 @@ export const CheckoutForm = () => {
                     <FormLabel>Phone Number (Optional)</FormLabel>
                     <FormControl>
                       <Input 
-                        placeholder="+234 800 000 000" 
+                        placeholder="Phone number" 
                         {...field} 
                       />
                     </FormControl>
                     <FormMessage />
                     <p className="text-sm text-muted-foreground">
-                      Nigerian phone number for payment notifications
+                      Phone number for payment notifications
                     </p>
                   </FormItem>
                 )}
@@ -375,7 +376,7 @@ export const CheckoutForm = () => {
                 {processing || loading ? (
                   "Processing..."
                 ) : (
-                  `Pay ${formatNGN(totalAmount)} with Paystack`
+                  `Pay ${formatPrice(totalAmount)}`
                 )}
               </Button>
                 </form>
