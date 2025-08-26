@@ -73,6 +73,21 @@ export const CheckoutForm = () => {
     setProcessing(true);
 
     try {
+      // 🔍 CURRENCY LOGGING: Frontend checkout start
+      console.log('🏁 CHECKOUT START - Currency tracking:', {
+        systemCurrency: currency,
+        totalAmount: totalAmount,
+        cartItems: items.map(item => ({
+          id: item.id,
+          name: item.name,
+          price: item.price,
+          currency: item.currency,
+          quantity: item.quantity
+        })),
+        cartSummary: getCartSummary(),
+        timestamp: new Date().toISOString()
+      });
+
       // Prepare cart items for order creation
       const cartItems = items.map(item => ({
         type: item.type || 'product' as 'product' | 'service',
@@ -87,21 +102,31 @@ export const CheckoutForm = () => {
         currency: currency
       }));
 
+      // 🔍 CURRENCY LOGGING: Order creation payload
+      const orderPayload = {
+        user_id: user?.id,
+        cart_items: cartItems,
+        customer_email: data.email,
+        customer_phone: data.phone,
+        shipping_address: {
+          address: data.address,
+          city: data.city,
+        },
+        notes: data.notes,
+        currency: currency,
+        total_amount: totalAmount
+      };
+
+      console.log('📦 ORDER CREATION - Currency payload:', {
+        orderCurrency: orderPayload.currency,
+        totalAmount: orderPayload.total_amount,
+        cartItemsCurrencies: cartItems.map(item => ({ id: item.id, currency: item.currency })),
+        timestamp: new Date().toISOString()
+      });
+
       // Create order through secure edge function
       const { data: orderResult, error: orderError } = await supabase.functions.invoke('create-order', {
-        body: {
-          user_id: user?.id,
-          cart_items: cartItems,
-          customer_email: data.email,
-          customer_phone: data.phone,
-          shipping_address: {
-            address: data.address,
-            city: data.city,
-          },
-          notes: data.notes,
-          currency: currency,
-          total_amount: totalAmount
-        }
+        body: orderPayload
       });
 
       if (orderError) {
@@ -114,14 +139,44 @@ export const CheckoutForm = () => {
 
       const order = orderResult.order;
 
+      // 🔍 CURRENCY LOGGING: Order created successfully
+      console.log('✅ ORDER CREATED - Currency verification:', {
+        orderId: order.id,
+        orderCurrency: order.currency,
+        orderTotalAmount: order.total_amount,
+        requestedCurrency: currency,
+        currencyMatch: order.currency === currency,
+        timestamp: new Date().toISOString()
+      });
+
       console.log(`🔒 Processing ${currency} payment for order:`, order.id);
 
-      // Process payment
-      const paymentResult = await initializePayment({
+      // 🔍 CURRENCY LOGGING: Payment initialization
+      const paymentPayload = {
         orderId: order.id,
         amount: totalAmount,
         customerEmail: data.email,
         customerPhone: data.phone,
+      };
+
+      console.log('💳 PAYMENT INIT - Currency payload:', {
+        ...paymentPayload,
+        systemCurrency: currency,
+        orderCurrency: order.currency,
+        timestamp: new Date().toISOString()
+      });
+
+      // Process payment
+      const paymentResult = await initializePayment(paymentPayload);
+
+      // 🔍 CURRENCY LOGGING: Payment result
+      console.log('💰 PAYMENT RESULT - Currency tracking:', {
+        success: paymentResult.success,
+        paymentUrl: paymentResult.payment_url,
+        systemCurrency: currency,
+        orderCurrency: order.currency,
+        error: paymentResult.error,
+        timestamp: new Date().toISOString()
       });
 
       if (paymentResult.success && paymentResult.payment_url) {
@@ -132,6 +187,14 @@ export const CheckoutForm = () => {
         
         // Clear cart before redirect
         clearCart();
+        
+        // 🔍 CURRENCY LOGGING: Final redirect
+        console.log('🚀 PAYMENT REDIRECT - Final currency check:', {
+          redirectingTo: paymentResult.payment_url,
+          finalCurrency: currency,
+          orderTotal: totalAmount,
+          timestamp: new Date().toISOString()
+        });
         
         // Redirect to Paystack payment page
         window.location.href = paymentResult.payment_url;

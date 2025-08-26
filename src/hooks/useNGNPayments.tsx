@@ -25,17 +25,43 @@ export const useNGNPayments = () => {
     setLoading(true);
     
     try {
+      // 🔍 CURRENCY LOGGING: NGN payment hook start
+      console.log('🔒 HOOK START - NGN Payment initialization:', {
+        originalRequest: paymentRequest,
+        requestedAmount: paymentRequest.amount,
+        customerId: paymentRequest.customerEmail,
+        timestamp: new Date().toISOString()
+      });
+
       console.log('🔒 Initializing NGN payment:', paymentRequest);
 
-      // Use USD currency until NGN is enabled on Paystack account
+      // CRITICAL: Use USD currency until NGN is enabled on Paystack account
       const paymentRequestWithCurrency = {
         ...paymentRequest,
-        currency: 'USD',
+        currency: 'USD', // ⚠️ HARDCODED USD - This is the problem!
         paymentProvider: 'paystack'
       };
 
+      // 🔍 CURRENCY LOGGING: Modified request with USD
+      console.log('⚠️ CURRENCY OVERRIDE - USD hardcoded:', {
+        originalRequest: paymentRequest,
+        modifiedRequest: paymentRequestWithCurrency,
+        currencyOverride: 'USD',
+        reason: 'NGN not enabled on Paystack account',
+        timestamp: new Date().toISOString()
+      });
+
       const { data, error } = await supabase.functions.invoke('create-paystack-payment', {
         body: paymentRequestWithCurrency
+      });
+
+      // 🔍 CURRENCY LOGGING: Paystack response
+      console.log('📊 PAYSTACK RESPONSE - NGN hook:', {
+        success: !error,
+        data: data,
+        error: error?.message,
+        requestedCurrency: 'USD',
+        timestamp: new Date().toISOString()
       });
 
       if (error) {

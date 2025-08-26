@@ -56,6 +56,21 @@ serve(async (req) => {
 
   try {
     const orderRequest: CreateOrderRequest = await req.json();
+    
+    // 🔍 CURRENCY LOGGING: Order creation request received
+    console.log('📥 ORDER REQUEST - Currency tracking:', {
+      requestCurrency: orderRequest.currency,
+      totalAmount: orderRequest.total_amount,
+      cartItemsCount: orderRequest.cart_items.length,
+      cartItemsCurrencies: orderRequest.cart_items.map(item => ({
+        id: item.id,
+        name: item.name,
+        price: item.price,
+        currency: item.currency
+      })),
+      timestamp: new Date().toISOString()
+    });
+    
     console.log('Received order creation request:', orderRequest);
 
     // Validate required fields
@@ -76,7 +91,15 @@ serve(async (req) => {
 
     // Get system currency if not provided in request
     const currency = orderRequest.currency || await getSystemCurrency(supabaseServiceClient);
-    console.log('🏦 Using currency:', currency);
+    
+    // 🔍 CURRENCY LOGGING: Currency resolution
+    console.log('💰 CURRENCY RESOLUTION - Order creation:', {
+      requestedCurrency: orderRequest.currency,
+      resolvedCurrency: currency,
+      currencySource: orderRequest.currency ? 'request' : 'system_default',
+      totalAmount: orderRequest.total_amount,
+      timestamp: new Date().toISOString()
+    });
 
     // Create order in database using service role (bypasses RLS)
     const orderData = {
@@ -89,6 +112,14 @@ serve(async (req) => {
       notes: orderRequest.notes,
       status: 'pending'
     };
+
+    // 🔍 CURRENCY LOGGING: Order data before database insert
+    console.log('📊 ORDER DATA - Currency before insert:', {
+      orderCurrency: orderData.currency,
+      orderTotal: orderData.total_amount,
+      orderId: 'pending_creation',
+      timestamp: new Date().toISOString()
+    });
 
     console.log('Creating order with data:', orderData);
 
@@ -103,11 +134,32 @@ serve(async (req) => {
       throw new Error(`Failed to create order: ${orderError.message}`);
     }
 
+    // 🔍 CURRENCY LOGGING: Order created successfully
+    console.log('✅ ORDER CREATED - Currency verification:', {
+      orderId: order.id,
+      orderCurrency: order.currency,
+      orderTotal: order.total_amount,
+      requestCurrency: orderRequest.currency,
+      resolvedCurrency: currency,
+      currencyMatch: order.currency === currency,
+      timestamp: new Date().toISOString()
+    });
+
     console.log('Order created successfully:', order.id);
 
     // Process cart items and create order items/appointments
     const productItems = orderRequest.cart_items.filter(item => item.type === 'product');
     const serviceItems = orderRequest.cart_items.filter(item => item.type === 'service');
+
+    // 🔍 CURRENCY LOGGING: Cart items processing
+    console.log('🛒 CART ITEMS - Currency breakdown:', {
+      productItemsCount: productItems.length,
+      serviceItemsCount: serviceItems.length,
+      productCurrencies: productItems.map(item => ({ id: item.id, currency: item.currency })),
+      serviceCurrencies: serviceItems.map(item => ({ id: item.id, currency: item.currency })),
+      orderCurrency: currency,
+      timestamp: new Date().toISOString()
+    });
 
     // Create order items for products
     if (productItems.length > 0) {

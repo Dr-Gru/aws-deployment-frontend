@@ -98,6 +98,17 @@ serve(async (req) => {
       customerPhone: customerPhone,
     };
 
+    // 🔍 CURRENCY LOGGING: Payment request preparation
+    console.log('💳 PAYMENT REQUEST - Currency tracking:', {
+      orderId: order.id,
+      orderCurrency: order.currency,
+      orderAmount: order.total_amount,
+      paymentCurrency: paymentRequest.currency,
+      customerEmail: customerEmail,
+      paymentProvider: paymentProvider,
+      timestamp: new Date().toISOString()
+    });
+
     console.log('💰 Payment request:', JSON.stringify(paymentRequest, null, 2));
 
     // Only support Paystack now
@@ -108,8 +119,28 @@ serve(async (req) => {
     }
 
     console.log('🔄 Processing Paystack payment...');
+    
+    // 🔍 CURRENCY LOGGING: Before calling Paystack
+    console.log('🏦 PAYSTACK CALL - Currency details:', {
+      orderId: order.id,
+      paymentAmount: paymentRequest.amount,
+      paymentCurrency: paymentRequest.currency,
+      supportedCurrencies: providerSettings.supported_currencies,
+      currencySupported: providerSettings.supported_currencies.includes(paymentRequest.currency),
+      timestamp: new Date().toISOString()
+    });
+    
     const paystackResponse = await supabaseClient.functions.invoke('create-paystack-payment', {
       body: paymentRequest
+    });
+    
+    // 🔍 CURRENCY LOGGING: Paystack response
+    console.log('📊 PAYSTACK RESPONSE - Currency tracking:', {
+      success: !paystackResponse.error,
+      error: paystackResponse.error?.message,
+      orderCurrency: order.currency,
+      paymentCurrency: paymentRequest.currency,
+      timestamp: new Date().toISOString()
     });
     
     console.log('Paystack response:', JSON.stringify(paystackResponse, null, 2));
@@ -120,6 +151,15 @@ serve(async (req) => {
     }
     
     const paymentData = paystackResponse.data;
+
+    // 🔍 CURRENCY LOGGING: Final payment data
+    console.log('💰 PAYMENT DATA - Final currency check:', {
+      paymentSuccess: true,
+      orderCurrency: order.currency,
+      paymentAmount: order.total_amount,
+      paymentUrl: paymentData.payment_url,
+      timestamp: new Date().toISOString()
+    });
 
     console.log('✅ Payment processing successful:', JSON.stringify(paymentData, null, 2));
 
