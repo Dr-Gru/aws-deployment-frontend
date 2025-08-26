@@ -85,9 +85,8 @@ export const LiveShoppingSection = () => {
   }
 
   return (
-    <section className="w-full py-16 bg-gradient-to-br from-pink-50/50 via-purple-50/30 to-indigo-50/50 dark:from-pink-950/20 dark:via-purple-950/20 dark:to-indigo-950/20">
-      <div className="container mx-auto px-4 space-y-6">
-        <div className="flex items-center justify-between">
+    <section className="space-y-6">
+      <div className="flex items-center justify-between">
         <div>
           <div className="flex items-center space-x-3 mb-2">
             <div className="inline-flex items-center space-x-2 bg-red-100 text-red-600 px-3 py-1 rounded-full text-sm font-medium">
@@ -168,7 +167,6 @@ export const LiveShoppingSection = () => {
             </Card>
           );
         })}
-      </div>
       </div>
     </section>
   );

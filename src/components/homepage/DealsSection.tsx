@@ -154,7 +154,7 @@ const DealsSection = () => {
   const displayFeaturedDeal = featuredDeal || activeDeals[0];
 
   return (
-    <section className="w-full py-16 bg-gradient-to-br from-primary/5 to-secondary/5">
+    <section className="py-16 bg-gradient-to-br from-primary/5 to-secondary/5">
       <div className="container mx-auto px-4">
         <div className="text-center mb-12 space-y-6">
           <div>
