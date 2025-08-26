@@ -14,7 +14,8 @@ import {
   Eye,
   Users,
   ShoppingBag,
-  Zap
+  Zap,
+  DollarSign
 } from 'lucide-react';
 import { useCMS } from '@/hooks/useCMS';
 import { useFlashSales } from '@/hooks/useFlashSales';
@@ -31,6 +32,7 @@ import { ProductsServicesManager } from './cms/ProductsServicesManager';
 import { CheckoutSettingsManager } from './cms/CheckoutSettingsManager';
 import { PartnerSectionManager } from './cms/PartnerSectionManager';
 import { CategoryBannerManager } from './cms/CategoryBannerManager';
+import { CurrencyManagement } from './CurrencyManagement';
 import { FlashSaleManager } from './FlashSaleManager';
 
 export const CMSDashboard = () => {
@@ -113,7 +115,7 @@ export const CMSDashboard = () => {
           </TabsList>
 
           {/* Second Row - Settings & Configuration */}
-          <TabsList className="grid w-full grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-2 h-auto p-2">
+          <TabsList className="grid w-full grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-2 h-auto p-2">
             <TabsTrigger value="popups" className="flex items-center gap-2 py-3 px-4 text-sm">
               <MessageSquare className="h-5 w-5" />
               <span className="hidden sm:inline">Popups</span>
@@ -121,6 +123,10 @@ export const CMSDashboard = () => {
             <TabsTrigger value="checkout" className="flex items-center gap-2 py-3 px-4 text-sm">
               <Settings2 className="h-5 w-5" />
               <span className="hidden sm:inline">Checkout</span>
+            </TabsTrigger>
+            <TabsTrigger value="currency" className="flex items-center gap-2 py-3 px-4 text-sm">
+              <DollarSign className="h-5 w-5" />
+              <span className="hidden sm:inline">Currency</span>
             </TabsTrigger>
             <TabsTrigger value="onboarding" className="flex items-center gap-2 py-3 px-4 text-sm">
               <Users className="h-5 w-5" />
@@ -392,6 +398,10 @@ export const CMSDashboard = () => {
 
         <TabsContent value="checkout" className="space-y-6">
           <CheckoutSettingsManager />
+        </TabsContent>
+
+        <TabsContent value="currency" className="space-y-6">
+          <CurrencyManagement />
         </TabsContent>
 
         <TabsContent value="onboarding" className="space-y-6">

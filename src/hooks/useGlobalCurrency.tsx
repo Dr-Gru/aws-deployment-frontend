@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { useCurrency } from './useCurrency';
-import { useCurrencies } from '@/hooks/useCurrencies';
+import { useAdminCurrency } from './useAdminCurrency';
 
 export interface CurrencyConfig {
   currency: string;
@@ -13,23 +13,27 @@ export interface CurrencyConfig {
 
 export const useGlobalCurrency = (): CurrencyConfig => {
   const { code: defaultCurrency, symbol: defaultSymbol } = useCurrency();
-  const { currencies, getCurrencyByCode } = useCurrencies();
-  
-  const currentCurrency = getCurrencyByCode(defaultCurrency);
+  const { currencies } = useAdminCurrency();
   
   const supportedCurrencies = useMemo(() => {
-    return currencies.map(c => c.code);
+    return currencies
+      .filter(curr => curr.is_active)
+      .map(curr => curr.currency_code);
   }, [currencies]);
+
+  const getCurrencyData = (currencyCode: string) => {
+    return currencies.find(curr => curr.currency_code === currencyCode && curr.is_active);
+  };
 
   const formatPrice = (amount: number, currency?: string): string => {
     const currCode = currency || defaultCurrency;
-    const currencyData = getCurrencyByCode(currCode);
+    const currencyData = getCurrencyData(currCode);
     
     if (!currencyData) {
       return `${currCode} ${amount.toFixed(2)}`;
     }
     
-    return `${currencyData.symbol}${amount.toLocaleString('en-US', { 
+    return `${currencyData.currency_symbol}${amount.toLocaleString('en-US', { 
       minimumFractionDigits: 2, 
       maximumFractionDigits: 2 
     })}`;
@@ -37,8 +41,8 @@ export const useGlobalCurrency = (): CurrencyConfig => {
 
   const getCurrencySymbol = (currency?: string): string => {
     const currCode = currency || defaultCurrency;
-    const currencyData = getCurrencyByCode(currCode);
-    return currencyData?.symbol || currCode;
+    const currencyData = getCurrencyData(currCode);
+    return currencyData?.currency_symbol || currCode;
   };
 
   const getSupportedCurrencies = (): string[] => {

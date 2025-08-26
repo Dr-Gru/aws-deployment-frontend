@@ -24,10 +24,41 @@ export const CurrencyProvider = ({ children }: { children: React.ReactNode }) =>
 
   const loadCurrency = async () => {
     try {
-      const code = await getSystemCurrency();
-      const symbol = getCurrencySymbol(code);
-      console.log('🏦 Currency loaded:', { code, symbol });
-      setCurrency({ code, symbol });
+      // Fetch default currency from admin settings
+      const { data, error } = await supabase
+        .from('admin_currency_settings')
+        .select('*')
+        .eq('is_default', true)
+        .eq('is_active', true)
+        .single();
+
+      if (error) {
+        // Fallback to first active currency if no default is set
+        const { data: fallbackData } = await supabase
+          .from('admin_currency_settings')
+          .select('*')
+          .eq('is_active', true)
+          .limit(1)
+          .single();
+
+        if (fallbackData) {
+          const newCurrency = {
+            code: fallbackData.currency_code,
+            symbol: fallbackData.currency_symbol
+          };
+          console.log('🏦 Currency loaded (fallback):', newCurrency);
+          setCurrency(newCurrency);
+        } else {
+          throw new Error('No active currencies found');
+        }
+      } else if (data) {
+        const newCurrency = {
+          code: data.currency_code,
+          symbol: data.currency_symbol
+        };
+        console.log('🏦 Currency loaded:', newCurrency);
+        setCurrency(newCurrency);
+      }
     } catch (error) {
       console.error('Failed to load currency:', error);
       setCurrency({ code: "USD", symbol: "$" });
@@ -39,14 +70,13 @@ export const CurrencyProvider = ({ children }: { children: React.ReactNode }) =>
 
     // Listen for real-time updates to currency settings
     const channel = supabase
-      .channel('currency-settings-changes')
+      .channel('admin-currency-settings-changes')
       .on(
         'postgres_changes',
         {
           event: '*',
           schema: 'public',
-          table: 'cms_settings',
-          filter: 'setting_key=eq.default_currency'
+          table: 'admin_currency_settings'
         },
         (payload) => {
           console.log('🔄 Currency setting updated:', payload);

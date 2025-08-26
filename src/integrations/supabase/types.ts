@@ -14,6 +14,45 @@ export type Database = {
   }
   public: {
     Tables: {
+      admin_currency_settings: {
+        Row: {
+          created_at: string
+          currency_code: string
+          currency_name: string
+          currency_symbol: string
+          exchange_rate: number | null
+          id: string
+          is_active: boolean
+          is_default: boolean
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          created_at?: string
+          currency_code: string
+          currency_name: string
+          currency_symbol: string
+          exchange_rate?: number | null
+          id?: string
+          is_active?: boolean
+          is_default?: boolean
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          created_at?: string
+          currency_code?: string
+          currency_name?: string
+          currency_symbol?: string
+          exchange_rate?: number | null
+          id?: string
+          is_active?: boolean
+          is_default?: boolean
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: []
+      }
       admin_sessions: {
         Row: {
           device_fingerprint: string | null
