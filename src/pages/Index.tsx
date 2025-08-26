@@ -6,7 +6,9 @@ import { CategoriesSection } from '@/components/homepage/CategoriesSection';
 import { FeaturedSections } from '@/components/homepage/FeaturedSections';
 import { LiveShoppingSection } from '@/components/homepage/LiveShoppingSection';
 import { DealsSection } from '@/components/homepage/DealsSection';
-import { TestimonialsSection } from '@/components/homepage/TestimonialsSection';
+import { TopSellingProductsSection } from '@/components/homepage/TopSellingProductsSection';
+import { PromotionalCardsSection } from '@/components/homepage/PromotionalCardsSection';
+import { StickyNavigation } from '@/components/layout/StickyNavigation';
 import { PopupAnnouncements } from '@/components/homepage/PopupAnnouncements';
 import { PartnerSection } from '@/components/homepage/PartnerSection';
 import { Footer } from '@/components/layout/Footer';
@@ -113,8 +115,11 @@ export default function Index() {
         {/* Live Shopping Section */}
         <LiveShoppingSection />
 
-        {/* Testimonials Section */}
-        <TestimonialsSection />
+        {/* Top Selling Products Section */}
+        <TopSellingProductsSection />
+        
+        {/* Promotional Cards Section */}
+        <PromotionalCardsSection />
 
         {/* Partner Section */}
         <PartnerSection />

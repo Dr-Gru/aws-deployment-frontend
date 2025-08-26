@@ -43,7 +43,10 @@ export const DynamicLogo: React.FC<DynamicLogoProps> = ({
     <img
       src={logoUrl}
       alt={alt}
+      width={250}
+      height={67}
       className={`object-contain ${className}`}
+      style={{ maxWidth: '250px', height: 'auto' }}
       onError={(e) => {
         // Hide broken image and show text fallback
         e.currentTarget.style.display = 'none';

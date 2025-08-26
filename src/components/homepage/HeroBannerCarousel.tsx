@@ -82,8 +82,7 @@ export const HeroBannerCarousel: React.FC = () => {
 
   return (
     <section 
-      className="relative w-full overflow-hidden -mx-4 md:mx-0" 
-      style={{ height: `${bannerHeight}px` }}
+      className="relative w-full overflow-hidden -mx-4 md:mx-0 h-screen" 
     >
       {/* Banner Image */}
       <div className="absolute inset-0">

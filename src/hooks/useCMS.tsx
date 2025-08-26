@@ -107,6 +107,22 @@ export interface CMSCategory {
   updated_at: string;
 }
 
+export interface CMSPromotionalCard {
+  id: string;
+  title: string;
+  subtitle?: string;
+  description?: string;
+  image_url: string;
+  cta_text?: string;
+  cta_link?: string;
+  background_color: string;
+  text_color: string;
+  position: number;
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
 export const useCMS = () => {
   const [banners, setBanners] = useState<CMSBanner[]>([]);
   const [featuredItems, setFeaturedItems] = useState<CMSFeaturedItem[]>([]);
@@ -116,6 +132,7 @@ export const useCMS = () => {
   const [themeSettings, setThemeSettings] = useState<CMSThemeSetting[]>([]);
   const [categoryBanners, setCategoryBanners] = useState<CMSCategoryBanner[]>([]);
   const [categories, setCategories] = useState<CMSCategory[]>([]);
+  const [promotionalCards, setPromotionalCards] = useState<CMSPromotionalCard[]>([]);
   const [loading, setLoading] = useState(true);
   const { toast } = useToast();
 
@@ -124,7 +141,7 @@ export const useCMS = () => {
     try {
       setLoading(true);
       
-      const [bannersRes, featuredRes, footerRes, pageRes, popupsRes, themeRes, categoriesRes, categoryBannersRes] = await Promise.all([
+      const [bannersRes, featuredRes, footerRes, pageRes, popupsRes, themeRes, categoriesRes, categoryBannersRes, promotionalCardsRes] = await Promise.all([
         supabase.from('cms_banners').select('*').order('position'),
         supabase.from('cms_featured_items').select('*').order('position'),
         supabase.from('cms_footer_content').select('*').order('position'),
@@ -132,7 +149,8 @@ export const useCMS = () => {
         supabase.from('cms_popups').select('*').order('created_at', { ascending: false }),
         supabase.from('cms_theme_settings').select('*').order('setting_key'),
         supabase.from('cms_categories').select('*').order('position'),
-        supabase.from('cms_category_banners').select('*').order('position')
+        supabase.from('cms_category_banners').select('*').order('position'),
+        supabase.from('cms_promotional_cards').select('*').order('position')
       ]);
 
       if (bannersRes.error) throw bannersRes.error;
@@ -143,6 +161,7 @@ export const useCMS = () => {
       if (themeRes.error) throw themeRes.error;
       if (categoriesRes.error) throw categoriesRes.error;
       if (categoryBannersRes.error) throw categoryBannersRes.error;
+      if (promotionalCardsRes.error) throw promotionalCardsRes.error;
 
       setBanners(bannersRes.data || []);
       setFeaturedItems((featuredRes.data as CMSFeaturedItem[]) || []);
@@ -152,6 +171,7 @@ export const useCMS = () => {
       setThemeSettings((themeRes.data as CMSThemeSetting[]) || []);
       setCategories((categoriesRes.data as CMSCategory[]) || []);
       setCategoryBanners((categoryBannersRes.data as CMSCategoryBanner[]) || []);
+      setPromotionalCards((promotionalCardsRes.data as CMSPromotionalCard[]) || []);
     } catch (error) {
       console.error('Error fetching CMS data:', error);
       toast({
@@ -710,6 +730,7 @@ export const useCMS = () => {
     themeSettings,
     categoryBanners,
     categories,
+    promotionalCards,
     loading,
     
     // Methods

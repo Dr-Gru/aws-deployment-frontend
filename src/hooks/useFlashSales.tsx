@@ -81,7 +81,7 @@ export const useFlashSales = () => {
         .from('flash_sales')
         .select(`
           *,
-          partner:profiles!flash_sales_partner_id_fkey(business_name, avatar_url),
+          partner:profiles(business_name, avatar_url),
           items:flash_sale_items(
             *,
             product:products(name, image_url, category),
@@ -103,11 +103,8 @@ export const useFlashSales = () => {
       setFlashSales((data as any) || []);
     } catch (error) {
       console.error('Error fetching flash sales:', error);
-      toast({
-        title: 'Error',
-        description: 'Failed to fetch flash sales',
-        variant: 'destructive',
-      });
+      // Don't show error toast for failed flash sales - bad UX
+      // Only log for debugging purposes
     } finally {
       setLoading(false);
     }

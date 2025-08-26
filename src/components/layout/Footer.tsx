@@ -2,6 +2,8 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { DynamicLogo } from '@/components/branding/DynamicLogo';
 import { useCMS } from '@/hooks/useCMS';
+import { FooterNewsletter } from './FooterNewsletter';
+import { SocialMediaIcons } from './SocialMediaIcons';
 
 export const Footer: React.FC = () => {
   const { footerContent, loading } = useCMS();
@@ -89,20 +91,7 @@ export const Footer: React.FC = () => {
         return (
           <div key={sectionKey}>
             <h3 className="font-semibold text-lg mb-4">{section.title}</h3>
-            <div className="flex space-x-4">
-              {content?.links?.map((link: any, index: number) => (
-                <a
-                  key={index}
-                  href={link.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-muted-foreground transition-colors"
-                  aria-label={link.text}
-                >
-                  {link.text}
-                </a>
-              ))}
-            </div>
+            <SocialMediaIcons links={content?.links || []} />
           </div>
         );
 
@@ -114,7 +103,7 @@ export const Footer: React.FC = () => {
   return (
     <footer className="bg-muted border-t mt-16">
       <div className="container mx-auto px-4 py-12">
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-8">
           {/* Logo and main info */}
           <div className="lg:col-span-1">
             <Link to="/" className="flex items-center space-x-2 mb-4">
@@ -129,6 +118,11 @@ export const Footer: React.FC = () => {
           {renderSection('about')}
           {renderSection('quick_links')}
           {renderSection('contact')}
+          
+          {/* Newsletter Signup */}
+          <div className="lg:col-span-1">
+            <FooterNewsletter />
+          </div>
         </div>
 
         {/* Social media section */}
