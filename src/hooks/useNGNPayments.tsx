@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from '@/hooks/use-toast';
+import { useGlobalCurrency } from '@/hooks/useGlobalCurrency';
 
 export interface NGNPaymentRequest {
   orderId: string;
@@ -20,6 +21,7 @@ export interface NGNPaymentResponse {
 
 export const useNGNPayments = () => {
   const [loading, setLoading] = useState(false);
+  const { currency: systemCurrency } = useGlobalCurrency();
 
   const initializePayment = async (paymentRequest: NGNPaymentRequest): Promise<NGNPaymentResponse> => {
     setLoading(true);
@@ -35,19 +37,19 @@ export const useNGNPayments = () => {
 
       console.log('🔒 Initializing NGN payment:', paymentRequest);
 
-      // CRITICAL: Use USD currency until NGN is enabled on Paystack account
+      // Use system currency instead of hardcoded USD
       const paymentRequestWithCurrency = {
         ...paymentRequest,
-        currency: 'USD', // ⚠️ HARDCODED USD - This is the problem!
+        currency: systemCurrency, // ✅ Now uses system currency (KES)
         paymentProvider: 'paystack'
       };
 
-      // 🔍 CURRENCY LOGGING: Modified request with USD
-      console.log('⚠️ CURRENCY OVERRIDE - USD hardcoded:', {
+      // 🔍 CURRENCY LOGGING: Fixed to use system currency
+      console.log('✅ CURRENCY FIXED - Using system currency:', {
         originalRequest: paymentRequest,
         modifiedRequest: paymentRequestWithCurrency,
-        currencyOverride: 'USD',
-        reason: 'NGN not enabled on Paystack account',
+        systemCurrency: systemCurrency,
+        reason: 'Using system currency instead of hardcoded USD',
         timestamp: new Date().toISOString()
       });
 
@@ -60,7 +62,7 @@ export const useNGNPayments = () => {
         success: !error,
         data: data,
         error: error?.message,
-        requestedCurrency: 'USD',
+        usedCurrency: systemCurrency,
         timestamp: new Date().toISOString()
       });
 
