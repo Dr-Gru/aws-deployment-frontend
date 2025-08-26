@@ -11,15 +11,15 @@ type CurrencyContextType = {
 };
 
 const CurrencyContext = createContext<CurrencyContextType>({
-  code: "USD",
-  symbol: "$",
+  code: "KES",
+  symbol: "KSh",
   refreshCurrency: async () => {},
 });
 
 export const CurrencyProvider = ({ children }: { children: React.ReactNode }) => {
   const [currency, setCurrency] = useState<{code: string; symbol: string}>({
-    code: "USD",
-    symbol: "$",
+    code: "KES",
+    symbol: "KSh",
   });
 
   const loadCurrency = async () => {
@@ -61,7 +61,7 @@ export const CurrencyProvider = ({ children }: { children: React.ReactNode }) =>
       }
     } catch (error) {
       console.error('Failed to load currency:', error);
-      setCurrency({ code: "USD", symbol: "$" });
+      setCurrency({ code: "KES", symbol: "KSh" });
     }
   };
 
