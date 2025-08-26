@@ -42,7 +42,7 @@ export const MainHeader: React.FC = () => {
             <Link to="/">
               <DynamicLogo 
                 type="main_logo" 
-                className="h-8 w-auto" 
+                className="h-8 w-auto max-w-[200px]" 
                 alt="Urembo Hub"
               />
             </Link>
