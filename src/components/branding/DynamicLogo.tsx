@@ -15,6 +15,13 @@ export const DynamicLogo: React.FC<DynamicLogoProps> = ({
 }) => {
   const { themeSettings, loading } = useCMS();
   
+  console.log('DynamicLogo Debug:', { 
+    type, 
+    loading, 
+    themeSettingsLength: themeSettings.length,
+    themeSettings: themeSettings.map(s => ({ key: s.setting_key, hasValue: !!s.setting_value }))
+  });
+  
   const getLogoUrl = () => {
     const setting = themeSettings.find(s => s.setting_key === type);
     let logoUrl = setting?.setting_value || '';
@@ -40,11 +47,9 @@ export const DynamicLogo: React.FC<DynamicLogoProps> = ({
     <img
       src={logoUrl}
       alt={alt}
-      width={250}
-      height={67}
       className={`object-contain ${className}`}
-      style={{ maxWidth: '250px', height: 'auto' }}
       onError={(e) => {
+        console.log('Logo failed to load, falling back to default');
         // On error, fall back to default logo instead of text
         e.currentTarget.src = logoImage;
       }}
