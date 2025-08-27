@@ -42,11 +42,12 @@ export const MainNavigation: React.FC = () => {
       href: '/live-shopping',
       icon: <Zap className="h-4 w-4" />
     },
+    /*
     {
       name: 'Contact Us',
       href: '/contact',
       icon: <Mail className="h-4 w-4" />
-    },
+    },*/
     {
       name: 'Partner with Us',
       href: '/auth',
