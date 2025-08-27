@@ -3,7 +3,8 @@ import { useSearchParams, Link } from 'react-router-dom';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { CheckCircle, Home, ShoppingBag } from 'lucide-react';
-import { Navigation } from '@/components/layout/Navigation';
+import { MainHeader } from '@/components/layout/MainHeader';
+import { MainNavigation } from '@/components/layout/MainNavigation';
 import { useCart } from '@/hooks/useCart';
 import { supabase } from '@/integrations/supabase/client';
 
@@ -51,7 +52,8 @@ const PaymentSuccess = () => {
 
   return (
     <div className="min-h-screen bg-background">
-      <Navigation />
+      <MainHeader />
+      <MainNavigation />
       <div className="container mx-auto px-4 py-8">
         <div className="max-w-md mx-auto">
           <Card className="text-center">

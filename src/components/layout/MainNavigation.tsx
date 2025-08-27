@@ -55,9 +55,11 @@ export const MainNavigation: React.FC = () => {
   ];
 
   const isActivePath = (path: string) => {
-    return location.pathname === path;
+    if (path === '/') {
+      return location.pathname === path;
+    }
+    return location.pathname.startsWith(path);
   };
-
 
   return (
     <nav className="sticky top-16 z-40 w-full bg-card border-b border-border">
@@ -65,7 +67,7 @@ export const MainNavigation: React.FC = () => {
         <NavigationMenu className="w-full max-w-none">
           <NavigationMenuList className="flex items-center justify-center space-x-1 w-full h-12">
             {navigationItems.map((item) => {
-              const isActive = isActivePath(item.href) && !user;
+              const isActive = isActivePath(item.href);
               
               return (
                 <NavigationMenuItem key={item.name}>

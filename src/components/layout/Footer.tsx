@@ -29,7 +29,7 @@ export const Footer: React.FC = () => {
         return (
           <div key={sectionKey}>
             <h3 className="font-semibold text-lg mb-4">{section.title}</h3>
-            <p className="text-muted-foreground leading-relaxed">{content?.text}</p>
+            <p className="leading-relaxed" style={{ color: '#344256' }}>{content?.text}</p>
           </div>
         );
 
@@ -50,14 +50,14 @@ export const Footer: React.FC = () => {
                         href={link.url}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="text-muted-foreground hover:text-foreground transition-colors"
+                        className="hover:text-foreground transition-colors" style={{ color: '#344256' }}
                       >
                         {link.text}
                       </a>
                     ) : (
                       <Link 
                         to={link.url} 
-                        className="text-muted-foreground hover:text-foreground transition-colors"
+                        className="hover:text-foreground transition-colors" style={{ color: '#344256' }}
                       >
                         {link.text}
                       </Link>
@@ -73,7 +73,7 @@ export const Footer: React.FC = () => {
         return (
           <div key={sectionKey}>
             <h3 className="font-semibold text-lg mb-4">{section.title}</h3>
-            <div className="space-y-2 text-muted-foreground">
+            <div className="space-y-2" style={{ color: '#344256' }}>
               {content?.email && (
                 <p>Email: <a href={`mailto:${content.email}`} className="transition-colors">{content.email}</a></p>
               )}
@@ -109,7 +109,7 @@ export const Footer: React.FC = () => {
             <Link to="/" className="flex items-center space-x-2 mb-4">
               <DynamicLogo type="main_logo" className="h-8 max-w-[120px]" alt="Urembo Hub" />
             </Link>
-            <p className="text-muted-foreground text-sm">
+            <p className="text-sm" style={{ color: '#344256' }}>
               Your premier beauty marketplace connecting clients with the best services and products.
             </p>
           </div>
@@ -129,7 +129,7 @@ export const Footer: React.FC = () => {
         <div className="border-t border-muted-foreground/20 mt-8 pt-8">
           <div className="flex flex-col md:flex-row justify-between items-center">
             {renderSection('social_media')}
-            <div className="text-muted-foreground text-sm mt-4 md:mt-0">
+            <div className="text-sm mt-4 md:mt-0" style={{ color: '#344256' }}>
               © {new Date().getFullYear()} Urembo Hub. All rights reserved.
             </div>
           </div>

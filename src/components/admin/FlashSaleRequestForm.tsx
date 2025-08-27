@@ -119,8 +119,9 @@ export const FlashSaleRequestForm: React.FC<FlashSaleRequestFormProps> = ({ onSu
     : services.filter(s => s.vendor_id === formData.partner_id);
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-6">
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+    <div className="max-h-[80vh] overflow-y-auto">
+      <form onSubmit={handleSubmit} className="space-y-6 p-1">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div className="space-y-2">
           <Label htmlFor="partner">Select Partner</Label>
           <Select value={formData.partner_id} onValueChange={(value) => setFormData(prev => ({ ...prev, partner_id: value, product_id: '', service_id: '' }))}>
@@ -314,10 +315,11 @@ export const FlashSaleRequestForm: React.FC<FlashSaleRequestFormProps> = ({ onSu
         <Button type="button" variant="outline" onClick={onSuccess}>
           Cancel
         </Button>
-        <Button type="submit" disabled={loading || !formData.partner_id || !formData.proposed_title}>
-          {loading ? 'Sending...' : 'Send Request'}
-        </Button>
-      </div>
-    </form>
+          <Button type="submit" disabled={loading || !formData.partner_id || !formData.proposed_title}>
+            {loading ? 'Sending...' : 'Send Request'}
+          </Button>
+        </div>
+      </form>
+    </div>
   );
 };

@@ -1,332 +1,284 @@
-
+import React from 'react';
+import { Link } from 'react-router-dom';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { 
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
+import { 
+  Home, 
+  ShoppingBag, 
+  Calendar, 
+  Search,
+  Bell,
+  Menu,
+  User,
+  Settings,
+  LogOut,
+  Zap
+} from 'lucide-react';
+import { useLocation } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 import { useCart } from '@/hooks/useCart';
 import { useNotifications } from '@/hooks/useNotifications';
 import { DynamicLogo } from '@/components/branding/DynamicLogo';
-import { Button } from '@/components/ui/button';
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
-import { Badge } from '@/components/ui/badge';
-import { LogOut, Settings, User, ShoppingCart, Store, Search, Video, Bell, Menu } from 'lucide-react';
-import { Link } from 'react-router-dom';
-import { useState, useEffect } from 'react';
-import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
 
-export const Navigation = () => {
-  const { user, userProfile, signOut } = useAuth();
+export const Navigation: React.FC = () => {
+  const location = useLocation();
+  const { user, signOut, userProfile } = useAuth();
   const { totalItems } = useCart();
   const { unreadCount } = useNotifications();
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-
-  useEffect(() => {
-    if (user) {
-      // Fetch notifications when user is logged in
-    }
-  }, [user]);
-
+  
   const getRoleBadgeVariant = (role: string) => {
     switch (role) {
       case 'admin': return 'destructive';
       case 'vendor': return 'default';
       case 'retailer': return 'secondary';
       case 'manufacturer': return 'outline';
-      default: return 'outline';
+      case 'client': return 'default';
+      default: return 'default';
     }
   };
 
   const getInitials = (name?: string) => {
     if (!name) return 'U';
-    return name.split(' ').map(n => n[0]).join('').toUpperCase();
+    return name
+      .split(' ')
+      .map(word => word[0])
+      .join('')
+      .toUpperCase()
+      .slice(0, 2);
   };
 
-  return (
-    <header className="border-b bg-background sticky top-0 z-50 shadow-sm">
-      <div className="container flex h-16 items-center justify-between">
-        <div className="flex items-center space-x-6">
-          <Link to="/" className="flex items-center space-x-2">
-            <DynamicLogo type="main_logo" className="h-8 max-w-[120px]" alt="Urembo Hub" />
-          </Link>
-          
-          {/* Desktop Navigation */}
-          {user && userProfile && (
-            <nav className="hidden lg:flex items-center space-x-4">
-              {/* Only show dashboard link for approved users or non-business users */}
-              {(userProfile.onboarding_status === 'approved' || !['vendor', 'retailer', 'manufacturer'].includes(userProfile.role)) && (
-                <Link to="/dashboard" className="text-sm font-medium transition-colors">
-                  Dashboard
-                </Link>
-              )}
-              
-              {/* Common Links for All Users */}
-              <Link to="/search" className="text-sm font-medium transition-colors">
-                Search
-              </Link>
-              <Link to="/live-shopping" className="text-sm font-medium transition-colors">
-                Live Shopping
-              </Link>
-              
-              {/* Role-Specific Navigation */}
-              {userProfile.role === 'client' && (
-                <>
-                  <Link to="/browse" className="text-sm font-medium hover:text-primary transition-colors">
-                    Browse
-                  </Link>
-                  <Link to="/services" className="text-sm font-medium hover:text-primary transition-colors">
-                    Services
-                  </Link>
-                  <Link to="/appointments" className="text-sm font-medium hover:text-primary transition-colors">
-                    My Appointments
-                  </Link>
-                </>
-              )}
-              
-              {userProfile.role === 'vendor' && (
-                <>
-                  <Link to="/vendor/services" className="text-sm font-medium hover:text-primary transition-colors">
-                    My Services
-                  </Link>
-                  <Link to="/vendor/schedule" className="text-sm font-medium hover:text-primary transition-colors">
-                    Schedule
-                  </Link>
-                  <Link to="/appointments" className="text-sm font-medium hover:text-primary transition-colors">
-                    Appointments
-                  </Link>
-                  <Link to="/staff" className="text-sm font-medium hover:text-primary transition-colors">
-                    Staff
-                  </Link>
-                </>
-              )}
-              
-              {userProfile.role === 'retailer' && (
-                <>
-                  <Link to="/products" className="text-sm font-medium hover:text-primary transition-colors">
-                    My Products
-                  </Link>
-                  <Link to="/orders" className="text-sm font-medium hover:text-primary transition-colors">
-                    Orders
-                  </Link>
-                </>
-              )}
-              
-              {userProfile.role === 'manufacturer' && (
-                <>
-                  <Link to="/manufacturer/products" className="text-sm font-medium hover:text-primary transition-colors">
-                    Products
-                  </Link>
-                  <Link to="/manufacturer/orders" className="text-sm font-medium hover:text-primary transition-colors">
-                    Orders
-                  </Link>
-                  <Link to="/manufacturer/payments" className="text-sm font-medium hover:text-primary transition-colors">
-                    Payments
-                  </Link>
-                </>
-              )}
-              
-              {userProfile.role === 'admin' && (
-                <>
-                  <Link to="/admin/users" className="text-sm font-medium hover:text-primary transition-colors">
-                    Users
-                  </Link>
-                  <Link to="/admin/analytics" className="text-sm font-medium hover:text-primary transition-colors">
-                    Analytics
-                  </Link>
-                  <Link to="/admin/settings" className="text-sm font-medium hover:text-primary transition-colors">
-                    Settings
-                  </Link>
-                </>
-              )}
-            </nav>
-          )}
-          
-          {/* Public Navigation for Non-Authenticated Users */}
-          {!user && (
-            <nav className="hidden lg:flex items-center space-x-4">
-              <Link to="/browse" className="text-sm font-medium hover:text-primary transition-colors">
-                Browse
-              </Link>
-              <Link to="/services" className="text-sm font-medium hover:text-primary transition-colors">
-                Services
-              </Link>
-              <Link to="/search" className="text-sm font-medium hover:text-primary transition-colors">
-                Search
-              </Link>
-              <Link to="/live-shopping" className="text-sm font-medium hover:text-primary transition-colors">
-                Live Shopping
-              </Link>
-            </nav>
-          )}
+  const navigationItems = [
+    {
+      name: 'Dashboard',
+      href: '/dashboard',
+      icon: <Home className="h-4 w-4" />
+    },
+    {
+      name: 'Search',
+      href: '/search',
+      icon: <Search className="h-4 w-4" />
+    },
+    {
+      name: 'Live Shopping',
+      href: '/live-shopping',
+      icon: <Zap className="h-4 w-4" />
+    }
+  ];
+
+  // Add role-specific navigation items
+  if (userProfile?.role === 'client') {
+    navigationItems.push({
+      name: 'My Services',
+      href: '/services',
+      icon: <Calendar className="h-4 w-4" />
+    });
+  } else if (userProfile?.role === 'vendor') {
+    navigationItems.push({
+      name: 'My Services',
+      href: '/vendor/services',
+      icon: <Calendar className="h-4 w-4" />
+    });
+  } else if (userProfile?.role === 'retailer') {
+    navigationItems.push({
+      name: 'Products',
+      href: '/products',
+      icon: <ShoppingBag className="h-4 w-4" />
+    });
+  } else if (userProfile?.role === 'manufacturer') {
+    navigationItems.push({
+      name: 'Products',
+      href: '/manufacturer/products',
+      icon: <ShoppingBag className="h-4 w-4" />
+    });
+  } else if (userProfile?.role === 'admin') {
+    navigationItems.push({
+      name: 'Management',
+      href: '/admin',
+      icon: <Settings className="h-4 w-4" />
+    });
+  }
+
+  const isActivePath = (path: string) => {
+    if (path === '/dashboard') {
+      return location.pathname === '/' || location.pathname === '/dashboard';
+    }
+    return location.pathname.startsWith(path);
+  };
+
+  if (!user) {
+    // For non-authenticated users, show simplified navigation  
+    return (
+      <header className="sticky top-0 z-50 w-full bg-background border-b border-border">
+        <div className="container mx-auto px-4">
+          <div className="flex items-center justify-between h-16">
+            <Link to="/">
+              <DynamicLogo type="main_logo" className="h-8 w-auto" alt="Urembo Hub" />
+            </Link>
+            
+            <div className="flex items-center space-x-4">
+              <Button size="sm" asChild>
+                <Link to="/auth">Sign In</Link>
+              </Button>
+            </div>
+          </div>
         </div>
+      </header>
+    );
+  }
 
-        <div className="flex items-center space-x-4">
-          {/* Public Shop & Cart - Always Visible */}
-          <Link to="/shop">
-            <Button variant="ghost" size="sm" className="hidden sm:flex">
-              <Store className="h-4 w-4 mr-2" />
-              Shop
-            </Button>
-          </Link>
-          
-          {/* Quick Action Icons for Mobile */}
-          <Link to="/search" className="lg:hidden">
-            <Button variant="ghost" size="sm">
-              <Search className="h-4 w-4" />
-            </Button>
-          </Link>
-          
-          <Link to="/live-shopping" className="lg:hidden">
-            <Button variant="ghost" size="sm">
-              <Video className="h-4 w-4" />
-            </Button>
-          </Link>
-          
-          <Link to="/cart" className="relative">
-            <Button variant="ghost" size="sm">
-              <ShoppingCart className="h-4 w-4" />
-              {totalItems > 0 && (
-                <Badge 
-                  variant="destructive" 
-                  className="absolute -top-1 -right-1 h-5 w-5 p-0 flex items-center justify-center text-xs"
-                >
-                  {totalItems}
-                </Badge>
-              )}
-            </Button>
+  return (
+    <header className="sticky top-0 z-50 w-full bg-background border-b border-border">
+      <div className="container mx-auto px-4">
+        <div className="flex items-center justify-between h-16">
+          {/* Logo */}
+          <Link to="/dashboard" className="flex items-center space-x-2">
+            <DynamicLogo type="main_logo" className="h-8 w-auto" alt="Urembo Hub" />
           </Link>
 
-          {/* Notifications Bell - Only for Authenticated Users */}
-          {user && (
-            <Button variant="ghost" size="sm" className="relative">
-              <Bell className="h-4 w-4" />
-              {unreadCount > 0 && (
-                <Badge 
-                  variant="destructive" 
-                  className="absolute -top-1 -right-1 h-5 w-5 p-0 flex items-center justify-center text-xs"
-                >
-                  {unreadCount}
-                </Badge>
-              )}
-            </Button>
-          )}
+          {/* Desktop Navigation */}
+          <nav className="hidden md:flex items-center space-x-1">
+            {navigationItems.map((item) => {
+              const isActive = isActivePath(item.href);
+              return (
+                <Link key={item.name} to={item.href}>
+                  <Button 
+                    variant={isActive ? "default" : "ghost"}
+                    size="sm"
+                    className="flex items-center space-x-2"
+                  >
+                    {item.icon}
+                    <span>{item.name}</span>
+                  </Button>
+                </Link>
+              );
+            })}
+          </nav>
 
-          {/* Mobile Menu Toggle */}
-          {user && (
-            <Sheet open={mobileMenuOpen} onOpenChange={setMobileMenuOpen}>
+          {/* Right side actions */}
+          <div className="flex items-center space-x-4">
+            {/* Shop Icon */}
+            <Link to="/shop" className="relative hidden md:flex">
+              <Button variant="ghost" size="sm" className="relative">
+                <ShoppingBag className="h-5 w-5" />
+                {totalItems > 0 && (
+                  <Badge variant="destructive" className="absolute -top-2 -right-2 h-5 w-5 flex items-center justify-center text-xs p-0">
+                    {totalItems}
+                  </Badge>
+                )}
+              </Button>
+            </Link>
+
+            {/* Mobile Quick Actions */}
+            <div className="flex md:hidden items-center space-x-2">
+              <Link to="/search">
+                <Button variant="ghost" size="sm">
+                  <Search className="h-5 w-5" />
+                </Button>
+              </Link>
+              <Link to="/live-shopping">
+                <Button variant="ghost" size="sm">
+                  <Zap className="h-5 w-5" />
+                </Button>
+              </Link>
+            </div>
+
+            {/* Notifications */}
+            <Link to="/notifications" className="relative">
+              <Button variant="ghost" size="sm" className="relative">
+                <Bell className="h-5 w-5" />
+                {unreadCount > 0 && (
+                  <Badge variant="destructive" className="absolute -top-2 -right-2 h-5 w-5 flex items-center justify-center text-xs p-0">
+                    {unreadCount}
+                  </Badge>
+                )}
+              </Button>
+            </Link>
+
+            {/* Mobile Navigation */}
+            <Sheet>
               <SheetTrigger asChild>
-                <Button variant="ghost" size="sm" className="lg:hidden">
-                  <Menu className="h-4 w-4" />
+                <Button variant="ghost" size="sm" className="md:hidden">
+                  <Menu className="h-5 w-5" />
                 </Button>
               </SheetTrigger>
               <SheetContent side="right" className="w-80">
-                <SheetHeader>
-                  <SheetTitle>Navigation</SheetTitle>
-                </SheetHeader>
-                <nav className="flex flex-col space-y-4 mt-6">
-                  {/* Only show dashboard link for approved users or non-business users */}
-                  {(userProfile?.onboarding_status === 'approved' || !['vendor', 'retailer', 'manufacturer'].includes(userProfile?.role || '')) && (
-                    <Link 
-                      to="/dashboard" 
-                      className="text-sm font-medium hover:text-primary transition-colors p-2 hover:bg-muted rounded"
-                      onClick={() => setMobileMenuOpen(false)}
-                    >
-                      Dashboard
-                    </Link>
-                  )}
-                  
-                  {userProfile?.role === 'client' && (
-                    <>
-                      <Link to="/browse" className="text-sm font-medium hover:text-primary transition-colors p-2 hover:bg-muted rounded" onClick={() => setMobileMenuOpen(false)}>
-                        Browse
+                <nav className="flex flex-col space-y-4 mt-8">
+                  {navigationItems.map((item) => {
+                    const isActive = isActivePath(item.href);
+                    return (
+                      <Link key={item.name} to={item.href}>
+                        <Button 
+                          variant={isActive ? "default" : "ghost"}
+                          className="w-full justify-start"
+                        >
+                          {item.icon}
+                          <span className="ml-2">{item.name}</span>
+                        </Button>
                       </Link>
-                      <Link to="/services" className="text-sm font-medium hover:text-primary transition-colors p-2 hover:bg-muted rounded" onClick={() => setMobileMenuOpen(false)}>
-                        Services
-                      </Link>
-                      <Link to="/appointments" className="text-sm font-medium hover:text-primary transition-colors p-2 hover:bg-muted rounded" onClick={() => setMobileMenuOpen(false)}>
-                        My Appointments
-                      </Link>
-                    </>
-                  )}
-                  
-                  {userProfile?.role === 'vendor' && (
-                    <>
-                      <Link to="/vendor/services" className="text-sm font-medium hover:text-primary transition-colors p-2 hover:bg-muted rounded" onClick={() => setMobileMenuOpen(false)}>
-                        My Services
-                      </Link>
-                      <Link to="/vendor/schedule" className="text-sm font-medium hover:text-primary transition-colors p-2 hover:bg-muted rounded" onClick={() => setMobileMenuOpen(false)}>
-                        Schedule
-                      </Link>
-                      <Link to="/appointments" className="text-sm font-medium hover:text-primary transition-colors p-2 hover:bg-muted rounded" onClick={() => setMobileMenuOpen(false)}>
-                        Appointments
-                      </Link>
-                      <Link to="/staff" className="text-sm font-medium hover:text-primary transition-colors p-2 hover:bg-muted rounded" onClick={() => setMobileMenuOpen(false)}>
-                        Staff
-                      </Link>
-                    </>
-                  )}
-                  
-                  {userProfile?.role === 'retailer' && (
-                    <>
-                      <Link to="/products" className="text-sm font-medium hover:text-primary transition-colors p-2 hover:bg-muted rounded" onClick={() => setMobileMenuOpen(false)}>
-                        My Products
-                      </Link>
-                      <Link to="/orders" className="text-sm font-medium hover:text-primary transition-colors p-2 hover:bg-muted rounded" onClick={() => setMobileMenuOpen(false)}>
-                        Orders
-                      </Link>
-                    </>
-                  )}
+                    );
+                  })}
                 </nav>
               </SheetContent>
             </Sheet>
-          )}
 
-          {/* Auth Section */}
-          {user && userProfile ? (
-            <>
-              <Badge variant={getRoleBadgeVariant(userProfile.role)} className="capitalize">
-                {userProfile.role}
-              </Badge>
-              
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button variant="ghost" className="relative h-8 w-8 rounded-full">
-                    <Avatar className="h-8 w-8">
-                      <AvatarImage src={userProfile.avatar_url} alt={userProfile.full_name} />
-                      <AvatarFallback>{getInitials(userProfile.full_name)}</AvatarFallback>
-                    </Avatar>
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent className="w-56" align="end" forceMount>
-                  <DropdownMenuLabel className="font-normal">
-                    <div className="flex flex-col space-y-1">
-                      <p className="text-sm font-medium leading-none">{userProfile.full_name}</p>
-                      <p className="text-xs leading-none text-muted-foreground">{userProfile.email}</p>
-                    </div>
-                  </DropdownMenuLabel>
-                  <DropdownMenuSeparator />
-                  <DropdownMenuItem asChild>
-                    <Link to="/profile" className="cursor-pointer">
-                      <User className="mr-2 h-4 w-4" />
-                      Profile
-                    </Link>
-                  </DropdownMenuItem>
-                  <DropdownMenuItem asChild>
-                    <Link to="/settings" className="cursor-pointer">
-                      <Settings className="mr-2 h-4 w-4" />
-                      Settings
-                    </Link>
-                  </DropdownMenuItem>
-                  <DropdownMenuSeparator />
-                  <DropdownMenuItem onClick={signOut} className="cursor-pointer">
-                    <LogOut className="mr-2 h-4 w-4" />
-                    Log out
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
-            </>
-          ) : (
-            <Link to="/auth">
-              <Button>Sign In</Button>
-            </Link>
-          )}
+            {/* User Menu */}
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="ghost" className="relative h-8 w-8 rounded-full">
+                  <Avatar className="h-8 w-8">
+                    <AvatarImage src={user?.user_metadata?.avatar_url} />
+                    <AvatarFallback className="text-xs">
+                      {getInitials(user?.user_metadata?.full_name || user?.email)}
+                    </AvatarFallback>
+                  </Avatar>
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent className="w-56" align="end" forceMount>
+                <div className="flex items-center justify-start gap-2 p-2">
+                  <div className="flex flex-col space-y-1 leading-none">
+                    <p className="font-medium text-sm">
+                      {user?.user_metadata?.full_name || 'User'}
+                    </p>
+                    <p className="w-[200px] truncate text-xs text-muted-foreground">
+                      {user?.email}
+                    </p>
+                    {userProfile?.role && (
+                      <Badge variant={getRoleBadgeVariant(userProfile.role)} className="w-fit text-xs">
+                        {userProfile.role.charAt(0).toUpperCase() + userProfile.role.slice(1)}
+                      </Badge>
+                    )}
+                  </div>
+                </div>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem asChild>
+                  <Link to="/dashboard" className="cursor-pointer">
+                    <User className="mr-2 h-4 w-4" />
+                    <span>Profile</span>
+                  </Link>
+                </DropdownMenuItem>
+                <DropdownMenuItem asChild>
+                  <Link to="/dashboard" className="cursor-pointer">
+                    <Settings className="mr-2 h-4 w-4" />
+                    <span>Settings</span>
+                  </Link>
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem className="cursor-pointer" onClick={signOut}>
+                  <LogOut className="mr-2 h-4 w-4" />
+                  <span>Log out</span>
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
         </div>
       </div>
     </header>
