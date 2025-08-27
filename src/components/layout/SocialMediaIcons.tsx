@@ -24,6 +24,7 @@ const getSocialIcon = (platform: string) => {
   
   // Default icon for unknown platforms
   return MessageCircle;
+  console.log("social media content", content);
 };
 
 export const SocialMediaIcons: React.FC<SocialMediaIconsProps> = ({ links, className = '' }) => {
