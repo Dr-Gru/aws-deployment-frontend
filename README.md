@@ -1,4 +1,4 @@
-# Welcome to your Urembo Hub project
+# Welcome to your Urembo Hub Staging project
 
 ## Project info
 
