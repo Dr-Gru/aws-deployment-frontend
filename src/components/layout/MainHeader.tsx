@@ -56,7 +56,7 @@ export const MainHeader: React.FC = () => {
           {/* Right Column - Cart & Auth */}
           <div className="flex items-center space-x-4">
             {/* Cart Icon */}
-            <Link to="/shop" className="relative">
+            <Link to="/cart" className="relative">
               <Button variant="ghost" size="sm" className="relative">
                 <ShoppingCart className="h-5 w-5" />
                 {totalItems > 0 && (
