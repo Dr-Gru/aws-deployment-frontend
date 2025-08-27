@@ -130,7 +130,7 @@ export const Footer: React.FC = () => {
           <div className="flex flex-col md:flex-row justify-between items-center">
             {renderSection('social_media')}
             <div className="text-sm mt-4 md:mt-0" style={{ color: '#344256' }}>
-              © {new Date().getFullYear()} Urembo Hub. All rights reserved!.
+              © {new Date().getFullYear()} Urembo Hub. All rights reserved.
             </div>
           </div>
         </div>
