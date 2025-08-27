@@ -59,7 +59,7 @@ export const DynamicPage = () => {
     return (
       <div className="min-h-screen bg-background">
         <MainHeader />
-        {/*<MainNavigation />*/}
+        <MainNavigation />
         <div className="container mx-auto px-4 py-16">
           <div className="animate-pulse space-y-4">
             <div className="h-8 bg-muted rounded w-1/2" />
