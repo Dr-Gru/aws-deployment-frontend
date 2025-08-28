@@ -20,70 +20,57 @@ import {
   Star,
   Truck
 } from "lucide-react";
+import { useOrders } from "@/hooks/useOrders";
+import { useTopProducts } from "@/hooks/useTopProducts";
+
+
 
 const RetailerDashboard = () => {
   const { userProfile, user } = useAuth();
+  const { topProducts, loading: topProductsLoading, error: topProductsError } = useTopProducts(5);
   const { products, loading: productsLoading, fetchProducts } = useProducts();
   const { stats, loading: statsLoading } = useDashboardStats();
   const { formatPrice } = useGlobalCurrency();
   const navigate = useNavigate();
 
+  // useEffect(() => {
+  //   if (user) {
+  //     fetchProducts(user.id);
+  //   }
+  // }, [user, fetchProducts]);
+
+  const { orders, loading: ordersLoading, fetchOrders } = useOrders();
+
   useEffect(() => {
-    if (user) {
-      fetchProducts(user.id);
-    }
-  }, [user, fetchProducts]);
+  fetchOrders();
+  if (user) fetchProducts(user.id);
+  }, [user, fetchOrders, fetchProducts]);
 
-  const recentOrders = [
-    {
-      id: "ORD-001",
-      customerName: "Alice Brown",
-      items: ["Moisturizer", "Serum"],
-      total: 89.99,
-      status: "shipped",
-      date: "2024-01-15",
-    },
-    {
-      id: "ORD-002",
-      customerName: "John Smith", 
-      items: ["Shampoo", "Conditioner"],
-      total: 45.50,
-      status: "processing",
-      date: "2024-01-15",
-    },
-    {
-      id: "ORD-003",
-      customerName: "Maria Garcia",
-      items: ["Foundation", "Lipstick"],
-      total: 125.00,
-      status: "delivered",
-      date: "2024-01-14",
-    },
-  ];
 
-  const topProducts = [
-    {
-      id: "1",
-      name: "Hydrating Face Serum",
-      sales: 156,
-      revenue: 3120.00,
-      stock: 45,
-    },
-    {
-      id: "2",
-      name: "Organic Shampoo",
-      sales: 89,
-      revenue: 1780.00,
-      stock: 12, // Low stock
-    },
-    {
-      id: "3",
-      name: "Matte Lipstick Set",
-      sales: 67,
-      revenue: 2010.00,
-      stock: 78,
-    },
-  ];
+const recentOrders = orders.slice(0, 5); // get last 5 orders
+
+// Map recent orders
+const recentOrdersMapped = orders.slice(0, 5).map(order => ({
+  id: order.id,
+  customerName: order.customer_email || 'Unknown', // fallback
+  items: order.order_items?.map(item => item.product?.name || "") || [],
+  total: order.total_amount,
+  status: order.status,
+  date: order.created_at.slice(0, 10), 
+}));
+
+// Map top products
+// const topProductsMapped = products
+//   .sort((a, b) => (b.sales || 0) - (a.sales || 0)) // top-selling first
+//   .slice(0, 5)
+//   .map(product => ({
+//     id: product.id,
+//     name: product.name,
+//     sales: product.sales || 0,
+//     revenue: product.revenue || ((product.sales || 0) * (product.price || 0)), 
+//     stock: product.stock || 0,
+//   }));
+
 
   const getStatusColor = (status: string) => {
     switch (status) {
@@ -190,12 +177,12 @@ const RetailerDashboard = () => {
           </CardHeader>
           <CardContent>
             <div className="space-y-4">
-              {recentOrders.map((order) => (
+              {recentOrdersMapped.map((order) => (
                 <div key={order.id} className="flex items-center justify-between p-4 border rounded-lg">
                   <div className="space-y-1">
                     <p className="font-medium">{order.customerName}</p>
                     <p className="text-sm text-muted-foreground">
-                      {order.items.join(", ")}
+                      {order.items.filter(Boolean).join(", ")}
                     </p>
                     <div className="flex items-center gap-2 text-xs text-muted-foreground">
                       <Clock className="h-3 w-3" />
@@ -219,35 +206,52 @@ const RetailerDashboard = () => {
 
         {/* Top Performing Products */}
         <Card>
-          <CardHeader>
-            <CardTitle>Top Performing Products</CardTitle>
-            <CardDescription>Your best-selling products this month</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="space-y-4">
-              {topProducts.map((product) => (
-                <div key={product.id} className="flex items-center justify-between p-4 border rounded-lg">
-                  <div className="space-y-1">
-                    <p className="font-medium">{product.name}</p>
-                    <p className="text-sm text-muted-foreground">
-                      {product.sales} sales
-                    </p>
-                    <Badge variant={getStockColor(product.stock)} className="text-xs">
-                      {product.stock} in stock
-                    </Badge>
-                  </div>
-                  <div className="text-right">
-                    <p className="font-medium">{formatPrice(product.revenue)}</p>
-                    <p className="text-sm text-muted-foreground">Revenue</p>
-                  </div>
-                </div>
-              ))}
-            </div>
-            <Button variant="outline" className="w-full mt-4" onClick={() => navigate('/products')}>
-              Manage Inventory
-            </Button>
-          </CardContent>
-        </Card>
+  <CardHeader>
+    <CardTitle>Top Performing Products</CardTitle>
+    <CardDescription>Best sellers by revenue and sales</CardDescription>
+  </CardHeader>
+  <CardContent>
+    {topProductsLoading && <p>Loading top products...</p>}
+    {topProductsError && <p className="text-red-500">{topProductsError}</p>}
+
+    <div className="space-y-4">
+      {(topProducts ?? []).map((product) => (
+        <div
+          key={product.id}
+          className="flex items-center justify-between p-4 border rounded-lg"
+        >
+          <div className="space-y-1">
+            <p className="font-medium">{product.name}</p>
+            <p className="text-sm text-muted-foreground">
+              {product.salesCount ?? 0} sales
+            </p>
+            <Badge
+              variant={getStockColor(product.stock_quantity ?? 0)}
+              className="text-xs"
+            >
+              {product.stock_quantity ?? 0} in stock
+            </Badge>
+          </div>
+          <div className="text-right">
+            <p className="font-medium">
+              {formatPrice(Number(product.revenue) || 0)}
+            </p>
+            <p className="text-sm text-muted-foreground">Revenue</p>
+          </div>
+        </div>
+      ))}
+    </div>
+
+    <Button
+      variant="outline"
+      className="w-full mt-4"
+      onClick={() => navigate("/products")}
+    >
+      Manage Inventory
+    </Button>
+  </CardContent>
+</Card>
+
       </div>
 
       {/* Quick Actions */}
