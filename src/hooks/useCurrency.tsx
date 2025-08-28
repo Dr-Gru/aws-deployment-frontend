@@ -46,7 +46,6 @@ export const CurrencyProvider = ({ children }: { children: React.ReactNode }) =>
             code: fallbackData.currency_code,
             symbol: fallbackData.currency_symbol
           };
-          console.log('🏦 Currency loaded (fallback):', newCurrency);
           setCurrency(newCurrency);
         } else {
           throw new Error('No active currencies found');
@@ -56,11 +55,9 @@ export const CurrencyProvider = ({ children }: { children: React.ReactNode }) =>
           code: data.currency_code,
           symbol: data.currency_symbol
         };
-        console.log('🏦 Currency loaded:', newCurrency);
         setCurrency(newCurrency);
       }
     } catch (error) {
-      console.error('Failed to load currency:', error);
       setCurrency({ code: "KES", symbol: "KSh" });
     }
   };

@@ -18,7 +18,7 @@ export interface OrderItem {
 
 export interface Order {
   id: string;
-  user_id: string;
+  user_id: string | null;
   status: string;
   total_amount: number;
   currency: string;
@@ -36,14 +36,14 @@ export const useOrders = () => {
   const [loading, setLoading] = useState(false);
   const { user } = useAuth();
 
-  const fetchOrders = useCallback(async () => {
-    if (!user) return;
-
+    const fetchOrders = useCallback(async () => {
     setLoading(true);
+
     try {
-      const { data, error } = await supabase
-        .from('orders')
-        .select(`
+      let query = supabase
+        .from("orders")
+        .select(
+          `
           *,
           order_items (
             *,
@@ -53,17 +53,23 @@ export const useOrders = () => {
               retailer_id
             )
           )
-        `)
-        .eq('user_id', user.id)
-        .order('created_at', { ascending: false });
+        `
+        )
+        .order("created_at", { ascending: false });
 
-      if (error) {
-        throw new Error(error.message);
+      if (user) {
+        query = query.or(`user_id.eq.${user.id},user_id.is.null`);
+      } else {
+        query = query.is("user_id", null);
       }
+
+      const { data, error } = await query;
+
+      if (error) throw new Error(error.message);
 
       setOrders(data || []);
     } catch (error) {
-      console.error('Error fetching orders:', error);
+      console.error("Error fetching orders:", error);
       toast({
         title: "Error",
         description: "Failed to fetch orders",
@@ -74,11 +80,13 @@ export const useOrders = () => {
     }
   }, [user]);
 
+
   const getOrderById = async (orderId: string): Promise<Order | null> => {
     try {
-      const { data, error } = await supabase
-        .from('orders')
-        .select(`
+      let query = supabase
+        .from("orders")
+        .select(
+          `
           *,
           order_items (
             *,
@@ -88,18 +96,24 @@ export const useOrders = () => {
               retailer_id
             )
           )
-        `)
-        .eq('id', orderId)
-        .eq('user_id', user?.id)
+        `
+        )
+        .eq("id", orderId)
         .single();
 
-      if (error) {
-        throw new Error(error.message);
+      if (user) {
+        query = query.eq("user_id", user.id).or("user_id.is.null");
+      } else {
+        query = query.is("user_id", null);
       }
+
+      const { data, error } = await query;
+
+      if (error) throw new Error(error.message);
 
       return data;
     } catch (error) {
-      console.error('Error fetching order:', error);
+      console.error("Error fetching order:", error);
       return null;
     }
   };
