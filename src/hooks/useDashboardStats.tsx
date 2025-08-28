@@ -62,14 +62,21 @@ export const useDashboardStats = () => {
       const lowStockProducts = products?.filter(p => p.stock_quantity > 0 && p.stock_quantity < 10).length || 0;
       const outOfStockProducts = products?.filter(p => p.stock_quantity === 0).length || 0;
 
-      // Fetch orders stats (for retailers)
+      // Fetch orders stats based on role
       let ordersStats = { totalOrders: 0, pendingOrders: 0, completedOrders: 0, totalRevenue: 0, todayRevenue: 0 };
       
       if (userRole === 'retailer') {
+        // Get orders containing products from this retailer
         const { data: orders } = await supabase
           .from('orders')
-          .select('total_amount, status, created_at')
-          .eq('user_id', user.id);
+          .select(`
+            id, total_amount, status, created_at,
+            order_items!inner(
+              product_id,
+              products!inner(retailer_id)
+            )
+          `)
+          .eq('order_items.products.retailer_id', user.id);
 
         const today = new Date().toISOString().split('T')[0];
 
@@ -80,6 +87,24 @@ export const useDashboardStats = () => {
           totalRevenue: orders?.reduce((sum, order) => sum + (order.total_amount || 0), 0) || 0,
           todayRevenue: orders?.filter(o => o.created_at.startsWith(today))
             .reduce((sum, order) => sum + (order.total_amount || 0), 0) || 0,
+        };
+
+      } else if (userRole === 'vendor') {
+        // Get appointments for this vendor
+        const { data: appointments } = await supabase
+          .from('appointments')
+          .select('id, total_amount, status, created_at')
+          .eq('vendor_id', user.id);
+
+        const today = new Date().toISOString().split('T')[0];
+
+        ordersStats = {
+          totalOrders: appointments?.length || 0,
+          pendingOrders: appointments?.filter(a => a.status === 'pending').length || 0,
+          completedOrders: appointments?.filter(a => a.status === 'completed').length || 0,
+          totalRevenue: appointments?.reduce((sum, appt) => sum + (appt.total_amount || 0), 0) || 0,
+          todayRevenue: appointments?.filter(a => a.created_at.startsWith(today))
+            .reduce((sum, appt) => sum + (appt.total_amount || 0), 0) || 0,
         };
       }
 
