@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { formatPrice } from '@/utils/formatPrice';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -169,7 +170,7 @@ const RetailerOrders = () => {
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">
-              ${totalRevenue.toFixed(2)}
+              {formatPrice(totalRevenue)}
             </div>
             <p className="text-xs text-muted-foreground">This month</p>
           </CardContent>
@@ -244,7 +245,8 @@ const RetailerOrders = () => {
                   </div>
                   <div className="flex items-center space-x-4">
                     <div className="text-right">
-                      <p className="font-semibold">${order.total_amount.toFixed(2)}</p>
+                      {/* <p className="font-semibold">${order.total_amount.toFixed(2)}</p> */}
+                      <p className="font-semibold">{formatPrice(order.total_amount)}</p>
                       <p className="text-sm text-muted-foreground">{order.customer_email}</p>
                     </div>
                     <div className="flex gap-2">
@@ -350,7 +352,8 @@ const RetailerOrders = () => {
                           <p className="text-xs text-muted-foreground">Qty: {item.quantity}</p>
                         </div>
                       </div>
-                      <p className="font-medium">${item.total_price.toFixed(2)}</p>
+                      {/* <p className="font-medium">${item.total_price.toFixed(2)}</p> */}
+                      <p className="font-medium">{formatPrice(item.total_price)}</p>
                     </div>
                   ))}
                 </div>
@@ -375,7 +378,8 @@ const RetailerOrders = () => {
                 <h4 className="font-medium mb-2">Order Total</h4>
                 <div className="flex justify-between font-semibold">
                   <span>Total:</span>
-                  <span>${selectedOrder.total_amount.toFixed(2)}</span>
+                  {/* <span>${selectedOrder.total_amount.toFixed(2)}</span> */}
+                  <span>{formatPrice(selectedOrder.total_amount)}</span>
                 </div>
               </div>
 
