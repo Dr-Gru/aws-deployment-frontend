@@ -75,7 +75,6 @@ export const LoginForm = () => {
               <Label htmlFor="password">Password</Label>
               <Input
                 id="password"
-                // type="password"
                 type={showPassword ? "text" : "password"}
                 value={formData.password}
                 onChange={(e) => handleInputChange('password', e.target.value)}
