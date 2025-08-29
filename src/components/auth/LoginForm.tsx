@@ -5,6 +5,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useAuth } from '@/contexts/AuthContext';
 import { Loader2 } from 'lucide-react';
+import { Eye, EyeOff } from 'lucide-react';
 
 interface MockCredentials {
   email: string;
@@ -23,6 +24,7 @@ interface MockCredentials {
 export const LoginForm = () => {
   const { signIn } = useAuth();
   const [loading, setLoading] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
   const [formData, setFormData] = useState({
     email: '',
     password: ''
@@ -42,9 +44,9 @@ export const LoginForm = () => {
     }
   };
 
-  const handleMockLogin = (credentials: MockCredentials) => {
-    setFormData({ email: credentials.email, password: credentials.password });
-  };
+  // const handleMockLogin = (credentials: MockCredentials) => {
+  //   setFormData({ email: credentials.email, password: credentials.password });
+  // };
 
   const handleInputChange = (field: string, value: string) => {
     setFormData(prev => ({ ...prev, [field]: value }));
@@ -69,15 +71,23 @@ export const LoginForm = () => {
                 required
               />
             </div>
-            <div className="space-y-2">
+            <div className="space-y-2 relative">
               <Label htmlFor="password">Password</Label>
               <Input
                 id="password"
-                type="password"
+                // type="password"
+                type={showPassword ? "text" : "password"}
                 value={formData.password}
                 onChange={(e) => handleInputChange('password', e.target.value)}
                 required
               />
+              <button
+                type="button"
+                className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-500"
+                onClick={() => setShowPassword(!showPassword)}
+              >
+                {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+              </button>
             </div>
             <Button type="submit" className="w-full" disabled={loading}>
               {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
