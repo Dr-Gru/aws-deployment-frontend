@@ -12,13 +12,13 @@ interface MockCredentials {
   role: string;
 }
 
-const mockCredentials: MockCredentials[] = [
-  { email: 'admin@urembo.com', password: 'admin123', role: 'Admin' },
-  { email: 'vendor@urembo.com', password: 'vendor123', role: 'Vendor' },
-  { email: 'retailer@urembo.com', password: 'retail123', role: 'Retailer' },
-  { email: 'manufacturer@urembo.com', password: 'manu123', role: 'Manufacturer' },
-  { email: 'client@urembo.com', password: 'client123', role: 'Client' }
-];
+// const mockCredentials: MockCredentials[] = [
+//   { email: 'admin@urembo.com', password: 'admin123', role: 'Admin' },
+//   { email: 'vendor@urembo.com', password: 'vendor123', role: 'Vendor' },
+//   { email: 'retailer@urembo.com', password: 'retail123', role: 'Retailer' },
+//   { email: 'manufacturer@urembo.com', password: 'manu123', role: 'Manufacturer' },
+//   { email: 'client@urembo.com', password: 'client123', role: 'Client' }
+// ];
 
 export const LoginForm = () => {
   const { signIn } = useAuth();
@@ -87,7 +87,7 @@ export const LoginForm = () => {
         </CardContent>
       </Card>
 
-      <Card className="w-full max-w-md mx-auto">
+      {/* <Card className="w-full max-w-md mx-auto">
         <CardHeader>
           <CardTitle className="text-sm">Demo Credentials</CardTitle>
           <CardDescription className="text-xs">Click to auto-fill login form</CardDescription>
@@ -106,7 +106,7 @@ export const LoginForm = () => {
             </Button>
           ))}
         </CardContent>
-      </Card>
+      </Card> */}
     </div>
   );
 };
