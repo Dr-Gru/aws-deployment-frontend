@@ -24,6 +24,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
+import { formatPrice } from '@/utils/formatPrice';
 
 export const OrderHistory = () => {
   const { orders, loading } = useEnhancedOrders();
