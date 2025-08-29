@@ -101,11 +101,7 @@ export const useOrders = () => {
         .eq("id", orderId)
         .single();
 
-      if (user) {
-        query = query.eq("user_id", user.id).or("user_id.is.null");
-      } else {
-        query = query.is("user_id", null);
-      }
+      const { data, error } = await query;
 
       const { data, error } = await query;
 
