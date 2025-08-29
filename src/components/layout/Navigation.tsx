@@ -140,7 +140,7 @@ export const Navigation: React.FC = () => {
       <div className="container mx-auto px-4">
         <div className="flex items-center justify-between h-16">
           {/* Logo */}
-          <Link to="/dashboard" className="flex items-center space-x-2">
+          <Link to="/" className="flex items-center space-x-2">
             <DynamicLogo type="main_logo" className="h-8 w-auto" alt="Urembo Hub" />
           </Link>
 
@@ -166,7 +166,7 @@ export const Navigation: React.FC = () => {
           {/* Right side actions */}
           <div className="flex items-center space-x-4">
             {/* Shop Icon */}
-            <Link to="/shop" className="relative hidden md:flex">
+            <Link to="/cart" className="relative hidden md:flex">
               <Button variant="ghost" size="sm" className="relative">
                 <ShoppingBag className="h-5 w-5" />
                 {totalItems > 0 && (

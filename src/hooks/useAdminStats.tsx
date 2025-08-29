@@ -1,13 +1,16 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 
-interface AdminStats {
+export interface AdminStats {
   totalUsers: number;
   activeVendors: number;
   activeRetailers: number;
-  verifiedUsers: number;
-  totalRevenue: string;
+  totalRevenue: number;
+  todayRevenue: number;
   pendingVerifications: number;
+  totalOrders: number;
+  totalProducts: number;
+  totalServices: number;
 }
 
 export const useAdminStats = () => {
@@ -15,64 +18,74 @@ export const useAdminStats = () => {
     totalUsers: 0,
     activeVendors: 0,
     activeRetailers: 0,
-    verifiedUsers: 0,
-    totalRevenue: '$0.00',
+    totalRevenue: 0,
+    todayRevenue: 0,
     pendingVerifications: 0,
+    totalOrders: 0,
+    totalProducts: 0,
+    totalServices: 0,
   });
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(false);
 
-  useEffect(() => {
-    fetchStats();
-  }, []);
-
-  const fetchStats = async () => {
+  const fetchAdminStats = useCallback(async () => {
+    setLoading(true);
     try {
-      // Fetch user statistics
-      const { data: profiles, error: profilesError } = await supabase
+      // Fetch user counts
+      const { data: profiles } = await supabase
         .from('profiles')
-        .select('role, is_verified, onboarding_status');
+        .select('role, onboarding_status');
 
-      if (profilesError) throw profilesError;
-
-      // Calculate stats from profiles
       const totalUsers = profiles?.length || 0;
-      const activeVendors = profiles?.filter(p => p.role === 'vendor').length || 0;
-      const activeRetailers = profiles?.filter(p => p.role === 'retailer').length || 0;
-      const verifiedUsers = profiles?.filter(p => p.is_verified).length || 0;
-      // Updated logic to match business verification requirements
-      const pendingVerifications = profiles?.filter(p => 
-        ['vendor', 'retailer', 'manufacturer'].includes(p.role) && 
-        (p.onboarding_status === 'submitted' || p.onboarding_status === 'pending')
-      ).length || 0;
+      const activeVendors = profiles?.filter(p => p.role === 'vendor' && p.onboarding_status === 'approved').length || 0;
+      const activeRetailers = profiles?.filter(p => p.role === 'retailer' && p.onboarding_status === 'approved').length || 0;
+      const pendingVerifications = profiles?.filter(p => p.onboarding_status === 'pending').length || 0;
 
-      // Fetch commission transactions for revenue calculation
-      const { data: commissions, error: commissionsError } = await supabase
-        .from('commission_transactions')
-        .select('commission_amount')
-        .eq('payment_status', 'completed');
+      // Fetch orders for revenue calculation
+      const { data: orders } = await supabase
+        .from('orders')
+        .select('total_amount, created_at');
 
-      if (commissionsError) {
-        console.warn('Could not fetch commission data:', commissionsError);
-      }
+      const totalRevenue = orders?.reduce((sum, order) => sum + (order.total_amount || 0), 0) || 0;
+      
+      const today = new Date().toISOString().split('T')[0];
+      const todayRevenue = orders?.filter(o => o.created_at.startsWith(today))
+        .reduce((sum, order) => sum + (order.total_amount || 0), 0) || 0;
 
-      const totalRevenue = commissions?.reduce((sum, transaction) => 
-        sum + Number(transaction.commission_amount), 0
-      ) || 0;
+      // Fetch product and service counts
+      const { data: products } = await supabase
+        .from('products')
+        .select('id');
+
+      const { data: services } = await supabase
+        .from('services')
+        .select('id');
 
       setStats({
         totalUsers,
         activeVendors,
         activeRetailers,
-        verifiedUsers,
-        totalRevenue: `$${totalRevenue.toFixed(2)}`,
+        totalRevenue,
+        todayRevenue,
         pendingVerifications,
+        totalOrders: orders?.length || 0,
+        totalProducts: products?.length || 0,
+        totalServices: services?.length || 0,
       });
+
     } catch (error) {
       console.error('Error fetching admin stats:', error);
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
-  return { stats, loading, refetch: fetchStats };
+  useEffect(() => {
+    fetchAdminStats();
+  }, [fetchAdminStats]);
+
+  return {
+    stats,
+    loading,
+    refetch: fetchAdminStats,
+  };
 };
