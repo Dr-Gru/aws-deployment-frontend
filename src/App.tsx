@@ -406,14 +406,31 @@ const App = () => (
         <TooltipProvider>
         <Toaster />
         <Sonner />
-        <BrowserRouter>
           <AppContent />
-        </BrowserRouter>
       </TooltipProvider>
       </CartProvider>
       </CurrencyProvider>
     </AuthProvider>
   </QueryClientProvider>
 );
+
+
+// const App = () => (
+//   <QueryClientProvider client={queryClient}>
+//     <AuthProvider>
+//       <CurrencyProvider>
+//         <CartProvider>
+//         <TooltipProvider>
+//         <Toaster />
+//         <Sonner />
+//         <BrowserRouter>
+//           <AppContent />
+//         </BrowserRouter>
+//       </TooltipProvider>
+//       </CartProvider>
+//       </CurrencyProvider>
+//     </AuthProvider>
+//   </QueryClientProvider>
+// );
 
 export default App;

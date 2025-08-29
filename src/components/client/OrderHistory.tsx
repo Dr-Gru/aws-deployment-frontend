@@ -24,8 +24,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-// import { useGlobalCurrency } from '@/hooks/useGlobalCurrency';
-import { formatPrice } from '@/utils/formatPrice';
 
 export const OrderHistory = () => {
   const { orders, loading } = useEnhancedOrders();
@@ -169,7 +167,7 @@ export const OrderHistory = () => {
                   </div>
                   <div className="flex items-center space-x-4">
                     <div className="text-right">
-                      <p className="font-semibold">{formatPrice(order.total_amount)}</p>
+                      <p className="font-semibold">${order.total_amount.toFixed(2)}</p>
                       <p className="text-sm text-muted-foreground">{order.currency}</p>
                     </div>
                     <Button variant="outline" size="sm" onClick={() => handleViewDetails(order)}>
