@@ -4,6 +4,8 @@ import { DynamicLogo } from '@/components/branding/DynamicLogo';
 import { useCMS } from '@/hooks/useCMS';
 import { FooterNewsletter } from './FooterNewsletter';
 import { SocialMediaIcons } from './SocialMediaIcons';
+import weconnectLogo  from '../../assets/weconnect.webp'
+import womenowned from '../../assets/womenowned.webp'
 
 export const Footer: React.FC = () => {
   const { footerContent, loading } = useCMS();
@@ -126,12 +128,22 @@ export const Footer: React.FC = () => {
         </div>
 
         {/* Social media section */}
-        <div className="border-t border-muted-foreground/20 mt-8 pt-8">
-          <div className="flex flex-col md:flex-row justify-between items-center">
-            {renderSection('social_media')}
-            <div className="text-sm mt-4 md:mt-0" style={{ color: '#344256' }}>
-              © {new Date().getFullYear()} Urembo Hub. All rights reserved.
+        <div className="border-t border-white mt-8 pt-8">
+          <div className="space-y-6">
+
+            {/* ===== First Section: Two Images / Icons ===== */}
+            <div className="flex justify-start gap-4">
+              <img src={ weconnectLogo } alt="WeConnect" className="w-[180px] md:w-[250px] h-auto" />
+              <img src={ womenowned } alt="Women Owned" className="w-[180px] md:w-[250px] h-auto" />
             </div>
+
+            {/* ===== Second Section: Existing Content ===== */}
+            <div className="flex flex-col md:flex-row justify-between items-center">
+              {renderSection('social_media')}
+              <div className="text-sm mt-4 md:mt-0" style={{ color: '#344256' }}>
+                © {new Date().getFullYear()} Urembo Hub. All rights reserved.
+              </div>
+            </div> 
           </div>
         </div>
       </div>
