@@ -128,25 +128,34 @@ export const useNotifications = () => {
     }
   }, [notifications]);
 
-  const createNotification = useCallback(async (data: CreateNotificationData) => {
-    try {
-      const newNotification: Notification = {
-        id: Date.now().toString(),
+const createNotification = useCallback(async (data: CreateNotificationData) => {
+  try {
+    const { data: inserted, error } = await supabase
+      .from("notifications")
+      .insert({
         ...data,
         read: false,
-        created_at: new Date().toISOString(),
-        updated_at: new Date().toISOString(),
-      };
-      
-      setNotifications(prev => [newNotification, ...prev]);
-      setUnreadCount(prev => prev + 1);
-      
-      return true;
-    } catch (error) {
-      console.error('Error creating notification:', error);
-      return false;
-    }
-  }, []);
+      })
+      .select()
+      .single();
+
+    if (error) throw error;
+
+    const newNotification: Notification = {
+      ...inserted,
+      type: inserted.type as 'info' | 'success' | 'warning' | 'error',
+    };
+
+    setNotifications(prev => [newNotification, ...prev]);
+    setUnreadCount(prev => prev + 1);
+
+    return true;
+  } catch (error) {
+    console.error("Error creating notification:", error);
+    return false;
+  }
+}, []);
+
 
   const subscribeToNotifications = useCallback(() => {
     if (!user) return () => {};
