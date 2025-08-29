@@ -36,7 +36,7 @@ export const useOrders = () => {
   const [loading, setLoading] = useState(false);
   const { user } = useAuth();
 
-    const fetchOrders = useCallback(async () => {
+  const fetchOrders = useCallback(async () => {
     setLoading(true);
 
     try {
@@ -80,10 +80,9 @@ export const useOrders = () => {
     }
   }, [user]);
 
-
   const getOrderById = async (orderId: string): Promise<Order | null> => {
     try {
-      let query = supabase
+      const { data, error } = await supabase
         .from("orders")
         .select(
           `
@@ -100,10 +99,6 @@ export const useOrders = () => {
         )
         .eq("id", orderId)
         .single();
-
-      const { data, error } = await query;
-
-      const { data, error } = await query;
 
       if (error) throw new Error(error.message);
 

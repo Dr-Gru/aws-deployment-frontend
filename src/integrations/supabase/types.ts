@@ -2931,7 +2931,7 @@ export type Database = {
           vendor_id: string
         }
         Insert: {
-          appointment_date: string
+          appointment_date?: string
           created_at?: string
           currency?: string
           duration_minutes: number
