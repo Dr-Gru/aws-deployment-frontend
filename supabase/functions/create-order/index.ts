@@ -431,6 +431,23 @@ serve(async (req) => {
 
     console.log('✅ Email notifications completed');
 
+    // Send comprehensive booking notifications
+    try {
+      await supabaseServiceClient.functions.invoke('comprehensive-notifications', {
+        body: {
+          type: 'order_booked',
+          orderId: order.id,
+          payload: {
+            dashboardUrl: 'https://urembo.co.ke/dashboard'
+          }
+        }
+      });
+      console.log('📧 Comprehensive order booking notifications sent');
+    } catch (notificationError) {
+      console.error('Failed to send comprehensive order notifications:', notificationError);
+      // Don't fail the order creation for notification errors
+    }
+
     return new Response(
       JSON.stringify({
         success: true,

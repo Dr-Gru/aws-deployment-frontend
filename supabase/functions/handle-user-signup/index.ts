@@ -138,10 +138,45 @@ serve(async (req) => {
       onboardingStatus: newProfile.onboarding_status
     });
 
-    // Send welcome emails for all users (including clients)
-    console.log('📧 Sending welcome email for user role:', userRole);
+    // Send comprehensive notification about user signup
+    console.log("📧 Sending comprehensive signup notification...");
     
-    if (businessRoles.includes(userRole)) {
+    try {
+      const isPartner = businessRoles.includes(userRole);
+      
+      // Send welcome email to user
+      await supabase.functions.invoke('comprehensive-notifications', {
+        body: {
+          type: isPartner ? 'welcome_partner' : 'welcome_user',
+          recipientId: record.id,
+          payload: {
+            loginUrl: 'https://urembo.co.ke/auth',
+            role: userRole
+          }
+        }
+      });
+
+      // If it's a partner, also notify admin
+      if (isPartner) {
+        await supabase.functions.invoke('comprehensive-notifications', {
+          body: {
+            type: 'admin_new_partner',
+            recipientId: record.id,
+            payload: {
+              adminUrl: 'https://urembo.co.ke/admin/business-verification'
+            },
+            adminEmails: ['admin@urembo.co.ke', 'partnerships@urembo.co.ke']
+          }
+        });
+      }
+      
+      console.log('✅ Comprehensive signup notifications sent');
+    } catch (emailError) {
+      console.error("Failed to send signup notifications:", emailError);
+      // Don't fail the request for email errors
+    }
+
+    // Keep existing detailed email logic as fallback
       console.log('📧 Sending business user welcome email');
       
       try {
