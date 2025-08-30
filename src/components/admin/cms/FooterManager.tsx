@@ -61,17 +61,23 @@ export const FooterManager = () => {
     ]);
   };
 
+
+
   const updateLink = (section: 'links' | 'social', index: number, field: string, value: string) => {
     const currentLinks = [...(formData.content[section] || [])];
     currentLinks[index] = { ...currentLinks[index], [field]: value };
     updateContentField(section, currentLinks);
   };
 
+
+
   const removeLink = (section: 'links' | 'social', index: number) => {
     const currentLinks = [...(formData.content[section] || [])];
     currentLinks.splice(index, 1);
     updateContentField(section, currentLinks);
   };
+
+
 
   const getSectionIcon = (sectionKey: string) => {
     switch (sectionKey) {
@@ -248,19 +254,24 @@ export const FooterManager = () => {
           <div className="space-y-4">
             <div className="flex items-center justify-between">
               <Label>Social Media Links</Label>
-              <Button type="button" variant="outline" size="sm" onClick={() => addLink('social')}>
+              <Button 
+              type="button" 
+              variant="outline" 
+              size="sm" 
+              onClick={() => addLink('social')}>
                 <Plus className="h-4 w-4 mr-1" />
                 Add Social Link
               </Button>
             </div>
-            {(content.links || []).map((link: any, index: number) => (
+            {(content.social || []).map((link: any, index: number) => (
               <div key={index} className="grid gap-2 md:grid-cols-3 items-end">
                 <div className="space-y-1">
                   <Label htmlFor={`social-platform-${index}`}>Platform</Label>
                   <Input
                     id={`social-platform-${index}`}
                     value={link.platform || ''}
-                    onChange={(e) => updateLink('social', index, 'platform', e.target.value)}
+                    onChange={(e) => 
+                      updateLink('social', index, 'platform', e.target.value)}
                     placeholder="facebook, instagram, twitter"
                   />
                 </div>
@@ -269,7 +280,8 @@ export const FooterManager = () => {
                   <Input
                     id={`social-url-${index}`}
                     value={link.url || ''}
-                    onChange={(e) => updateLink('social', index, 'url', e.target.value)}
+                    onChange={(e) => 
+                      updateLink('social', index, 'url', e.target.value)}
                   />
                 </div>
                 <Button
