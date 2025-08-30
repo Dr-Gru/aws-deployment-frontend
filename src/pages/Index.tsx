@@ -12,6 +12,7 @@ import { StickyNavigation } from '@/components/layout/StickyNavigation';
 import { AdCardsSection } from '@/components/homepage/AdCardsSection';
 import { PopupAnnouncements } from '@/components/homepage/PopupAnnouncements';
 import { PartnerSection } from '@/components/homepage/PartnerSection';
+import { FlashSalesSection } from '@/components/homepage/FlashSalesSection';
 import { Footer } from '@/components/layout/Footer';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -110,6 +111,9 @@ export default function Index() {
 
         {/* Flash Deals Section */}
         <DealsSection />
+
+        {/* Flash Sales Section */}
+        <FlashSalesSection />
 
         {/* Featured Sections */}
         <FeaturedSections />

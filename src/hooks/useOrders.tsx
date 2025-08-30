@@ -2,6 +2,7 @@ import { useState, useCallback } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { toast } from '@/hooks/use-toast';
+import { useCommissionFlow } from '@/hooks/useCommissionFlow';
 
 export interface OrderItem {
   id: string;
@@ -19,6 +20,8 @@ export interface OrderItem {
 export interface Order {
   id: string;
   user_id: string | null;
+  retailer_id?: string;
+  vendor_id?: string;
   status: string;
   total_amount: number;
   currency: string;
@@ -35,6 +38,7 @@ export const useOrders = () => {
   const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(false);
   const { user } = useAuth();
+  const { triggerCommissionForOrder } = useCommissionFlow();
 
   const fetchOrders = useCallback(async () => {
     setLoading(true);
@@ -109,10 +113,51 @@ export const useOrders = () => {
     }
   };
 
+  const updateOrderStatus = async (orderId: string, newStatus: string, notes?: string) => {
+    try {
+      const { error } = await supabase
+        .from('orders')
+        .update({ 
+          status: newStatus as any, 
+          notes: notes || null,
+          updated_at: new Date().toISOString()
+        })
+        .eq('id', orderId);
+
+      if (error) throw error;
+
+      // If order is being completed, trigger commission processing
+      if (newStatus === 'delivered') {
+        const order = orders.find(o => o.id === orderId);
+        if (order && (order.retailer_id || order.vendor_id)) {
+          const businessUserId = order.retailer_id || order.vendor_id;
+          await triggerCommissionForOrder(orderId, order.total_amount, businessUserId);
+        }
+      }
+
+      toast({
+        title: 'Success',
+        description: 'Order status updated successfully',
+      });
+
+      fetchOrders();
+      return true;
+    } catch (error) {
+      console.error('Error updating order status:', error);
+      toast({
+        title: 'Error',
+        description: 'Failed to update order status',
+        variant: 'destructive',
+      });
+      return false;
+    }
+  };
+
   return {
     orders,
     loading,
     fetchOrders,
     getOrderById,
+    updateOrderStatus,
   };
 };
