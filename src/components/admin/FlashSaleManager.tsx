@@ -58,7 +58,8 @@ export const FlashSaleManager = () => {
         discount_type: 'percentage',
         start_date: formData.start_date.toISOString(),
         end_date: formData.end_date.toISOString(),
-        quantity_limit: formData.max_quantity ? parseInt(formData.max_quantity) : null,
+        discount_value: parseFloat(formData.discount_percentage),
+        stock_limit: formData.max_quantity ? parseInt(formData.max_quantity) : undefined,
         is_featured: false,
         items: formData.items.map(itemId => {
           const originalPrice = formData.item_type === 'product' 
@@ -390,7 +391,7 @@ export const FlashSaleManager = () => {
                 <div className="grid gap-4 md:grid-cols-4 text-sm">
                   <div className="flex items-center gap-2">
                     <Percent className="h-4 w-4 text-muted-foreground" />
-                    <span>{formData.discount_percentage || 0}% off</span>
+                    <span>{sale.discount_value || 0}% off</span>
                   </div>
                   <div className="flex items-center gap-2">
                     <Clock className="h-4 w-4 text-muted-foreground" />
