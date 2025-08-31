@@ -324,7 +324,7 @@ serve(async (req) => {
         service_id: item.id,
         vendor_id: item.vendor_id,
         staff_id: item.staff_id,
-        appointment_date: item.appointment_date,
+        appointment_date: item.appointment_date || new Date().toISOString(), // Default to current time if not provided
         duration_minutes: item.duration_minutes || 60,
         service_price: item.price,
         currency: currency,
@@ -430,6 +430,23 @@ serve(async (req) => {
     }
 
     console.log('✅ Email notifications completed');
+
+    // Send comprehensive booking notifications
+    try {
+      await supabaseServiceClient.functions.invoke('comprehensive-notifications', {
+        body: {
+          type: 'order_booked',
+          orderId: order.id,
+          payload: {
+            dashboardUrl: 'https://urembo.co.ke/dashboard'
+          }
+        }
+      });
+      console.log('📧 Comprehensive order booking notifications sent');
+    } catch (notificationError) {
+      console.error('Failed to send comprehensive order notifications:', notificationError);
+      // Don't fail the order creation for notification errors
+    }
 
     return new Response(
       JSON.stringify({

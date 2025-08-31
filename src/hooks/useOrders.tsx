@@ -126,12 +126,29 @@ export const useOrders = () => {
 
       if (error) throw error;
 
-      // If order is being completed, trigger commission processing
-      if (newStatus === 'delivered') {
+      // If order is being completed, trigger commission processing and send notifications
+      if (newStatus === 'delivered' || newStatus === 'completed') {
         const order = orders.find(o => o.id === orderId);
         if (order && (order.retailer_id || order.vendor_id)) {
           const businessUserId = order.retailer_id || order.vendor_id;
           await triggerCommissionForOrder(orderId, order.total_amount, businessUserId);
+        }
+
+        // Send status update notifications
+        try {
+          await supabase.functions.invoke('comprehensive-notifications', {
+            body: {
+              type: 'order_status_update',
+              orderId: orderId,
+              payload: {
+                new_status: newStatus,
+                notes: notes,
+                dashboardUrl: 'https://urembo.co.ke/dashboard'
+              }
+            }
+          });
+        } catch (notificationError) {
+          console.error('Failed to send status update notifications:', notificationError);
         }
       }
 
