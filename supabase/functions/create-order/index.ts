@@ -324,7 +324,7 @@ serve(async (req) => {
         service_id: item.id,
         vendor_id: item.vendor_id,
         staff_id: item.staff_id,
-        appointment_date: item.appointment_date,
+        appointment_date: item.appointment_date || new Date().toISOString(), // Default to current time if not provided
         duration_minutes: item.duration_minutes || 60,
         service_price: item.price,
         currency: currency,

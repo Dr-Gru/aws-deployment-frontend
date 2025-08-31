@@ -215,14 +215,10 @@ export const useProducts = () => {
   };
 
   useEffect(() => {
-    // For authenticated users, fetch only their products
-    // For public views, fetch all products
-    if (user) {
-      fetchProducts(user.id);
-    } else {
-      fetchProducts();
-    }
-  }, [user, fetchProducts]);
+    // Always fetch all products for shop view
+    // Only filter by user when specifically managing their own products
+    fetchProducts();
+  }, [fetchProducts]);
 
   // Add function to fetch manufacturer products for restock
   const fetchManufacturerProducts = useCallback(async () => {
