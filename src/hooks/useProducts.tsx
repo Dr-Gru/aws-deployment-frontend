@@ -88,6 +88,7 @@ export const useProducts = () => {
         .from('products')
         .insert({
           ...productData,
+          currency: 'KES', // Force KES currency
           retailer_id: user.id,
           // Note: created_by_role is set automatically by database trigger
         } as any) // Type assertion to bypass TypeScript until types refresh

@@ -297,9 +297,9 @@ export const FlashSaleManager = () => {
                     <SelectValue placeholder="Add items to sale" />
                   </SelectTrigger>
                   <SelectContent>
-                    {filteredItems.map((item) => (
+                     {filteredItems.map((item) => (
                       <SelectItem key={item.id} value={item.id}>
-                        {item.name} - ${item.price}
+                        {item.name} - KSh {item.price}
                       </SelectItem>
                     ))}
                   </SelectContent>

@@ -99,7 +99,7 @@ export const useServices = () => {
           {
             ...serviceData,
             vendor_id: user.id,
-            currency: serviceData.currency || systemCurrency,
+            currency: 'KES', // Force KES currency for services
           },
         ])
         .select()

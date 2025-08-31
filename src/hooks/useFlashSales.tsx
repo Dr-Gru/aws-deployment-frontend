@@ -123,13 +123,14 @@ export const useFlashSales = () => {
     try {
       const { items, ...flashSaleData } = saleData;
       
-      // Create the flash sale
+      // Create the flash sale with KES currency
       const { data: flashSale, error: saleError } = await supabase
         .from('flash_sales')
         .insert({
           ...flashSaleData,
           partner_id: user.id,
           stock_remaining: saleData.stock_limit,
+          currency: 'KES', // Force KES currency
         })
         .select()
         .single();
@@ -155,7 +156,9 @@ export const useFlashSales = () => {
         description: 'Flash sale created successfully',
       });
 
-      fetchFlashSales(user.id);
+      // Refresh flash sales list for current user AND public view
+      await fetchFlashSales(user.id);
+      await fetchFlashSales(); // Refresh public flash sales
       return true;
     } catch (error) {
       console.error('Error creating flash sale:', error);
