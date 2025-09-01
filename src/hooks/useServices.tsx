@@ -50,11 +50,14 @@ export const useServices = () => {
       let query = supabase
         .from('services')
         .select('*')
-        .eq('is_active', true)
         .order('created_at', { ascending: false });
 
       if (vendorId) {
+        // For vendor management, show all their services (active and inactive)
         query = query.eq('vendor_id', vendorId);
+      } else {
+        // For public view, only show active services
+        query = query.eq('is_active', true);
       }
 
       const { data, error } = await query;

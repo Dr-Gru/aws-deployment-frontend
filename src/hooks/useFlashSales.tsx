@@ -91,6 +91,7 @@ export const useFlashSales = () => {
         .order('position', { ascending: true });
 
       if (partnerId) {
+        // For partner management, show all their sales (active and inactive)
         query = query.eq('partner_id', partnerId);
       } else {
         // For public view, only show active sales
@@ -209,10 +210,10 @@ export const useFlashSales = () => {
 
       toast({
         title: 'Success',
-        description: 'Flash sale cancelled successfully',
+        description: 'Flash sale deleted successfully',
       });
 
-      fetchFlashSales(user?.id);
+      await fetchFlashSales(user?.id);
       return true;
     } catch (error) {
       console.error('Error cancelling flash sale:', error);
