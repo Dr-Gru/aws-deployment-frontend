@@ -4,6 +4,8 @@ import { Button } from '@/components/ui/button';
 import { Factory, Package, TrendingUp, Users, ShoppingCart, DollarSign, Clock, AlertTriangle } from 'lucide-react';
 import { useDashboardStats } from '@/hooks/useDashboardStats';
 import { useNavigate } from 'react-router-dom';
+import { formatCurrency } from '@/data/currencies';
+import { formatPrice } from '@/utils/formatPrice';
 
 const ManufacturerDashboard = () => {
   const { stats, loading } = useDashboardStats();
@@ -52,7 +54,7 @@ const ManufacturerDashboard = () => {
             <DollarSign className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">${loading ? '...' : stats.totalRevenue.toLocaleString()}</div>
+            <div className="text-2xl font-bold">{loading ? '...' : formatPrice(stats.totalRevenue)}</div>
             <p className="text-xs text-muted-foreground">Total sales</p>
           </CardContent>
         </Card>
