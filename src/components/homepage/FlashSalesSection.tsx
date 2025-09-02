@@ -15,6 +15,16 @@ export const FlashSalesSection = () => {
     setActiveFlashSales(sales.slice(0, 6)); // Show up to 6 flash sales
   }, [getActiveFlashSales]);
 
+  // Re-fetch flash sales periodically to show newly created ones
+  useEffect(() => {
+    const interval = setInterval(() => {
+      const sales = getActiveFlashSales();
+      setActiveFlashSales(sales.slice(0, 6));
+    }, 10000); // Refresh every 10 seconds
+
+    return () => clearInterval(interval);
+  }, [getActiveFlashSales]);
+
   if (loading || activeFlashSales.length === 0) return null;
 
   return (

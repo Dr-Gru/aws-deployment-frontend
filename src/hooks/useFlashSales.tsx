@@ -91,6 +91,7 @@ export const useFlashSales = () => {
         .order('position', { ascending: true });
 
       if (partnerId) {
+        // For partner management, show all their sales (active and inactive)
         query = query.eq('partner_id', partnerId);
       } else {
         // For public view, only show active sales
@@ -123,13 +124,14 @@ export const useFlashSales = () => {
     try {
       const { items, ...flashSaleData } = saleData;
       
-      // Create the flash sale
+      // Create the flash sale with KES currency
       const { data: flashSale, error: saleError } = await supabase
         .from('flash_sales')
         .insert({
           ...flashSaleData,
           partner_id: user.id,
           stock_remaining: saleData.stock_limit,
+          currency: 'KES', // Force KES currency
         })
         .select()
         .single();
@@ -155,7 +157,9 @@ export const useFlashSales = () => {
         description: 'Flash sale created successfully',
       });
 
-      fetchFlashSales(user.id);
+      // Refresh flash sales list for current user AND public view
+      await fetchFlashSales(user.id);
+      await fetchFlashSales(); // Refresh public flash sales
       return true;
     } catch (error) {
       console.error('Error creating flash sale:', error);
@@ -206,10 +210,10 @@ export const useFlashSales = () => {
 
       toast({
         title: 'Success',
-        description: 'Flash sale cancelled successfully',
+        description: 'Flash sale deleted successfully',
       });
 
-      fetchFlashSales(user?.id);
+      await fetchFlashSales(user?.id);
       return true;
     } catch (error) {
       console.error('Error cancelling flash sale:', error);

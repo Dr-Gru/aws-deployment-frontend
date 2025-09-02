@@ -41,7 +41,6 @@ export const useProducts = () => {
       let query = supabase
         .from('products')
         .select('*')
-        .eq('is_active', true)
         .order('created_at', { ascending: false });
 
       // Role-based filtering: only show retailer/vendor products to clients
@@ -51,7 +50,11 @@ export const useProducts = () => {
       }
 
       if (retailerId) {
+        // For retailer management, show all their products (active and inactive)
         query = query.eq('retailer_id', retailerId);
+      } else {
+        // For public view, only show active products
+        query = query.eq('is_active', true);
       }
 
       const { data, error } = await query;
@@ -88,6 +91,7 @@ export const useProducts = () => {
         .from('products')
         .insert({
           ...productData,
+          currency: 'KES', // Force KES currency
           retailer_id: user.id,
           // Note: created_by_role is set automatically by database trigger
         } as any) // Type assertion to bypass TypeScript until types refresh
@@ -135,10 +139,8 @@ export const useProducts = () => {
         description: "Product updated successfully",
       });
 
-      // Refresh products list
-      if (user) {
-        fetchProducts(user.id);
-      }
+      // Refresh products list with current user's ID to show their products including updated ones
+      await fetchProducts(user?.id);
 
       return true;
     } catch (error) {
@@ -170,10 +172,8 @@ export const useProducts = () => {
         description: "Product deleted successfully",
       });
 
-      // Refresh products list
-      if (user) {
-        fetchProducts(user.id);
-      }
+      // Refresh products list with current user's ID to show their products including deleted ones
+      await fetchProducts(user?.id);
 
       return true;
     } catch (error) {
@@ -215,14 +215,10 @@ export const useProducts = () => {
   };
 
   useEffect(() => {
-    // For authenticated users, fetch only their products
-    // For public views, fetch all products
-    if (user) {
-      fetchProducts(user.id);
-    } else {
-      fetchProducts();
-    }
-  }, [user, fetchProducts]);
+    // Always fetch all products for shop view
+    // Only filter by user when specifically managing their own products
+    fetchProducts();
+  }, [fetchProducts]);
 
   // Add function to fetch manufacturer products for restock
   const fetchManufacturerProducts = useCallback(async () => {
