@@ -22,6 +22,8 @@ import {
 } from "lucide-react";
 import { useOrders } from "@/hooks/useOrders";
 import { useTopProducts } from "@/hooks/useTopProducts";
+import { LiveShoppingManager } from "@/components/retailer/LiveShoppingManager";
+import { LiveShoppingQuickStart } from "@/components/retailer/LiveShoppingQuickStart";
 
 
 
@@ -253,6 +255,12 @@ const recentOrdersMapped = orders.slice(0, 5).map(order => ({
 </Card>
 
       </div>
+
+      {/* Live Shopping Quick Start */}
+      <LiveShoppingQuickStart />
+
+      {/* Live Shopping Management Section */}
+      <LiveShoppingManager />
 
       {/* Quick Actions */}
       <Card>
