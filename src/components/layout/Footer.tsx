@@ -4,6 +4,8 @@ import { DynamicLogo } from '@/components/branding/DynamicLogo';
 import { useCMS } from '@/hooks/useCMS';
 import { FooterNewsletter } from './FooterNewsletter';
 import { SocialMediaIcons } from './SocialMediaIcons';
+import weconnectLogo  from '../../assets/weconnect.webp'
+import womenowned from '../../assets/womenowned.webp'
 
 export const Footer: React.FC = () => {
   const { footerContent, loading } = useCMS();
@@ -87,13 +89,24 @@ export const Footer: React.FC = () => {
           </div>
         );
 
-      case 'social_media':
+      case 'social_media': {
+        
+        const mappedLinks = (section.content?.links || []).map((l: any) => ({
+          platform: l.name?.trim().toLowerCase() || "",
+          url: l.link,
+          text: l.name,
+        }));
+
+        console.log("Footer social links mapped:", mappedLinks);
+
         return (
           <div key={sectionKey}>
             <h3 className="font-semibold text-lg mb-4">{section.title}</h3>
-            <SocialMediaIcons links={content?.links || []} />
+            <SocialMediaIcons links={mappedLinks} />
           </div>
         );
+      }
+      
 
       default:
         return null;
@@ -126,14 +139,45 @@ export const Footer: React.FC = () => {
         </div>
 
         {/* Social media section */}
-        <div className="border-t border-muted-foreground/20 mt-8 pt-8">
-          <div className="flex flex-col md:flex-row justify-between items-center">
-            {renderSection('social_media')}
-            <div className="text-sm mt-4 md:mt-0" style={{ color: '#344256' }}>
-              © {new Date().getFullYear()} Urembo Hub. All rights reserved!.
+        {/* <div className="border-t border-white mt-8 pt-8">
+          <div className="space-y-6">
+            <div className="flex justify-start gap-4">
+              <img src={ weconnectLogo } alt="WeConnect" className="w-[180px] md:w-[250px] h-auto" />
+              <img src={ womenowned } alt="Women Owned" className="w-[180px] md:w-[250px] h-auto" />
+            </div>
+            <div className="flex flex-col md:flex-row justify-between items-center">
+              {renderSection('social_media')}
+              <div className="text-sm mt-4 md:mt-0" style={{ color: '#344256' }}>
+                © {new Date().getFullYear()} Urembo Hub. All rights reserved.
+              </div>
+            </div> 
+          </div>
+        </div> */}
+        <div className="border-t border-white/20 mt-8 pt-8">
+          <div className="space-y-6">
+
+            {/* ===== First Section: Logos + Social Media Side by Side ===== */}
+            <div className="flex flex-col md:flex-row justify-between items-center gap-6">
+              {/* Logos */}
+              <div className="flex gap-4">
+                <img src={weconnectLogo} alt="WeConnect" className="w-[180px] md:w-[250px] h-auto" />
+                <img src={womenowned} alt="Women Owned" className="w-[180px] md:w-[250px] h-auto" />
+              </div>
+
+              
+              {/* Social Media */}
+              <div className="mt-4 md:mt-0">
+                {renderSection("social_media")}
+              </div>
+            </div>
+
+            {/* ===== Second Section: Copyright ===== */}
+            <div className="text-sm text-center md:text-start" style={{ color: "#344256" }}>
+              © {new Date().getFullYear()} Urembo Hub. All rights reserved.
             </div>
           </div>
         </div>
+
       </div>
     </footer>
   );

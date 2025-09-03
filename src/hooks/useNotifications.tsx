@@ -1,4 +1,6 @@
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useEffect } from 'react';
+import { supabase } from '@/integrations/supabase/client';
+import { useAuth } from '@/contexts/AuthContext';
 import { toast } from '@/hooks/use-toast';
 
 export interface Notification {
@@ -9,6 +11,7 @@ export interface Notification {
   type: 'info' | 'success' | 'warning' | 'error';
   read: boolean;
   action_url?: string;
+  metadata?: any;
   created_at: string;
   updated_at: string;
 }
@@ -19,72 +22,58 @@ export interface CreateNotificationData {
   message: string;
   type: 'info' | 'success' | 'warning' | 'error';
   action_url?: string;
+  metadata?: any;
 }
 
-// Mock notifications for demonstration
-const mockNotifications: Notification[] = [
-  {
-    id: '1',
-    user_id: 'user1',
-    title: 'New Order Received',
-    message: 'You have received a new order for your product',
-    type: 'success',
-    read: false,
-    action_url: '/orders/123',
-    created_at: new Date().toISOString(),
-    updated_at: new Date().toISOString(),
-  },
-  {
-    id: '2',
-    user_id: 'user1',
-    title: 'Appointment Reminder',
-    message: 'You have an appointment scheduled for tomorrow at 2 PM',
-    type: 'info',
-    read: false,
-    action_url: '/appointments/456',
-    created_at: new Date(Date.now() - 3600000).toISOString(),
-    updated_at: new Date(Date.now() - 3600000).toISOString(),
-  },
-  {
-    id: '3',
-    user_id: 'user1',
-    title: 'Payment Received',
-    message: 'Payment of $125.00 has been processed successfully',
-    type: 'success',
-    read: true,
-    created_at: new Date(Date.now() - 7200000).toISOString(),
-    updated_at: new Date(Date.now() - 7200000).toISOString(),
-  },
-];
-
 export const useNotifications = () => {
-  const [notifications, setNotifications] = useState<Notification[]>(mockNotifications);
+  const { user } = useAuth();
+  const [notifications, setNotifications] = useState<Notification[]>([]);
   const [loading, setLoading] = useState(false);
-  const [unreadCount, setUnreadCount] = useState(
-    mockNotifications.filter(n => !n.read).length
-  );
+  const [unreadCount, setUnreadCount] = useState(0);
 
   const fetchNotifications = useCallback(async (limit: number = 50) => {
+    if (!user) return;
+    
     setLoading(true);
     try {
-      // Simulate API call delay
-      await new Promise(resolve => setTimeout(resolve, 1000));
-      
-      // In a real implementation, this would fetch from the database
-      setNotifications(mockNotifications);
-      
-      const unread = mockNotifications.filter(n => !n.read).length;
+      const { data, error } = await supabase
+        .from('notifications')
+        .select('*')
+        .eq('user_id', user.id)
+        .order('created_at', { ascending: false })
+        .limit(limit);
+
+      if (error) throw error;
+
+      const typedData = (data || []).map(item => ({
+        ...item,
+        type: item.type as 'info' | 'success' | 'warning' | 'error'
+      }));
+      setNotifications(typedData);
+      const unread = typedData.filter(n => !n.read).length;
       setUnreadCount(unread);
       
     } catch (error) {
       console.error('Error fetching notifications:', error);
+      toast({
+        title: "Error",
+        description: "Failed to fetch notifications",
+        variant: "destructive",
+      });
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [user]);
 
   const markAsRead = useCallback(async (notificationId: string) => {
     try {
+      const { error } = await supabase
+        .from('notifications')
+        .update({ read: true })
+        .eq('id', notificationId);
+
+      if (error) throw error;
+
       // Update local state
       setNotifications(prev => 
         prev.map(n => 
@@ -139,33 +128,85 @@ export const useNotifications = () => {
     }
   }, [notifications]);
 
-  const createNotification = useCallback(async (data: CreateNotificationData) => {
-    try {
-      const newNotification: Notification = {
-        id: Date.now().toString(),
+const createNotification = useCallback(async (data: CreateNotificationData) => {
+  try {
+    const { data: inserted, error } = await supabase
+      .from("notifications")
+      .insert({
         ...data,
         read: false,
-        created_at: new Date().toISOString(),
-        updated_at: new Date().toISOString(),
-      };
-      
-      setNotifications(prev => [newNotification, ...prev]);
-      setUnreadCount(prev => prev + 1);
-      
-      return true;
-    } catch (error) {
-      console.error('Error creating notification:', error);
-      return false;
-    }
-  }, []);
+      })
+      .select()
+      .single();
+
+    if (error) throw error;
+
+    const newNotification: Notification = {
+      ...inserted,
+      type: inserted.type as 'info' | 'success' | 'warning' | 'error',
+    };
+
+    setNotifications(prev => [newNotification, ...prev]);
+    setUnreadCount(prev => prev + 1);
+
+    return true;
+  } catch (error) {
+    console.error("Error creating notification:", error);
+    return false;
+  }
+}, []);
+
 
   const subscribeToNotifications = useCallback(() => {
-    // In a real implementation, this would set up WebSocket or Server-Sent Events
-    // For now, we'll just return a cleanup function
+    if (!user) return () => {};
+
+    console.log('Setting up real-time notifications for user:', user.id);
+    
+    const channel = supabase
+      .channel('notifications')
+      .on(
+        'postgres_changes',
+        {
+          event: 'INSERT',
+          schema: 'public',
+          table: 'notifications',
+          filter: `user_id=eq.${user.id}`
+        },
+        (payload) => {
+          console.log('New notification received:', payload.new);
+          const newNotification = payload.new as Notification;
+          setNotifications(prev => [newNotification, ...prev]);
+          setUnreadCount(prev => prev + 1);
+          
+          // Show toast notification
+          toast({
+            title: newNotification.title,
+            description: newNotification.message,
+          });
+        }
+      )
+      .on(
+        'postgres_changes',
+        {
+          event: 'UPDATE',
+          schema: 'public',
+          table: 'notifications',
+          filter: `user_id=eq.${user.id}`
+        },
+        (payload) => {
+          const updatedNotification = payload.new as Notification;
+          setNotifications(prev => 
+            prev.map(n => n.id === updatedNotification.id ? updatedNotification : n)
+          );
+        }
+      )
+      .subscribe();
+
     return () => {
-      console.log('Unsubscribed from notifications');
+      console.log('Unsubscribing from notifications');
+      supabase.removeChannel(channel);
     };
-  }, []);
+  }, [user]);
 
   // Helper function to create common notification types
   const createAppointmentNotification = useCallback(async (
@@ -241,6 +282,15 @@ export const useNotifications = () => {
       action_url: `/orders/${orderId}`,
     });
   }, [createNotification]);
+
+  // Set up real-time subscription
+  useEffect(() => {
+    const unsubscribe = subscribeToNotifications();
+    if (user) {
+      fetchNotifications();
+    }
+    return unsubscribe;
+  }, [user, subscribeToNotifications, fetchNotifications]);
 
   return {
     notifications,

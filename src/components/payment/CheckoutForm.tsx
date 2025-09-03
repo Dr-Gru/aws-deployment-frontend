@@ -97,7 +97,8 @@ export const CheckoutForm = () => {
         quantity: item.quantity,
         vendor_id: item.vendor_id,
         staff_id: item.staff_id,
-        appointment_date: item.appointment_date,
+        // Ensure appointment_date is always set for services
+        appointment_date: item.appointment_date || (item.type === 'service' ? new Date().toISOString() : undefined),
         duration_minutes: item.duration_minutes,
         currency: currency
       }));

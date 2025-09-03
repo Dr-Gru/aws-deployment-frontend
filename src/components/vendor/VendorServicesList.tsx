@@ -10,6 +10,8 @@ import { ServiceFormModal } from '@/components/services/ServiceFormModal';
 import { toast } from '@/hooks/use-toast';
 import { Edit, Eye, Trash2, Star, MessageSquare, Plus } from 'lucide-react';
 import { ReviewSummary } from '@/components/reviews/ReviewSummary';
+import { formatCurrency } from '@/data/currencies';
+
 
 export const VendorServicesList = () => {
   const { user } = useAuth();
@@ -156,7 +158,7 @@ export const VendorServicesList = () => {
                         </div>
                         <div className="text-right">
                           <p className="text-lg font-bold">
-                            ${service.price} {service.currency}
+                            {service.currency} {service.price}
                           </p>
                           <p className="text-sm text-muted-foreground">
                             {service.duration_minutes} min

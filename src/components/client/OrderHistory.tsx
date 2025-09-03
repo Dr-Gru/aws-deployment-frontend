@@ -24,6 +24,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
+import { formatPrice } from '@/utils/formatPrice';
 
 export const OrderHistory = () => {
   const { orders, loading } = useEnhancedOrders();
@@ -167,7 +168,7 @@ export const OrderHistory = () => {
                   </div>
                   <div className="flex items-center space-x-4">
                     <div className="text-right">
-                      <p className="font-semibold">${order.total_amount.toFixed(2)}</p>
+                      <p className="font-semibold">{formatPrice(order.total_amount)}</p>
                       <p className="text-sm text-muted-foreground">{order.currency}</p>
                     </div>
                     <Button variant="outline" size="sm" onClick={() => handleViewDetails(order)}>
@@ -252,7 +253,7 @@ export const OrderHistory = () => {
                           <p className="text-xs text-muted-foreground">Qty: {item.quantity}</p>
                         </div>
                       </div>
-                      <p className="font-medium">${item.total_price.toFixed(2)}</p>
+                      <p className="font-medium">{formatPrice(item.total_price)}</p>
                     </div>
                   ))}
                 </div>
@@ -277,7 +278,7 @@ export const OrderHistory = () => {
                 <h4 className="font-medium mb-2">Order Total</h4>
                 <div className="flex justify-between font-semibold">
                   <span>Total:</span>
-                  <span>${selectedOrder.total_amount.toFixed(2)}</span>
+                  <span>{formatPrice(selectedOrder.total_amount)}</span>
                 </div>
               </div>
 

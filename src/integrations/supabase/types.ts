@@ -1276,6 +1276,20 @@ export type Database = {
             referencedRelation: "flash_sales"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "flash_sale_items_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "flash_sale_items_service_id_fkey"
+            columns: ["service_id"]
+            isOneToOne: false
+            referencedRelation: "services"
+            referencedColumns: ["id"]
+          },
         ]
       }
       flash_sale_requests: {
@@ -1422,7 +1436,15 @@ export type Database = {
           title?: string
           updated_at?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "flash_sales_partner_id_fkey"
+            columns: ["partner_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       live_session_analytics: {
         Row: {
@@ -1747,6 +1769,45 @@ export type Database = {
           updated_at?: string
           user_id?: string
           whatsapp_notifications?: boolean | null
+        }
+        Relationships: []
+      }
+      notifications: {
+        Row: {
+          action_url: string | null
+          created_at: string
+          id: string
+          message: string
+          metadata: Json | null
+          read: boolean
+          title: string
+          type: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          action_url?: string | null
+          created_at?: string
+          id?: string
+          message: string
+          metadata?: Json | null
+          read?: boolean
+          title: string
+          type?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          action_url?: string | null
+          created_at?: string
+          id?: string
+          message?: string
+          metadata?: Json | null
+          read?: boolean
+          title?: string
+          type?: string
+          updated_at?: string
+          user_id?: string
         }
         Relationships: []
       }
@@ -2661,7 +2722,15 @@ export type Database = {
           tags?: string[] | null
           updated_at?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "products_retailer_id_fkey"
+            columns: ["retailer_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       profiles: {
         Row: {
@@ -2892,7 +2961,7 @@ export type Database = {
           vendor_id: string
         }
         Insert: {
-          appointment_date: string
+          appointment_date?: string
           created_at?: string
           currency?: string
           duration_minutes: number
@@ -3113,6 +3182,107 @@ export type Database = {
           },
         ]
       }
+      shipment_status_updates: {
+        Row: {
+          id: string
+          location: string | null
+          metadata: Json | null
+          notes: string | null
+          previous_status: Database["public"]["Enums"]["shipment_status"] | null
+          shipment_id: string
+          status: Database["public"]["Enums"]["shipment_status"]
+          updated_at: string
+          updated_by: string
+        }
+        Insert: {
+          id?: string
+          location?: string | null
+          metadata?: Json | null
+          notes?: string | null
+          previous_status?:
+            | Database["public"]["Enums"]["shipment_status"]
+            | null
+          shipment_id: string
+          status: Database["public"]["Enums"]["shipment_status"]
+          updated_at?: string
+          updated_by: string
+        }
+        Update: {
+          id?: string
+          location?: string | null
+          metadata?: Json | null
+          notes?: string | null
+          previous_status?:
+            | Database["public"]["Enums"]["shipment_status"]
+            | null
+          shipment_id?: string
+          status?: Database["public"]["Enums"]["shipment_status"]
+          updated_at?: string
+          updated_by?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "shipment_status_updates_shipment_id_fkey"
+            columns: ["shipment_id"]
+            isOneToOne: false
+            referencedRelation: "shipments"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      shipments: {
+        Row: {
+          actual_delivery_date: string | null
+          created_at: string
+          created_by: string
+          delivery_address: Json | null
+          delivery_notes: string | null
+          delivery_partner: string
+          estimated_delivery_date: string | null
+          id: string
+          order_id: string
+          shipment_number: string
+          tracking_number: string | null
+          updated_at: string
+        }
+        Insert: {
+          actual_delivery_date?: string | null
+          created_at?: string
+          created_by: string
+          delivery_address?: Json | null
+          delivery_notes?: string | null
+          delivery_partner: string
+          estimated_delivery_date?: string | null
+          id?: string
+          order_id: string
+          shipment_number: string
+          tracking_number?: string | null
+          updated_at?: string
+        }
+        Update: {
+          actual_delivery_date?: string | null
+          created_at?: string
+          created_by?: string
+          delivery_address?: Json | null
+          delivery_notes?: string | null
+          delivery_partner?: string
+          estimated_delivery_date?: string | null
+          id?: string
+          order_id?: string
+          shipment_number?: string
+          tracking_number?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "shipments_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       staff: {
         Row: {
           bio: string | null
@@ -3182,6 +3352,47 @@ export type Database = {
         }
         Relationships: []
       }
+      ticket_audit_logs: {
+        Row: {
+          action_type: string
+          id: string
+          metadata: Json | null
+          new_value: string | null
+          performed_at: string
+          performed_by: string
+          previous_value: string | null
+          ticket_id: string
+        }
+        Insert: {
+          action_type: string
+          id?: string
+          metadata?: Json | null
+          new_value?: string | null
+          performed_at?: string
+          performed_by: string
+          previous_value?: string | null
+          ticket_id: string
+        }
+        Update: {
+          action_type?: string
+          id?: string
+          metadata?: Json | null
+          new_value?: string | null
+          performed_at?: string
+          performed_by?: string
+          previous_value?: string | null
+          ticket_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ticket_audit_logs_ticket_id_fkey"
+            columns: ["ticket_id"]
+            isOneToOne: false
+            referencedRelation: "tickets"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       ticket_categories: {
         Row: {
           color: string | null
@@ -3214,6 +3425,47 @@ export type Database = {
           updated_at?: string
         }
         Relationships: []
+      }
+      ticket_conversations: {
+        Row: {
+          attachments: Json | null
+          created_at: string
+          created_by: string
+          id: string
+          is_internal: boolean
+          message: string
+          ticket_id: string
+          updated_at: string
+        }
+        Insert: {
+          attachments?: Json | null
+          created_at?: string
+          created_by: string
+          id?: string
+          is_internal?: boolean
+          message: string
+          ticket_id: string
+          updated_at?: string
+        }
+        Update: {
+          attachments?: Json | null
+          created_at?: string
+          created_by?: string
+          id?: string
+          is_internal?: boolean
+          message?: string
+          ticket_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ticket_conversations_ticket_id_fkey"
+            columns: ["ticket_id"]
+            isOneToOne: false
+            referencedRelation: "tickets"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       ticket_responses: {
         Row: {
@@ -3266,11 +3518,16 @@ export type Database = {
           created_at: string
           created_by: string
           description: string
+          due_date: string | null
+          escalated_at: string | null
+          feedback: string | null
           id: string
+          last_activity_at: string | null
           metadata: Json | null
           order_id: string | null
           priority: string
           resolved_at: string | null
+          satisfaction_rating: number | null
           status: string
           tags: string[] | null
           ticket_number: string
@@ -3286,11 +3543,16 @@ export type Database = {
           created_at?: string
           created_by: string
           description: string
+          due_date?: string | null
+          escalated_at?: string | null
+          feedback?: string | null
           id?: string
+          last_activity_at?: string | null
           metadata?: Json | null
           order_id?: string | null
           priority?: string
           resolved_at?: string | null
+          satisfaction_rating?: number | null
           status?: string
           tags?: string[] | null
           ticket_number: string
@@ -3306,11 +3568,16 @@ export type Database = {
           created_at?: string
           created_by?: string
           description?: string
+          due_date?: string | null
+          escalated_at?: string | null
+          feedback?: string | null
           id?: string
+          last_activity_at?: string | null
           metadata?: Json | null
           order_id?: string | null
           priority?: string
           resolved_at?: string | null
+          satisfaction_rating?: number | null
           status?: string
           tags?: string[] | null
           ticket_number?: string
@@ -3555,6 +3822,10 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: string
       }
+      generate_shipment_number: {
+        Args: Record<PropertyKey, never>
+        Returns: string
+      }
       generate_slug: {
         Args: { input_text: string }
         Returns: string
@@ -3680,6 +3951,14 @@ export type Database = {
         | "completed"
         | "failed"
         | "refunded"
+      shipment_status:
+        | "pending"
+        | "dispatched"
+        | "in_transit"
+        | "out_for_delivery"
+        | "delivered"
+        | "failed_delivery"
+        | "returned"
       user_role: "client" | "vendor" | "retailer" | "admin" | "manufacturer"
     }
     CompositeTypes: {
@@ -3878,6 +4157,15 @@ export const Constants = {
         "completed",
         "failed",
         "refunded",
+      ],
+      shipment_status: [
+        "pending",
+        "dispatched",
+        "in_transit",
+        "out_for_delivery",
+        "delivered",
+        "failed_delivery",
+        "returned",
       ],
       user_role: ["client", "vendor", "retailer", "admin", "manufacturer"],
     },

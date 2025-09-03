@@ -64,19 +64,8 @@ export const useEnhancedOrders = () => {
         `)
         .order('created_at', { ascending: false });
 
-      // Filter based on user role
-      if (userProfile?.role === 'retailer') {
-        // Show orders for products from this retailer
-        query = query.or(`retailer_id.eq.${user.id},order_items.products.retailer_id.eq.${user.id}`);
-      } else if (userProfile?.role === 'client') {
-        // Show orders made by this client
-        query = query.eq('user_id', user.id);
-      } else if (userProfile?.role === 'admin') {
-        // Show all orders for admin
-      } else {
-        // For other roles, show orders they created
-        query = query.eq('user_id', user.id);
-      }
+      // No filtering at the query level - we'll filter after fetching
+      // to handle complex joins properly
 
       const { data, error } = await query;
 
@@ -84,8 +73,37 @@ export const useEnhancedOrders = () => {
         throw new Error(error.message);
       }
 
-      // Transform data to match expected structure
-      const transformedData = (data || []).map((order: any) => ({
+      // Transform and filter data based on user role
+      let filteredData = data || [];
+
+      if (userProfile?.role === 'retailer') {
+        // Show orders containing products from this retailer
+        filteredData = filteredData.filter(order => 
+          order.order_items?.some((item: any) => 
+            item.products?.retailer_id === user.id
+          )
+        );
+      } else if (userProfile?.role === 'vendor') {
+        // For vendors, get orders that have service appointments for this vendor
+        const { data: vendorAppointments } = await supabase
+          .from('service_appointments')
+          .select('order_id')
+          .eq('vendor_id', user.id);
+        
+        const orderIds = vendorAppointments?.map(va => va.order_id) || [];
+        
+        if (orderIds.length > 0) {
+          filteredData = filteredData.filter(order => orderIds.includes(order.id));
+        } else {
+          filteredData = [];
+        }
+      } else if (userProfile?.role === 'client') {
+        // Show orders made by this client
+        filteredData = filteredData.filter(order => order.user_id === user.id);
+      }
+      // Admin sees all orders (no filtering needed)
+
+      const transformedData = filteredData.map((order: any) => ({
         ...order,
         client_profile: null, // We'll fetch this separately if needed
       }));

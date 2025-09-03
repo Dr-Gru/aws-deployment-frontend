@@ -12,6 +12,7 @@ import AnalyticsDashboard from '@/components/admin/AnalyticsDashboard';
 import SystemManagement from '@/components/admin/SystemManagement';
 import RealtimeNotifications from '@/components/admin/RealtimeNotifications';
 import { CMSDashboard } from '@/components/admin/CMSDashboard';
+import { FlashSaleManager } from '@/components/admin/FlashSaleManager';
 import { useAdminStats } from '@/hooks/useAdminStats';
 import { useGlobalCurrency } from '@/hooks/useGlobalCurrency';
 
@@ -176,6 +177,7 @@ const AdminDashboard = () => {
           <TabsTrigger value="verification">Business Verification</TabsTrigger>
           <TabsTrigger value="users">User Management</TabsTrigger>
           <TabsTrigger value="analytics">Analytics</TabsTrigger>
+          <TabsTrigger value="flash-sales">Flash Sales</TabsTrigger>
           <TabsTrigger value="system">System Management</TabsTrigger>
           <TabsTrigger value="notifications">Real-time Notifications</TabsTrigger>
           <TabsTrigger value="cms">Content Management</TabsTrigger>
@@ -293,6 +295,10 @@ const AdminDashboard = () => {
 
         <TabsContent value="analytics" className="space-y-4">
           <AnalyticsDashboard />
+        </TabsContent>
+
+        <TabsContent value="flash-sales" className="space-y-4">
+          <FlashSaleManager />
         </TabsContent>
 
         <TabsContent value="system" className="space-y-4">
