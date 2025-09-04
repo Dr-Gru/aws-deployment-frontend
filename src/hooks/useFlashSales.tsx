@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { toast } from '@/hooks/use-toast';
@@ -238,7 +238,7 @@ export const useFlashSales = () => {
     }
   };
 
-  const getActiveFlashSales = () => {
+  const getActiveFlashSales = useCallback(() => {
     const now = new Date();
     return flashSales.filter(sale => {
       const startDate = new Date(sale.start_date);
@@ -248,11 +248,11 @@ export const useFlashSales = () => {
              startDate <= now && 
              endDate >= now;
     });
-  };
+  }, [flashSales]);
 
-  const getFeaturedFlashSales = () => {
+  const getFeaturedFlashSales = useCallback(() => {
     return getActiveFlashSales().filter(sale => sale.is_featured);
-  };
+  }, [getActiveFlashSales]);
 
   useEffect(() => {
     fetchFlashSales();

@@ -1,4 +1,3 @@
-import { useEffect, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -7,23 +6,18 @@ import { useFlashSales } from '@/hooks/useFlashSales';
 import { formatPrice } from '@/utils/formatPrice';
 
 export const FlashSalesSection = () => {
-  const { getActiveFlashSales, loading } = useFlashSales();
-  const [activeFlashSales, setActiveFlashSales] = useState<any[]>([]);
-
-  useEffect(() => {
-    const sales = getActiveFlashSales();
-    setActiveFlashSales(sales.slice(0, 6)); // Show up to 6 flash sales
-  }, [getActiveFlashSales]);
-
-  // Re-fetch flash sales periodically to show newly created ones
-  useEffect(() => {
-    const interval = setInterval(() => {
-      const sales = getActiveFlashSales();
-      setActiveFlashSales(sales.slice(0, 6));
-    }, 10000); // Refresh every 10 seconds
-
-    return () => clearInterval(interval);
-  }, [getActiveFlashSales]);
+  const { flashSales, loading } = useFlashSales();
+  
+  // Filter active flash sales directly from the hook state
+  const activeFlashSales = flashSales.filter(sale => {
+    const now = new Date();
+    const startDate = new Date(sale.start_date);
+    const endDate = new Date(sale.end_date);
+    return sale.is_active && 
+           sale.status === 'active' && 
+           startDate <= now && 
+           endDate >= now;
+  }).slice(0, 6); // Show up to 6 flash sales
 
   if (loading || activeFlashSales.length === 0) return null;
 

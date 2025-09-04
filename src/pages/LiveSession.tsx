@@ -22,6 +22,7 @@ export default function LiveSession() {
   const [isLoading, setIsLoading] = useState(true);
   const [viewerCount, setViewerCount] = useState(0);
   const [activeTab, setActiveTab] = useState('stream');
+  const [participantRole, setParticipantRole] = useState<'viewer' | 'host'>('viewer');
 
   useEffect(() => {
     if (sessionId) {
@@ -88,9 +89,8 @@ export default function LiveSession() {
     );
   }
 
-  const isSessionOwner = user?.id === currentSession.retailer_id;
-  const [participantRole, setParticipantRole] = useState<'viewer' | 'host'>('viewer');
-  const isLive = currentSession.status === 'live';
+  const isSessionOwner = currentSession ? user?.id === currentSession.retailer_id : false;
+  const isLive = currentSession ? currentSession.status === 'live' : false;
   
   // Allow retailers to choose their role
   const canChooseRole = user?.role === 'retailer' || user?.role === 'vendor' || user?.role === 'manufacturer';
