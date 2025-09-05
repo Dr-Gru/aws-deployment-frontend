@@ -46,13 +46,13 @@ export const LiveShoppingQuickStart = () => {
         product_ids: products.slice(0, 5).map(p => p.id), // Include first 5 products
       };
 
-      const success = await createSession(sessionData);
-      if (success) {
+      const createdSession = await createSession(sessionData);
+      if (createdSession) {
         toast({
           title: "Session created!",
           description: "Your live shopping session has been created successfully",
         });
-        navigate('/live-shopping');
+        navigate(`/live-session/${createdSession.id}`);
       }
     } catch (error) {
       toast({

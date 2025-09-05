@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { toast } from '@/hooks/use-toast';
@@ -101,7 +101,17 @@ export const useFlashSales = () => {
       const { data, error } = await query;
 
       if (error) throw error;
-      setFlashSales((data as any) || []);
+      
+      // Use functional state update to avoid race conditions
+      setFlashSales(prevSales => {
+        const newSales = (data as any) || [];
+        // If fetching for a specific partner, merge with existing public sales
+        if (partnerId) {
+          const publicSales = prevSales.filter(sale => sale.partner_id !== partnerId);
+          return [...newSales, ...publicSales];
+        }
+        return newSales;
+      });
     } catch (error) {
       console.error('Error fetching flash sales:', error);
       // Don't show error toast for failed flash sales - bad UX
@@ -157,9 +167,11 @@ export const useFlashSales = () => {
         description: 'Flash sale created successfully',
       });
 
-      // Refresh flash sales list for current user AND public view
-      await fetchFlashSales(user.id);
-      await fetchFlashSales(); // Refresh public flash sales
+      // Refresh flash sales - fetch public sales first, then user's sales
+      await fetchFlashSales(); // Refresh public flash sales first
+      if (user.id) {
+        await fetchFlashSales(user.id); // Then refresh user's sales
+      }
       return true;
     } catch (error) {
       console.error('Error creating flash sale:', error);
@@ -226,7 +238,7 @@ export const useFlashSales = () => {
     }
   };
 
-  const getActiveFlashSales = () => {
+  const getActiveFlashSales = useCallback(() => {
     const now = new Date();
     return flashSales.filter(sale => {
       const startDate = new Date(sale.start_date);
@@ -236,11 +248,11 @@ export const useFlashSales = () => {
              startDate <= now && 
              endDate >= now;
     });
-  };
+  }, [flashSales]);
 
-  const getFeaturedFlashSales = () => {
+  const getFeaturedFlashSales = useCallback(() => {
     return getActiveFlashSales().filter(sale => sale.is_featured);
-  };
+  }, [getActiveFlashSales]);
 
   useEffect(() => {
     fetchFlashSales();
