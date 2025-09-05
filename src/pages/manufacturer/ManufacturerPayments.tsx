@@ -6,7 +6,6 @@ import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { CreditCard, DollarSign, Calendar, AlertTriangle, Plus, Settings } from 'lucide-react';
-import { formatPrice } from '@/utils/formatPrice';
 
 const ManufacturerPayments = () => {
   const [selectedMethod, setSelectedMethod] = useState('card');
@@ -108,7 +107,7 @@ const ManufacturerPayments = () => {
             <DollarSign className="h-4 w-4 text-green-600" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{formatPrice(totalCommissionDeducted)}</div>
+            <div className="text-2xl font-bold">${totalCommissionDeducted.toFixed(2)}</div>
             <p className="text-xs text-muted-foreground">Real-time deductions</p>
           </CardContent>
         </Card>

@@ -202,7 +202,7 @@ serve(async (req) => {
       timestamp: new Date().toISOString()
     });
     
-    // console.log('Received order creation request:', orderRequest);
+    console.log('Received order creation request:', orderRequest);
 
     // Validate required fields
     if (!orderRequest.customer_email || !orderRequest.cart_items || orderRequest.cart_items.length === 0) {
