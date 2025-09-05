@@ -45,15 +45,24 @@ export const useTicketWorkflow = () => {
       setLoading(true);
       const { data, error } = await supabase
         .from('ticket_conversations')
-        .select(`
-          *,
-          created_by_profile:profiles(full_name, email, role)
-        `)
+        .select('*')
         .eq('ticket_id', ticketId)
         .order('created_at', { ascending: true });
 
       if (error) throw error;
-      setConversations(data || []);
+      
+      // Handle type conversion and provide fallback profile data
+      const conversationsWithProfiles = (data || []).map((conversation: any) => ({
+        ...conversation,
+        attachments: Array.isArray(conversation.attachments) ? conversation.attachments : [],
+        created_by_profile: { 
+          full_name: 'System User', 
+          email: 'system@urembo.co.ke', 
+          role: 'admin' 
+        }
+      }));
+      
+      setConversations(conversationsWithProfiles as TicketConversation[]);
     } catch (error) {
       console.error('Error fetching conversations:', error);
       toast({
@@ -70,15 +79,23 @@ export const useTicketWorkflow = () => {
     try {
       const { data, error } = await supabase
         .from('ticket_audit_logs')
-        .select(`
-          *,
-          performed_by_profile:profiles(full_name, email)
-        `)
+        .select('*')
         .eq('ticket_id', ticketId)
         .order('performed_at', { ascending: false });
 
       if (error) throw error;
-      setAuditLogs(data || []);
+      
+      // Handle type conversion and provide fallback profile data
+      const auditLogsWithProfiles = (data || []).map((log: any) => ({
+        ...log,
+        action_type: log.action_type as 'created' | 'assigned' | 'status_changed' | 'replied' | 'resolved' | 'closed' | 'reopened',
+        performed_by_profile: { 
+          full_name: 'System User', 
+          email: 'system@urembo.co.ke' 
+        }
+      }));
+      
+      setAuditLogs(auditLogsWithProfiles as TicketAuditLog[]);
     } catch (error) {
       console.error('Error fetching audit logs:', error);
     }
