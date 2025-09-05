@@ -22,7 +22,6 @@ export default function LiveSession() {
   const [isLoading, setIsLoading] = useState(true);
   const [viewerCount, setViewerCount] = useState(0);
   const [activeTab, setActiveTab] = useState('stream');
-  const [participantRole, setParticipantRole] = useState<'viewer' | 'host'>('viewer');
 
   useEffect(() => {
     if (sessionId) {
@@ -89,12 +88,8 @@ export default function LiveSession() {
     );
   }
 
-  const isSessionOwner = currentSession ? user?.id === currentSession.retailer_id : false;
-  const isLive = currentSession ? currentSession.status === 'live' : false;
-  
-  // Allow retailers to choose their role
-  const canChooseRole = user?.role === 'retailer' || user?.role === 'vendor' || user?.role === 'manufacturer';
-  const isHost = isSessionOwner || (canChooseRole && participantRole === 'host');
+  const isHost = user?.id === currentSession.retailer_id;
+  const isLive = currentSession.status === 'live';
 
   const formatTime = (dateString: string) => {
     return new Date(dateString).toLocaleString('en-KE', {
@@ -129,38 +124,15 @@ export default function LiveSession() {
               </div>
             </div>
 
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-4 text-sm text-muted-foreground">
-                <div className="flex items-center gap-1">
-                  <Calendar className="h-4 w-4" />
-                  <span>{formatTime(currentSession.scheduled_start)}</span>
-                </div>
-                {currentSession.max_viewers && (
-                  <div className="flex items-center gap-1">
-                    <Users className="h-4 w-4" />
-                    <span>Max {currentSession.max_viewers} viewers</span>
-                  </div>
-                )}
+            <div className="flex items-center gap-4 text-sm text-muted-foreground">
+              <div className="flex items-center gap-1">
+                <Calendar className="h-4 w-4" />
+                <span>{formatTime(currentSession.scheduled_start)}</span>
               </div>
-              
-              {/* Role Selection for Business Users */}
-              {canChooseRole && !isSessionOwner && (
-                <div className="flex items-center gap-2">
-                  <span className="text-sm text-muted-foreground">Join as:</span>
-                  <Button
-                    variant={participantRole === 'viewer' ? "default" : "outline"}
-                    size="sm"
-                    onClick={() => setParticipantRole('viewer')}
-                  >
-                    Viewer
-                  </Button>
-                  <Button
-                    variant={participantRole === 'host' ? "default" : "outline"}
-                    size="sm"
-                    onClick={() => setParticipantRole('host')}
-                  >
-                    Co-Host
-                  </Button>
+              {currentSession.max_viewers && (
+                <div className="flex items-center gap-1">
+                  <Users className="h-4 w-4" />
+                  <span>Max {currentSession.max_viewers} viewers</span>
                 </div>
               )}
             </div>
