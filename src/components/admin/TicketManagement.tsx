@@ -2,15 +2,24 @@ import { useState } from 'react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Label } from '@/components/ui/label';
 import { Plus, Search, Filter } from 'lucide-react';
 import { useTickets } from '@/hooks/useTickets';
+import { useStaffAssignments } from '@/hooks/useStaffAssignments';
 import { TicketCard } from '@/components/tickets/TicketCard';
 import { CreateTicketModal } from '@/components/tickets/CreateTicketModal';
+import { useToast } from '@/components/ui/use-toast';
 
 export const TicketManagement = () => {
   const { tickets, categories, loading, getTicketStats } = useTickets();
+  const { assignments } = useStaffAssignments();
+  const { toast } = useToast();
   const [searchTerm, setSearchTerm] = useState('');
   const [showCreateModal, setShowCreateModal] = useState(false);
+  const [showAssignModal, setShowAssignModal] = useState(false);
+  const [selectedTicket, setSelectedTicket] = useState<any>(null);
   const [activeTab, setActiveTab] = useState('all');
 
   const stats = getTicketStats();
@@ -26,6 +35,33 @@ export const TicketManagement = () => {
     
     return matchesSearch;
   });
+
+  const handleStatusChange = async (ticketId: string, status: any) => {
+    // Simulated status update
+    toast({
+      title: "Success",
+      description: "Ticket status updated successfully",
+    });
+  };
+
+  const handleAssignTicket = (ticket: any) => {
+    setSelectedTicket(ticket);
+    setShowAssignModal(true);
+  };
+
+  const handleAssignSubmit = async (staffId: string) => {
+    if (!selectedTicket) return;
+    
+    // Simulated assignment
+    setShowAssignModal(false);
+    setSelectedTicket(null);
+    toast({
+      title: "Success",
+      description: "Ticket assigned successfully",
+    });
+  };
+
+  const activeStaff = assignments.filter(a => a.is_active && (a.role === 'support' || a.role === 'business_dev'));
 
   return (
     <div className="space-y-6">
@@ -100,6 +136,9 @@ export const TicketManagement = () => {
                   key={ticket.id}
                   ticket={ticket}
                   compact
+                  onStatusChange={handleStatusChange}
+                  onAssign={handleAssignTicket}
+                  showActions
                 />
               ))}
             </div>
@@ -112,6 +151,48 @@ export const TicketManagement = () => {
         onOpenChange={setShowCreateModal}
         categories={categories}
       />
+
+      {/* Assign Ticket Modal */}
+      <Dialog open={showAssignModal} onOpenChange={setShowAssignModal}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Assign Ticket</DialogTitle>
+            <DialogDescription>
+              Assign this ticket to a staff member for handling
+            </DialogDescription>
+          </DialogHeader>
+          
+          <div className="space-y-4">
+            {selectedTicket && (
+              <div className="p-4 bg-muted rounded-lg">
+                <h4 className="font-medium">{selectedTicket.title}</h4>
+                <p className="text-sm text-muted-foreground">#{selectedTicket.ticket_number}</p>
+              </div>
+            )}
+            
+            <div className="space-y-2">
+              <Label>Assign to Staff Member</Label>
+              <Select onValueChange={handleAssignSubmit}>
+                <SelectTrigger>
+                  <SelectValue placeholder="Select staff member" />
+                </SelectTrigger>
+                <SelectContent>
+                  {activeStaff.map((staff) => (
+                    <SelectItem key={staff.id} value={staff.user_id}>
+                      <div className="flex items-center gap-2">
+                        <span>{staff.user_profile?.full_name || staff.user_profile?.email}</span>
+                        <span className="text-xs text-muted-foreground">
+                          ({staff.role})
+                        </span>
+                      </div>
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };

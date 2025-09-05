@@ -75,8 +75,8 @@ export const LiveSessionList = ({
   };
 
   const handleStartSession = async (session: LiveShoppingSession) => {
-    // In a real implementation, this would integrate with a streaming service
-    const streamUrl = `https://stream.example.com/live/${session.id}`;
+    // Use correct live session URL
+    const streamUrl = `/live-session/${session.id}`;
     await updateSessionStatus(session.id, 'live', streamUrl);
   };
 
@@ -96,10 +96,8 @@ export const LiveSessionList = ({
   };
 
   const handleJoinSession = (session: LiveShoppingSession) => {
-    // In a real implementation, this would navigate to the live stream viewer
-    if (session.stream_url) {
-      window.open(session.stream_url, '_blank');
-    }
+    // Navigate to correct live session page
+    window.location.href = `/live-session/${session.id}`;
   };
 
   const handleCancelForm = () => {

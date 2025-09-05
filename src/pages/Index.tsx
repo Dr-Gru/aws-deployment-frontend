@@ -108,12 +108,12 @@ export default function Index() {
 
         {/* Ad Cards Section */}
         <AdCardsSection />
+      </div>
 
-        {/* Flash Deals Section */}
-        <DealsSection />
+      {/* Unified Flash Sales Section - Full Width */}
+      <FlashSalesSection />
 
-        {/* Flash Sales Section */}
-        <FlashSalesSection />
+      <div className="container mx-auto px-4 py-6 space-y-16">
 
         {/* Featured Sections */}
         <FeaturedSections />

@@ -5,10 +5,10 @@ import { Badge } from '@/components/ui/badge';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Plus, Shield, Users, Settings } from 'lucide-react';
 import { useStaffAssignments } from '@/hooks/useStaffAssignments';
+import { StaffForm } from '@/components/admin/StaffForm';
 
 export const StaffManagement = () => {
-  const { assignments, loading } = useStaffAssignments();
-  const [showCreateModal, setShowCreateModal] = useState(false);
+  const { assignments, loading, fetchAssignments } = useStaffAssignments();
 
   const activeAssignments = assignments.filter(a => a.is_active);
   const supportStaff = activeAssignments.filter(a => a.role === 'support');
@@ -25,10 +25,7 @@ export const StaffManagement = () => {
           <h2 className="text-2xl font-bold">Staff Management</h2>
           <p className="text-muted-foreground">Manage staff roles and permissions</p>
         </div>
-        <Button onClick={() => setShowCreateModal(true)}>
-          <Plus className="w-4 h-4 mr-2" />
-          Add Staff Member
-        </Button>
+        <StaffForm onSuccess={() => fetchAssignments()} />
       </div>
 
       {/* Stats Cards */}
@@ -74,10 +71,7 @@ export const StaffManagement = () => {
           <Card>
             <CardContent className="text-center py-8">
               <p className="text-muted-foreground mb-4">No staff members assigned yet</p>
-              <Button onClick={() => setShowCreateModal(true)}>
-                <Plus className="w-4 h-4 mr-2" />
-                Add First Staff Member
-              </Button>
+              <StaffForm onSuccess={() => fetchAssignments()} />
             </CardContent>
           </Card>
         ) : (
