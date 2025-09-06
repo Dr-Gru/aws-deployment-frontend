@@ -75,9 +75,12 @@ export const LiveSessionList = ({
   };
 
   const handleStartSession = async (session: LiveShoppingSession) => {
-    // Use correct live session URL
+    // Use correct live session URL and navigate there
     const streamUrl = `/live-session/${session.id}`;
-    await updateSessionStatus(session.id, 'live', streamUrl);
+    const success = await updateSessionStatus(session.id, 'live', streamUrl);
+    if (success) {
+      window.location.href = streamUrl;
+    }
   };
 
   const handleEndSession = async (session: LiveShoppingSession) => {

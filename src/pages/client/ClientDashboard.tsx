@@ -5,6 +5,7 @@ import { OrderHistory } from '@/components/client/OrderHistory';
 import { ServiceBookings } from '@/components/client/ServiceBookings';
 import { ReviewsManagement } from '@/components/client/ReviewsManagement';
 import { WishlistManagement } from '@/components/client/WishlistManagement';
+import { OrderTrackingWidget } from '@/components/orders/OrderTrackingWidget';
 import { ProfileSettings } from '@/components/client/ProfileSettings';
 import TicketSubmission from '@/components/client/TicketSubmission';
 import { ShoppingBag, Calendar, MessageSquare, Heart, User, HelpCircle } from 'lucide-react';
@@ -65,7 +66,8 @@ const ClientDashboard = () => {
           </TabsContent>
 
           <TabsContent value="wishlist" className="mt-6">
-            <WishlistManagement />
+        <OrderTrackingWidget />
+        <WishlistManagement />
           </TabsContent>
 
           <TabsContent value="profile" className="mt-6">
