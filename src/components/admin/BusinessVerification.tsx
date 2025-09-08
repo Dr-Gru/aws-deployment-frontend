@@ -1,7 +1,8 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useOnboarding } from '@/hooks/useOnboarding';
 import { useBusinessVerificationStats } from '@/hooks/useBusinessVerificationStats';
+import { userService, User } from '@/services';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -32,21 +33,8 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 
-interface BusinessProfile {
-  id: string;
-  email: string;
-  full_name: string | null;
-  business_name: string | null;
-  business_description: string | null;
-  business_address: string | null;
-  business_phone: string | null;
-  phone: string | null;
-  role: string;
-  is_verified: boolean;
-  onboarding_status: string;
-  created_at: string;
-  updated_at: string;
-}
+// Business is an alias for User type
+type Business = User;
 
 interface VerificationAction {
   id: string;
@@ -59,8 +47,8 @@ interface VerificationAction {
 }
 
 const BusinessVerification = () => {
-  const [businesses, setBusinesses] = useState<BusinessProfile[]>([]);
-  const [filteredBusinesses, setFilteredBusinesses] = useState<BusinessProfile[]>([]);
+  const [businesses, setBusinesses] = useState<Business[]>([]);
+  const [filteredBusinesses, setFilteredBusinesses] = useState<Business[]>([]);
   const [verificationActions, setVerificationActions] = useState<VerificationAction[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
@@ -68,7 +56,7 @@ const BusinessVerification = () => {
   const [roleFilter, setRoleFilter] = useState<string>('all');
   
   // Dialog states
-  const [selectedBusiness, setSelectedBusiness] = useState<BusinessProfile | null>(null);
+  const [selectedBusiness, setSelectedBusiness] = useState<Business | null>(null);
   const [reviewDialogOpen, setReviewDialogOpen] = useState(false);
   const [historyDialogOpen, setHistoryDialogOpen] = useState(false);
   
@@ -84,25 +72,19 @@ const BusinessVerification = () => {
   // Business verification stats
   const { stats: verificationStats, loading: statsLoading, refetch: refetchStats } = useBusinessVerificationStats();
 
-  useEffect(() => {
-    fetchBusinesses();
-    fetchVerificationActions();
-  }, []);
-
-  useEffect(() => {
-    filterBusinesses();
-  }, [businesses, searchTerm, statusFilter, roleFilter]);
-
   const fetchBusinesses = async () => {
     try {
-      const { data, error } = await supabase
-        .from('profiles')
-        .select('*')
-        .in('role', ['vendor', 'retailer', 'manufacturer'])
-        .order('created_at', { ascending: false });
-
-      if (error) throw error;
-      setBusinesses(data || []);
+      const response = await userService.getUnverifiedUsers();
+      if (response.success && response.data) {
+        // Filter to only include business roles (vendor, retailer, manufacturer)
+        const businessUsers = response.data.filter(user => 
+          ['vendor', 'retailer', 'manufacturer'].includes(user.role)
+        );
+        setBusinesses(businessUsers);
+      } else {
+        console.error('Error fetching businesses:', response.error);
+        toast.error('Failed to fetch business accounts');
+      }
     } catch (error) {
       console.error('Error fetching businesses:', error);
       toast.error('Failed to fetch business accounts');
@@ -121,15 +103,15 @@ const BusinessVerification = () => {
     }
   };
 
-  const filterBusinesses = () => {
+  const filterBusinesses = useCallback(() => {
     let filtered = businesses;
 
     // Search filter
     if (searchTerm) {
       filtered = filtered.filter(business =>
-        business.business_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        business.businessName?.toLowerCase().includes(searchTerm.toLowerCase()) ||
         business.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        business.full_name?.toLowerCase().includes(searchTerm.toLowerCase())
+        business.fullName?.toLowerCase().includes(searchTerm.toLowerCase())
       );
     }
 
@@ -137,15 +119,15 @@ const BusinessVerification = () => {
     if (statusFilter === 'pending') {
       // Show users who need review: pending, submitted, revision_requested, rejected
       filtered = filtered.filter(business => 
-        business.onboarding_status === 'pending' || 
-        business.onboarding_status === 'submitted' ||
-        business.onboarding_status === 'revision_requested' ||
-        business.onboarding_status === 'rejected'
+        business.onboardingStatus === 'pending' || 
+        business.onboardingStatus === 'submitted' ||
+        business.onboardingStatus === 'revision_requested' ||
+        business.onboardingStatus === 'rejected'
       );
     } else if (statusFilter === 'verified') {
       // Show only fully approved and verified users
       filtered = filtered.filter(business => 
-        business.onboarding_status === 'approved' && business.is_verified
+        business.onboardingStatus === 'approved' && business.isVerified
       );
     }
 
@@ -155,7 +137,16 @@ const BusinessVerification = () => {
     }
 
     setFilteredBusinesses(filtered);
-  };
+  }, [businesses, searchTerm, statusFilter, roleFilter]);
+
+  useEffect(() => {
+    fetchBusinesses();
+    fetchVerificationActions();
+  }, []);
+
+  useEffect(() => {
+    filterBusinesses();
+  }, [filterBusinesses]);
 
   const handleVerificationAction = async () => {
     if (!selectedBusiness || !reason.trim()) {
@@ -163,36 +154,21 @@ const BusinessVerification = () => {
       return;
     }
 
-    // Process verification action
-
     setSubmitting(true);
     try {
-      // Use the proper RPC function to update onboarding status
-      const { error: updateError } = await supabase.rpc('update_user_onboarding_status', {
-        target_user_id: selectedBusiness.id,
-        new_status: actionType,
-        admin_notes: adminNotes,
-        rejection_reason: actionType === 'rejected' ? reason : null
-      });
-
-      if (updateError) {
-        console.error('Error calling update_user_onboarding_status RPC:', updateError);
-        throw updateError;
+      let response;
+      
+      // Use user service to update onboarding status
+      if (actionType === 'approved') {
+        response = await userService.approveUser(selectedBusiness.id);
+      } else if (actionType === 'rejected') {
+        response = await userService.rejectUser(selectedBusiness.id);
+      } else if (actionType === 'revision_requested') {
+        response = await userService.requestRevision(selectedBusiness.id);
       }
 
-      // Also update is_verified for backward compatibility
-      if (actionType === 'approved') {
-        const { error: verificationError } = await supabase
-          .from('profiles')
-          .update({ 
-            is_verified: true,
-            updated_at: new Date().toISOString()
-          })
-          .eq('id', selectedBusiness.id);
-
-        if (verificationError) {
-          console.error('Error updating is_verified:', verificationError);
-        }
+      if (!response || !response.success) {
+        throw new Error(response?.error || 'Failed to update user status');
       }
 
       // Send status notification email to the user
@@ -201,9 +177,9 @@ const BusinessVerification = () => {
           body: {
             user_id: selectedBusiness.id,
             user_email: selectedBusiness.email,
-            user_name: selectedBusiness.full_name,
+            user_name: selectedBusiness.fullName,
             user_role: selectedBusiness.role,
-            business_name: selectedBusiness.business_name,
+            business_name: selectedBusiness.businessName,
             status: actionType,
             rejection_reason: actionType === 'rejected' ? reason : actionType === 'revision_requested' ? reason : undefined,
             admin_notes: adminNotes
@@ -246,17 +222,17 @@ const BusinessVerification = () => {
     }
   };
 
-  const handleReviewBusiness = async (business: BusinessProfile) => {
+  const handleReviewBusiness = async (business: Business) => {
     setSelectedBusiness(business);
     
     // Fetch onboarding requirements and submissions for this business
-    await fetchRequirements(business.role as any);
+    await fetchRequirements(business.role as 'vendor' | 'retailer' | 'manufacturer');
     await fetchSubmissions(business.id);
     
     setReviewDialogOpen(true);
   };
 
-  const handleViewHistory = (business: BusinessProfile) => {
+  const handleViewHistory = (business: Business) => {
     setSelectedBusiness(business);
     setHistoryDialogOpen(true);
   };
@@ -412,8 +388,8 @@ const BusinessVerification = () => {
                   <TableRow key={business.id}>
                     <TableCell>
                       <div>
-                        <div className="font-medium">{business.business_name || 'No business name'}</div>
-                        <div className="text-sm text-muted-foreground">{business.full_name || business.email}</div>
+                        <div className="font-medium">{business.businessName || 'No business name'}</div>
+                        <div className="text-sm text-muted-foreground">{business.fullName || business.email}</div>
                       </div>
                     </TableCell>
                     <TableCell>
@@ -423,18 +399,18 @@ const BusinessVerification = () => {
                     </TableCell>
                     <TableCell>
                       <OnboardingStatusBadge 
-                        status={business.onboarding_status} 
+                        status={business.onboardingStatus} 
                         size="sm"
                       />
                     </TableCell>
                     <TableCell>
-                      {new Date(business.created_at).toLocaleDateString()}
+                      {new Date(business.createdAt).toLocaleDateString()}
                     </TableCell>
                     <TableCell>
                       <div className="text-sm">
                         <div>{business.email}</div>
-                        {business.business_phone && (
-                          <div className="text-muted-foreground">{business.business_phone}</div>
+                        {business.businessPhone && (
+                          <div className="text-muted-foreground">{business.businessPhone}</div>
                         )}
                       </div>
                     </TableCell>
@@ -493,36 +469,36 @@ const BusinessVerification = () => {
                             <Building className="h-5 w-5 text-muted-foreground flex-shrink-0" />
                             <div className="min-w-0 flex-1">
                               <div className="font-medium text-base truncate">
-                                {selectedBusiness.business_name || 'No business name'}
+                                {selectedBusiness.businessName || 'No business name'}
                               </div>
                               <div className="flex items-center gap-2">
                                 <span className="text-sm text-muted-foreground capitalize">
                                   {selectedBusiness.role.charAt(0).toUpperCase() + selectedBusiness.role.slice(1)}
                                 </span>
                                 <OnboardingStatusBadge 
-                                  status={selectedBusiness.onboarding_status} 
+                                  status={selectedBusiness.onboardingStatus} 
                                   size="sm"
                                 />
                               </div>
                             </div>
                           </div>
                           
-                          {selectedBusiness.business_description && (
+                          {selectedBusiness.businessDescription && (
                             <div className="space-y-2">
                               <Label className="text-sm font-medium">Description</Label>
                               <p className="text-sm text-muted-foreground leading-relaxed">
-                                {selectedBusiness.business_description}
+                                {selectedBusiness.businessDescription}
                               </p>
                             </div>
                           )}
                           
-                          {selectedBusiness.business_address && (
+                          {selectedBusiness.businessAddress && (
                             <div className="flex items-start space-x-3">
                               <MapPin className="h-5 w-5 text-muted-foreground flex-shrink-0 mt-0.5" />
                               <div className="min-w-0 flex-1 space-y-1">
                                 <Label className="text-sm font-medium">Address</Label>
                                 <p className="text-sm text-muted-foreground leading-relaxed">
-                                  {selectedBusiness.business_address}
+                                  {selectedBusiness.businessAddress}
                                 </p>
                               </div>
                             </div>
@@ -550,7 +526,7 @@ const BusinessVerification = () => {
                             <div className="min-w-0 flex-1 space-y-1">
                               <Label className="text-sm font-medium">Business Phone</Label>
                               <p className="text-sm text-muted-foreground">
-                                {selectedBusiness.business_phone || 'Not provided'}
+                                {selectedBusiness.businessPhone || 'Not provided'}
                               </p>
                             </div>
                           </div>
@@ -558,14 +534,7 @@ const BusinessVerification = () => {
                           <div className="space-y-2">
                             <Label className="text-sm font-medium">Contact Person</Label>
                             <p className="text-sm text-muted-foreground">
-                              {selectedBusiness.full_name || 'Not provided'}
-                            </p>
-                          </div>
-                          
-                          <div className="space-y-2">
-                            <Label className="text-sm font-medium">Personal Phone</Label>
-                            <p className="text-sm text-muted-foreground">
-                              {selectedBusiness.phone || 'Not provided'}
+                              {selectedBusiness.fullName || 'Not provided'}
                             </p>
                           </div>
                         </CardContent>
@@ -584,7 +553,7 @@ const BusinessVerification = () => {
                         <CardContent>
                           <div className="space-y-6">
                             {requirements.map((requirement) => {
-                              const submission = submissions.find(s => s.requirement_id === requirement.id);
+                              const submission = submissions.find(s => s.requirementId === requirement.id);
                               
                               return (
                                 <div key={requirement.id} className="border rounded-lg p-4">
@@ -592,7 +561,7 @@ const BusinessVerification = () => {
                                     <div className="space-y-1">
                                       <Label className="text-sm font-medium flex items-center gap-2">
                                         {requirement.label}
-                                        {requirement.is_mandatory && (
+                                        {requirement.isMandatory && (
                                           <span className="text-xs px-2 py-0.5 bg-red-100 text-red-700 rounded-full">
                                             Required
                                           </span>
@@ -605,21 +574,21 @@ const BusinessVerification = () => {
                                       )}
                                     </div>
                                     <Badge variant="outline" className="text-xs">
-                                      {requirement.field_type}
+                                      {requirement.fieldType}
                                     </Badge>
                                   </div>
                                   
                                   <div className="space-y-2">
                                     {submission ? (
                                       <>
-                                        {requirement.field_type === 'file' ? (
-                                          submission.file_url ? (
+                                        {requirement.fieldType === 'file' ? (
+                                          submission.fileUrl ? (
                                             <div className="space-y-2">
                                               <p className="text-sm font-medium text-green-700">✓ File uploaded</p>
                                               <Button 
                                                 variant="outline" 
                                                 size="sm"
-                                                onClick={() => window.open(submission.file_url!, '_blank')}
+                                                onClick={() => window.open(submission.fileUrl!, '_blank')}
                                                 className="h-8"
                                               >
                                                 <FileText className="h-3 w-3 mr-1" />
@@ -640,7 +609,7 @@ const BusinessVerification = () => {
                                     ) : (
                                       <div className="bg-red-50 border border-red-200 rounded-md p-3">
                                         <p className="text-sm text-red-600">
-                                          {requirement.is_mandatory ? '❌ Required field not submitted' : '⚪ Not provided (optional)'}
+                                          {requirement.isMandatory ? '❌ Required field not submitted' : '⚪ Not provided (optional)'}
                                         </p>
                                       </div>
                                     )}
@@ -741,7 +710,7 @@ const BusinessVerification = () => {
           <DialogHeader className="px-6 py-4 border-b flex-shrink-0">
             <DialogTitle>Verification History</DialogTitle>
             <DialogDescription>
-              Complete verification history for {selectedBusiness?.business_name}
+              Complete verification history for {selectedBusiness?.businessName}
             </DialogDescription>
           </DialogHeader>
           

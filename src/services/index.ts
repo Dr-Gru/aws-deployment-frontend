@@ -1,6 +1,8 @@
 // Export all services from this file for easier imports
 export { authService, AuthService } from './authService';
 export { onboardingService } from './onboardingService';
+export { dashboardService, DashboardService } from './dashboardService';
+export { userService, UserService } from './userService';
 
 // Export types from centralized types file
 export type { 
@@ -16,6 +18,16 @@ export type {
   OnboardingSubmission,
   OnboardingReview
 } from '@/types';
+
+// Export user service types
+export type {
+  User,
+  CreateUserDto,
+  UpdateProfileDto,
+  SuspendUserDto,
+  UpdateOnboardingStatusDto,
+  UpdatePaymentDetailsDto
+} from './userService';
 
 export { 
   BUSINESS_ROLES,

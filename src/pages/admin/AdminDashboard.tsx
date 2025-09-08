@@ -15,17 +15,29 @@ import { CMSDashboard } from '@/components/admin/CMSDashboard';
 import { FlashSaleManager } from '@/components/admin/FlashSaleManager';
 import { useAdminStats } from '@/hooks/useAdminStats';
 import { useGlobalCurrency } from '@/hooks/useGlobalCurrency';
+import { useAdminTabData } from '@/hooks/useAdminTabData';
+import { useSearchParams, useNavigate } from 'react-router-dom';
+import { User } from '@/services/dashboardService';
 
 const AdminDashboard = () => {
   const { userProfile } = useAuth();
   const { stats, loading } = useAdminStats(); // Real-time admin statistics
   const { formatPrice } = useGlobalCurrency();
+  
+  // URL parameter handling
+  const [searchParams, setSearchParams] = useSearchParams();
+  const navigate = useNavigate();
+  
+  // Get current tab from URL params, default to 'overview'
+  const currentTab = searchParams.get('tab') || 'overview';
+  
+  // Handle tab change and update URL
+  const handleTabChange = (value: string) => {
+    setSearchParams({ tab: value });
+  };
 
-  const pendingVerifications = [
-    { id: '1', business: 'Beauty Pro Studio', type: 'vendor', email: 'contact@beautypro.com', submitted: '2024-01-22' },
-    { id: '2', business: 'Glamour Retail', type: 'retailer', email: 'info@glamourretail.com', submitted: '2024-01-21' },
-    { id: '3', business: 'Natural Beauty Co', type: 'vendor', email: 'hello@naturalbeauty.com', submitted: '2024-01-20' },
-  ];
+  // Tab-specific data fetching
+  const { getTabData, getTabLoading, getTabError, refreshTabData } = useAdminTabData(currentTab);
 
   const systemAlerts = [
     { id: '1', type: 'security', message: 'Multiple failed login attempts detected', severity: 'high', time: '2 hours ago' },
@@ -49,6 +61,11 @@ const AdminDashboard = () => {
       default: return 'outline';
     }
   };
+
+  console.log('stats*******************************', stats);
+  console.log('currentTab*******************************', currentTab);
+  console.log('tabData*******************************', getTabData(currentTab));
+  console.log('tabLoading*******************************', getTabLoading(currentTab));
 
   return (
     <div className="space-y-6">
@@ -127,13 +144,7 @@ const AdminDashboard = () => {
             <Button 
               variant="outline" 
               className="w-full mt-4"
-              onClick={() => {
-                // Navigate to Business Verification tab
-                const tabsElement = document.querySelector('[value="verification"]') as HTMLElement;
-                if (tabsElement) {
-                  tabsElement.click();
-                }
-              }}
+              onClick={() => handleTabChange('verification')}
             >
               Go to Verification Tab
             </Button>
@@ -170,7 +181,7 @@ const AdminDashboard = () => {
         </Card>
       </div>
 
-      <Tabs defaultValue="overview" className="space-y-4">
+      <Tabs value={currentTab} onValueChange={handleTabChange} className="space-y-4">
         <TabsList>
           <TabsTrigger value="overview">Overview</TabsTrigger>
           <TabsTrigger value="commission">Revenue & Commission</TabsTrigger>
@@ -193,17 +204,36 @@ const AdminDashboard = () => {
                 <CardDescription>Business accounts awaiting approval</CardDescription>
               </CardHeader>
               <CardContent>
-                <div className="space-y-4">
-                  {pendingVerifications.map((business) => (
-                    <div key={business.id} className="flex items-center justify-between p-4 border rounded-lg">
+              <div className="space-y-4">
+                {getTabLoading('verification') ? (
+                  <div className="text-center py-8">
+                    <div className="text-sm text-muted-foreground">Loading pending verifications...</div>
+                  </div>
+                ) : getTabError('verification') ? (
+                  <div className="text-center py-8">
+                    <div className="text-sm text-red-600">Error: {getTabError('verification')}</div>
+                    <Button 
+                      variant="outline" 
+                      size="sm" 
+                      className="mt-2"
+                      onClick={() => refreshTabData('verification')}
+                    >
+                      Retry
+                    </Button>
+                  </div>
+                ) : getTabData('verification') && getTabData('verification').length > 0 ? (
+                  getTabData('verification').map((user: User) => (
+                    <div key={user.id} className="flex items-center justify-between p-4 border rounded-lg">
                       <div className="space-y-1">
-                        <p className="font-medium">{business.business}</p>
-                        <p className="text-sm text-muted-foreground">{business.email}</p>
+                        <p className="font-medium">{user.fullName || 'Unknown Client'}</p>
+                        <p className="text-sm text-muted-foreground">{user.role || 'Role'}</p>
                         <div className="flex items-center space-x-2">
-                          <Badge variant={getTypeColor(business.type)} className="capitalize">
-                            {business.type}
+                          <Badge variant="outline" className="capitalize">
+                            {user.onboardingStatus}
                           </Badge>
-                          <span className="text-sm text-muted-foreground">{business.submitted}</span>
+                          <span className="text-sm text-muted-foreground">
+                            {new Date(user.createdAt).toLocaleDateString()}
+                          </span>
                         </div>
                       </div>
                       <div className="flex space-x-2">
@@ -218,8 +248,13 @@ const AdminDashboard = () => {
                         </Button>
                       </div>
                     </div>
-                  ))}
-                </div>
+                  ))
+                ) : (
+                  <div className="text-center py-8">
+                    <div className="text-sm text-muted-foreground">No pending verifications found</div>
+                  </div>
+                )}
+              </div>
                 <Button variant="outline" className="w-full mt-4">
                   View All Pending
                 </Button>
@@ -286,11 +321,57 @@ const AdminDashboard = () => {
         </TabsContent>
 
         <TabsContent value="verification" className="space-y-4">
-          <BusinessVerification />
+          {getTabLoading('verification') ? (
+            <div className="flex items-center justify-center py-8">
+              <div className="text-center">
+                <div className="text-lg font-medium">Loading verification data...</div>
+                <div className="text-sm text-muted-foreground mt-2">Fetching pending verifications</div>
+              </div>
+            </div>
+          ) : getTabError('verification') ? (
+            <div className="flex items-center justify-center py-8">
+              <div className="text-center">
+                <div className="text-lg font-medium text-red-600">Error loading verification data</div>
+                <div className="text-sm text-muted-foreground mt-2">{getTabError('verification')}</div>
+                <Button 
+                  variant="outline" 
+                  className="mt-4"
+                  onClick={() => refreshTabData('verification')}
+                >
+                  Retry
+                </Button>
+              </div>
+            </div>
+          ) : (
+            <BusinessVerification />
+          )}
         </TabsContent>
 
         <TabsContent value="users" className="space-y-4">
-          <UserManagement />
+          {getTabLoading('users') ? (
+            <div className="flex items-center justify-center py-8">
+              <div className="text-center">
+                <div className="text-lg font-medium">Loading user data...</div>
+                <div className="text-sm text-muted-foreground mt-2">Fetching user management information</div>
+              </div>
+            </div>
+          ) : getTabError('users') ? (
+            <div className="flex items-center justify-center py-8">
+              <div className="text-center">
+                <div className="text-lg font-medium text-red-600">Error loading user data</div>
+                <div className="text-sm text-muted-foreground mt-2">{getTabError('users')}</div>
+                <Button 
+                  variant="outline" 
+                  className="mt-4"
+                  onClick={() => refreshTabData('users')}
+                >
+                  Retry
+                </Button>
+              </div>
+            </div>
+          ) : (
+            <UserManagement />
+          )}
         </TabsContent>
 
         <TabsContent value="analytics" className="space-y-4">

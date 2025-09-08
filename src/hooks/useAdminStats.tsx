@@ -1,17 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
-import { supabase } from '@/integrations/supabase/client';
-
-export interface AdminStats {
-  totalUsers: number;
-  activeVendors: number;
-  activeRetailers: number;
-  totalRevenue: number;
-  todayRevenue: number;
-  pendingVerifications: number;
-  totalOrders: number;
-  totalProducts: number;
-  totalServices: number;
-}
+import { dashboardService, AdminStats } from '@/services/dashboardService';
 
 export const useAdminStats = () => {
   const [stats, setStats] = useState<AdminStats>({
@@ -30,48 +18,13 @@ export const useAdminStats = () => {
   const fetchAdminStats = useCallback(async () => {
     setLoading(true);
     try {
-      // Fetch user counts
-      const { data: profiles } = await supabase
-        .from('profiles')
-        .select('role, onboarding_status');
-
-      const totalUsers = profiles?.length || 0;
-      const activeVendors = profiles?.filter(p => p.role === 'vendor' && p.onboarding_status === 'approved').length || 0;
-      const activeRetailers = profiles?.filter(p => p.role === 'retailer' && p.onboarding_status === 'approved').length || 0;
-      const pendingVerifications = profiles?.filter(p => p.onboarding_status === 'pending').length || 0;
-
-      // Fetch orders for revenue calculation
-      const { data: orders } = await supabase
-        .from('orders')
-        .select('total_amount, created_at');
-
-      const totalRevenue = orders?.reduce((sum, order) => sum + (order.total_amount || 0), 0) || 0;
-      
-      const today = new Date().toISOString().split('T')[0];
-      const todayRevenue = orders?.filter(o => o.created_at.startsWith(today))
-        .reduce((sum, order) => sum + (order.total_amount || 0), 0) || 0;
-
-      // Fetch product and service counts
-      const { data: products } = await supabase
-        .from('products')
-        .select('id');
-
-      const { data: services } = await supabase
-        .from('services')
-        .select('id');
-
-      setStats({
-        totalUsers,
-        activeVendors,
-        activeRetailers,
-        totalRevenue,
-        todayRevenue,
-        pendingVerifications,
-        totalOrders: orders?.length || 0,
-        totalProducts: products?.length || 0,
-        totalServices: services?.length || 0,
-      });
-
+      const response = await dashboardService.getAdminStats();
+      console.log('responsee*****************************', response);
+      if (response.success && response.data) {
+        setStats(response.data);
+      } else {
+        console.error('Error fetching admin stats:', response.error);
+      }
     } catch (error) {
       console.error('Error fetching admin stats:', error);
     } finally {
