@@ -1,69 +1,42 @@
-import { useState, useEffect, useCallback } from 'react';
-import { supabase } from '@/integrations/supabase/client';
+import { useState, useEffect, useCallback, useRef } from 'react';
+import { productsService, Product, CreateProductData } from '@/services';
 import { useAuth } from '@/contexts/AuthContext';
 import { toast } from '@/hooks/use-toast';
 
-export interface Product {
-  id: string;
-  retailer_id: string;
-  manufacturer_id?: string;
-  name: string;
-  description?: string;
-  price: number;
-  currency: string; // This will be ignored in favor of global currency
-  category?: string;
-  image_url?: string;
-  stock_quantity: number;
-  is_active: boolean;
-  created_by_role: 'manufacturer' | 'retailer' | 'vendor' | 'client' | 'admin';
-  created_at: string;
-  updated_at: string;
-}
-
-export interface CreateProductData {
-  name: string;
-  description?: string;
-  price: number;
-  currency: string;
-  category?: string;
-  image_url?: string;
-  stock_quantity: number;
-}
+// Product and CreateProductData interfaces are now imported from services
 
 export const useProducts = () => {
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(false);
   const { user } = useAuth();
+  const fetchingRef = useRef(false);
+  const hasFetchedRef = useRef(false);
 
   const fetchProducts = useCallback(async (retailerId?: string, includeManufacturerProducts?: boolean) => {
+    if (fetchingRef.current) return;
+
+    fetchingRef.current = true;
     setLoading(true);
     try {
-      let query = supabase
-        .from('products')
-        .select('*')
-        .order('created_at', { ascending: false });
-
-      // Role-based filtering: only show retailer/vendor products to clients
-      // Unless specifically requesting manufacturer products for restock
-      if (!includeManufacturerProducts) {
-        query = query.in('created_by_role', ['retailer', 'vendor']);
-      }
+      let response;
 
       if (retailerId) {
-        // For retailer management, show all their products (active and inactive)
-        query = query.eq('retailer_id', retailerId);
+        // For retailer management, get user's products
+        response = await productsService.getUserProducts();
+      } else if (includeManufacturerProducts) {
+        // For manufacturer products (restock scenario)
+        response = await productsService.getManufacturerProducts();
       } else {
-        // For public view, only show active products
-        query = query.eq('is_active', true);
+        // For public view, get all active products
+        response = await productsService.getAllProducts(undefined, true);
       }
 
-      const { data, error } = await query;
-
-      if (error) {
-        throw new Error(error.message);
+      if (response.success && response.data) {
+        setProducts(response.data);
+        hasFetchedRef.current = true;
+      } else {
+        throw new Error(response.error || 'Failed to fetch products');
       }
-
-      setProducts(data || []);
     } catch (error) {
       console.error('Error fetching products:', error);
       toast({
@@ -73,8 +46,9 @@ export const useProducts = () => {
       });
     } finally {
       setLoading(false);
+      fetchingRef.current = false;
     }
-  }, []); // Empty dependency array since we don't want to recreate this function
+  }, []); // Empty dependency array to prevent infinite loops
 
   const createProduct = async (productData: CreateProductData): Promise<Product | null> => {
     if (!user) {
@@ -87,19 +61,13 @@ export const useProducts = () => {
     }
 
     try {
-      const { data, error } = await supabase
-        .from('products')
-        .insert({
-          ...productData,
-          currency: 'KES', // Force KES currency
-          retailer_id: user.id,
-          // Note: created_by_role is set automatically by database trigger
-        } as any) // Type assertion to bypass TypeScript until types refresh
-        .select()
-        .single();
+      const response = await productsService.createProduct({
+        ...productData,
+        currency: 'KES', // Force KES currency
+      });
 
-      if (error) {
-        throw new Error(error.message);
+      if (!response.success || !response.data) {
+        throw new Error(response.error || 'Failed to create product');
       }
 
       toast({
@@ -110,7 +78,7 @@ export const useProducts = () => {
       // Refresh products list
       fetchProducts(user.id);
 
-      return data;
+      return response.data;
     } catch (error) {
       console.error('Error creating product:', error);
       toast({
@@ -124,14 +92,10 @@ export const useProducts = () => {
 
   const updateProduct = async (productId: string, updates: Partial<CreateProductData>): Promise<boolean> => {
     try {
-      const { error } = await supabase
-        .from('products')
-        .update(updates)
-        .eq('id', productId)
-        .eq('retailer_id', user?.id);
+      const response = await productsService.updateProduct(productId, updates);
 
-      if (error) {
-        throw new Error(error.message);
+      if (!response.success) {
+        throw new Error(response.error || 'Failed to update product');
       }
 
       toast({
@@ -156,15 +120,10 @@ export const useProducts = () => {
 
   const deleteProduct = async (productId: string): Promise<boolean> => {
     try {
-      // Use soft delete - set is_active to false
-      const { error } = await supabase
-        .from('products')
-        .update({ is_active: false })
-        .eq('id', productId)
-        .or(`retailer_id.eq.${user?.id},manufacturer_id.eq.${user?.id}`);
+      const response = await productsService.deleteProduct(productId);
 
-      if (error) {
-        throw new Error(error.message);
+      if (!response.success) {
+        throw new Error(response.error || 'Failed to delete product');
       }
 
       toast({
@@ -189,25 +148,20 @@ export const useProducts = () => {
 
   const getProductsByCategory = async (category: string, includeManufacturerProducts?: boolean) => {
     try {
-      let query = supabase
-        .from('products')
-        .select('*')
-        .eq('category', category)
-        .eq('is_active', true)
-        .order('created_at', { ascending: false });
+      const response = await productsService.getProductsByCategory(category);
 
-      // Role-based filtering: only show retailer/vendor products to clients
+      if (!response.success || !response.data) {
+        throw new Error(response.error || 'Failed to fetch products by category');
+      }
+
+      // Filter based on manufacturer products if needed
       if (!includeManufacturerProducts) {
-        query = query.in('created_by_role', ['retailer', 'vendor']);
+        return response.data.filter(product => 
+          ['retailer', 'vendor'].includes(product.created_by_role)
+        );
       }
 
-      const { data, error } = await query;
-
-      if (error) {
-        throw new Error(error.message);
-      }
-
-      return data || [];
+      return response.data;
     } catch (error) {
       console.error('Error fetching products by category:', error);
       return [];
@@ -215,27 +169,26 @@ export const useProducts = () => {
   };
 
   useEffect(() => {
-    // Always fetch all products for shop view
-    // Only filter by user when specifically managing their own products
-    fetchProducts();
-  }, [fetchProducts]);
+    // Only fetch products if we haven't fetched them yet to prevent infinite loops
+    if (!hasFetchedRef.current) {
+      fetchProducts();
+    }
+  }, []); // Empty dependency array to prevent infinite loops
 
   // Add function to fetch manufacturer products for restock
   const fetchManufacturerProducts = useCallback(async () => {
+    if (fetchingRef.current) return;
+
+    fetchingRef.current = true;
     setLoading(true);
     try {
-      const { data, error } = await supabase
-        .from('products')
-        .select('*')
-        .eq('is_active', true)
-        .eq('created_by_role', 'manufacturer')
-        .order('created_at', { ascending: false });
+      const response = await productsService.getManufacturerProducts();
 
-      if (error) {
-        throw new Error(error.message);
+      if (response.success && response.data) {
+        setProducts(response.data);
+      } else {
+        throw new Error(response.error || 'Failed to fetch manufacturer products');
       }
-
-      setProducts(data || []);
     } catch (error) {
       console.error('Error fetching manufacturer products:', error);
       toast({
@@ -245,8 +198,70 @@ export const useProducts = () => {
       });
     } finally {
       setLoading(false);
+      fetchingRef.current = false;
     }
   }, []);
+
+  // Update stock quantity
+  const updateStockQuantity = async (productId: string, quantity: number): Promise<boolean> => {
+    try {
+      const response = await productsService.updateStockQuantity(productId, quantity);
+
+      if (!response.success) {
+        throw new Error(response.error || 'Failed to update stock quantity');
+      }
+
+      toast({
+        title: "Success",
+        description: "Stock quantity updated successfully",
+      });
+
+      // Refresh products list
+      await fetchProducts(user?.id);
+
+      return true;
+    } catch (error) {
+      console.error('Error updating stock quantity:', error);
+      toast({
+        title: "Error",
+        description: "Failed to update stock quantity",
+        variant: "destructive",
+      });
+      return false;
+    }
+  };
+
+  // Search products
+  const searchProducts = async (query: string): Promise<Product[]> => {
+    try {
+      const response = await productsService.searchProducts(query);
+
+      if (!response.success || !response.data) {
+        throw new Error(response.error || 'Failed to search products');
+      }
+
+      return response.data;
+    } catch (error) {
+      console.error('Error searching products:', error);
+      return [];
+    }
+  };
+
+  // Get low stock products
+  const getLowStockProducts = async (threshold: number = 10): Promise<Product[]> => {
+    try {
+      const response = await productsService.getLowStockProducts(threshold);
+
+      if (!response.success || !response.data) {
+        throw new Error(response.error || 'Failed to fetch low stock products');
+      }
+
+      return response.data;
+    } catch (error) {
+      console.error('Error fetching low stock products:', error);
+      return [];
+    }
+  };
 
   return {
     products,
@@ -257,5 +272,8 @@ export const useProducts = () => {
     updateProduct,
     deleteProduct,
     getProductsByCategory,
+    updateStockQuantity,
+    searchProducts,
+    getLowStockProducts,
   };
 };

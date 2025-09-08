@@ -26,7 +26,8 @@ import { ProductDetailsModal } from '@/components/products/ProductDetailsModal';
 import { ProductEditModal } from '@/components/products/ProductEditModal';
 import { StockManagementModal } from '@/components/products/StockManagementModal';
 import { B2BRestockModal } from '@/components/products/B2BRestockModal';
-import { useProducts, Product } from '@/hooks/useProducts';
+import { useProducts } from '@/hooks/useProducts';
+import { Product } from '@/services';
 import { useAuth } from '@/contexts/AuthContext';
 
 const Products = () => {

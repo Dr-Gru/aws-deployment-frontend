@@ -1,65 +1,32 @@
-import { useState, useEffect, useCallback } from 'react';
-import { supabase } from '@/integrations/supabase/client';
+import { useState, useEffect, useCallback, useRef } from 'react';
+import { productsService, ManufacturerProduct, ProductCategory, BulkPriceUpdate } from '@/services';
 import { useAuth } from '@/contexts/AuthContext';
 import { toast } from '@/hooks/use-toast';
 
-export interface ManufacturerProduct {
-  id: string;
-  retailer_id: string;
-  manufacturer_id?: string;
-  name: string;
-  description?: string;
-  price: number;
-  currency: string;
-  category?: string;
-  subcategory?: string; // Added subcategory field
-  image_url?: string;
-  stock_quantity: number;
-  is_active: boolean;
-  qc_status: 'pending' | 'passed' | 'rejected';
-  sku?: string;
-  tags?: string[];
-  created_by_role: 'manufacturer' | 'retailer' | 'vendor' | 'client' | 'admin';
-  created_at: string;
-  updated_at: string;
-}
-
-export interface ProductCategory {
-  id: string;
-  manufacturer_id: string;
-  name: string;
-  description?: string;
-  is_active: boolean;
-  created_at: string;
-  updated_at: string;
-}
-
-export interface BulkPriceUpdate {
-  product_ids: string[];
-  update_type: 'percentage' | 'fixed';
-  value: number;
-}
+// Interfaces are now imported from services
 
 export const useManufacturerProducts = () => {
   const [products, setProducts] = useState<ManufacturerProduct[]>([]);
   const [categories, setCategories] = useState<ProductCategory[]>([]);
   const [loading, setLoading] = useState(false);
   const { user } = useAuth();
+  const fetchingRef = useRef(false);
+  const hasFetchedRef = useRef(false);
 
   const fetchProducts = useCallback(async () => {
-    if (!user) return;
+    if (!user || fetchingRef.current) return;
     
+    fetchingRef.current = true;
     setLoading(true);
     try {
-      // Fetch products where user is either manufacturer or retailer
-      const { data, error } = await supabase
-        .from('products')
-        .select('*')
-        .or(`manufacturer_id.eq.${user.id},retailer_id.eq.${user.id}`)
-        .order('created_at', { ascending: false });
+      const response = await productsService.getManufacturerOwnProducts();
 
-      if (error) throw error;
-      setProducts((data as ManufacturerProduct[]) || []);
+      if (response.success && response.data) {
+        setProducts(response.data);
+        hasFetchedRef.current = true;
+      } else {
+        throw new Error(response.error || 'Failed to fetch products');
+      }
     } catch (error) {
       console.error('Error fetching products:', error);
       toast({
@@ -69,22 +36,21 @@ export const useManufacturerProducts = () => {
       });
     } finally {
       setLoading(false);
+      fetchingRef.current = false;
     }
-  }, [user]);
+  }, [user]); // Include user dependency
 
   const fetchCategories = useCallback(async () => {
     if (!user) return;
 
     try {
-      const { data, error } = await supabase
-        .from('product_categories')
-        .select('*')
-        .eq('manufacturer_id', user.id)
-        .eq('is_active', true)
-        .order('name');
+      const response = await productsService.getProductCategories();
 
-      if (error) throw error;
-      setCategories(data || []);
+      if (response.success && response.data) {
+        setCategories(response.data);
+      } else {
+        throw new Error(response.error || 'Failed to fetch categories');
+      }
     } catch (error) {
       console.error('Error fetching categories:', error);
       toast({
@@ -93,23 +59,17 @@ export const useManufacturerProducts = () => {
         variant: "destructive",
       });
     }
-  }, [user]);
+  }, [user]); // Include user dependency
 
   const createCategory = async (name: string, description?: string) => {
     if (!user) return null;
 
     try {
-      const { data, error } = await supabase
-        .from('product_categories')
-        .insert({
-          manufacturer_id: user.id,
-          name,
-          description,
-        })
-        .select()
-        .single();
+      const response = await productsService.createProductCategory(name, description);
 
-      if (error) throw error;
+      if (!response.success || !response.data) {
+        throw new Error(response.error || 'Failed to create category');
+      }
 
       toast({
         title: "Success",
@@ -117,7 +77,7 @@ export const useManufacturerProducts = () => {
       });
 
       fetchCategories();
-      return data;
+      return response.data;
     } catch (error) {
       console.error('Error creating category:', error);
       toast({
@@ -131,13 +91,11 @@ export const useManufacturerProducts = () => {
 
   const updateCategory = async (id: string, name: string, description?: string) => {
     try {
-      const { error } = await supabase
-        .from('product_categories')
-        .update({ name, description })
-        .eq('id', id)
-        .eq('manufacturer_id', user?.id);
+      const response = await productsService.updateProductCategory(id, name, description);
 
-      if (error) throw error;
+      if (!response.success) {
+        throw new Error(response.error || 'Failed to update category');
+      }
 
       toast({
         title: "Success",
@@ -159,13 +117,11 @@ export const useManufacturerProducts = () => {
 
   const deleteCategory = async (id: string) => {
     try {
-      const { error } = await supabase
-        .from('product_categories')
-        .update({ is_active: false })
-        .eq('id', id)
-        .eq('manufacturer_id', user?.id);
+      const response = await productsService.deleteProductCategory(id);
 
-      if (error) throw error;
+      if (!response.success) {
+        throw new Error(response.error || 'Failed to delete category');
+      }
 
       toast({
         title: "Success",
@@ -185,30 +141,17 @@ export const useManufacturerProducts = () => {
     }
   };
 
-  const bulkUpdatePrices = async ({ product_ids, update_type, value }: BulkPriceUpdate) => {
+  const bulkUpdatePrices = async ({ productIds, updateType, value }: BulkPriceUpdate) => {
     try {
-      const updates = products
-        .filter(p => product_ids.includes(p.id))
-        .map(product => {
-          let newPrice: number;
-          if (update_type === 'percentage') {
-            newPrice = product.price * (1 + value / 100);
-          } else {
-            newPrice = product.price + value;
-          }
-          
-          return supabase
-            .from('products')
-            .update({ price: Math.max(0, newPrice) })
-            .eq('id', product.id)
-            .eq('manufacturer_id', user?.id);
-        });
+      const response = await productsService.bulkUpdatePrices({ productIds, updateType, value });
 
-      await Promise.all(updates);
+      if (!response.success) {
+        throw new Error(response.error || 'Failed to update prices');
+      }
 
       toast({
         title: "Success",
-        description: `Updated prices for ${product_ids.length} products`,
+        description: `Updated prices for ${productIds.length} products`,
       });
 
       fetchProducts();
@@ -224,17 +167,13 @@ export const useManufacturerProducts = () => {
     }
   };
 
-  const bulkUpdateStock = async (updates: { product_id: string; stock_quantity: number }[]) => {
+  const bulkUpdateStock = async (updates: { productId: string; stockQuantity: number }[]) => {
     try {
-      const stockUpdates = updates.map(({ product_id, stock_quantity }) =>
-        supabase
-          .from('products')
-          .update({ stock_quantity })
-          .eq('id', product_id)
-          .eq('manufacturer_id', user?.id)
-      );
+      const response = await productsService.bulkUpdateStock(updates);
 
-      await Promise.all(stockUpdates);
+      if (!response.success) {
+        throw new Error(response.error || 'Failed to update stock');
+      }
 
       toast({
         title: "Success",
@@ -256,13 +195,11 @@ export const useManufacturerProducts = () => {
 
   const updateQCStatus = async (productId: string, qc_status: 'pending' | 'passed' | 'rejected') => {
     try {
-      const { error } = await supabase
-        .from('products')
-        .update({ qc_status })
-        .eq('id', productId)
-        .eq('manufacturer_id', user?.id);
+      const response = await productsService.updateQcStatus(productId, qc_status);
 
-      if (error) throw error;
+      if (!response.success) {
+        throw new Error(response.error || 'Failed to update QC status');
+      }
 
       toast({
         title: "Success",
@@ -284,37 +221,11 @@ export const useManufacturerProducts = () => {
 
   const updateProduct = async (productId: string, updates: Partial<ManufacturerProduct>) => {
     try {
-      console.log('=== QC UPDATE DEBUG ===');
-      console.log('Product ID:', productId);
-      console.log('Updates being sent:', updates);
-      console.log('User ID:', user?.id);
-      
-      // First, let's check what product we're trying to update
-      const { data: currentProduct } = await supabase
-        .from('products')
-        .select('*')
-        .eq('id', productId)
-        .single();
-      
-      console.log('Current product in DB:', currentProduct);
-      
-      // Update the product and return the updated data - check both manufacturer_id and retailer_id
-      const { data, error } = await supabase
-        .from('products')
-        .update(updates)
-        .eq('id', productId)
-        .or(`manufacturer_id.eq.${user?.id},retailer_id.eq.${user?.id}`)
-        .select()
-        .single();
+      const response = await productsService.updateProduct(productId, updates);
 
-      console.log('Update result:', { data, error });
-
-      if (error) {
-        console.error('Product update error:', error);
-        throw error;
+      if (!response.success) {
+        throw new Error(response.error || 'Failed to update product');
       }
-
-      console.log('Product updated successfully:', data);
 
       toast({
         title: "Success",
@@ -336,14 +247,11 @@ export const useManufacturerProducts = () => {
 
   const deleteProduct = async (productId: string) => {
     try {
-      // Soft delete - set is_active to false
-      const { error } = await supabase
-        .from('products')
-        .update({ is_active: false })
-        .eq('id', productId)
-        .or(`manufacturer_id.eq.${user?.id},retailer_id.eq.${user?.id}`);
+      const response = await productsService.deleteProduct(productId);
 
-      if (error) throw error;
+      if (!response.success) {
+        throw new Error(response.error || 'Failed to delete product');
+      }
 
       toast({
         title: "Success",
@@ -390,7 +298,7 @@ export const useManufacturerProducts = () => {
   };
 
   useEffect(() => {
-    if (user) {
+    if (user && !hasFetchedRef.current) {
       fetchProducts();
       fetchCategories();
     }

@@ -3,6 +3,7 @@ export { authService, AuthService } from './authService';
 export { onboardingService } from './onboardingService';
 export { dashboardService, DashboardService } from './dashboardService';
 export { userService, UserService } from './userService';
+export { productsService, ProductsService } from './productsService';
 
 // Export types from centralized types file
 export type { 
@@ -28,6 +29,18 @@ export type {
   UpdateOnboardingStatusDto,
   UpdatePaymentDetailsDto
 } from './userService';
+
+// Export products service types
+export type {
+  Product,
+  CreateProductData,
+  UpdateProductData,
+  UpdateStockDto,
+  UpdateQcStatusDto,
+  ManufacturerProduct,
+  ProductCategory,
+  BulkPriceUpdate
+} from './productsService';
 
 export { 
   BUSINESS_ROLES,

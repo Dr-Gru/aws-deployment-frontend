@@ -24,6 +24,7 @@ import {
   Clock
 } from 'lucide-react';
 import { useManufacturerProducts } from '@/hooks/useManufacturerProducts';
+import { ManufacturerProduct } from '@/services';
 import { BulkPriceUpdateModal } from '@/components/products/BulkPriceUpdateModal';
 import { InventorySyncModal } from '@/components/products/InventorySyncModal';
 import { CategoryManagementModal } from '@/components/products/CategoryManagementModal';
@@ -45,7 +46,7 @@ const ManufacturerProducts = () => {
   const [bulkUploadModalOpen, setBulkUploadModalOpen] = useState(false);
   const [addProductModalOpen, setAddProductModalOpen] = useState(false);
   const [editProductModalOpen, setEditProductModalOpen] = useState(false);
-  const [selectedProduct, setSelectedProduct] = useState<any>(null);
+  const [selectedProduct, setSelectedProduct] = useState<ManufacturerProduct | null>(null);
 
   const {
     products,
@@ -67,7 +68,7 @@ const ManufacturerProducts = () => {
     fetchProducts();
   };
 
-  const handleEditProduct = (product: any) => {
+  const handleEditProduct = (product: ManufacturerProduct) => {
     console.log('Editing product:', product);
     setSelectedProduct({ ...product }); // Create a copy to avoid reference issues
     setEditProductModalOpen(true);
@@ -84,12 +85,12 @@ const ManufacturerProducts = () => {
     }
   };
 
-  const getStatusBadge = (product: any) => {
-    if (product.stock_quantity === 0) {
+  const getStatusBadge = (product: ManufacturerProduct) => {
+    if (product.stockQuantity === 0) {
       return <Badge variant="destructive">Out of Stock</Badge>;
-    } else if (product.stock_quantity < 50) {
+    } else if (product.stockQuantity < 50) {
       return <Badge variant="outline" className="text-yellow-600">Low Stock</Badge>;
-    } else if (product.is_active) {
+    } else if (product.isActive) {
       return <Badge variant="default" className="bg-green-100 text-green-800">Active</Badge>;
     } else {
       return <Badge variant="outline">Inactive</Badge>;
@@ -138,11 +139,11 @@ const ManufacturerProducts = () => {
       (product.sku && product.sku.toLowerCase().includes(searchTerm.toLowerCase()));
     
     const matchesStatus = statusFilter === 'all' || 
-      (statusFilter === 'active' && product.is_active && product.stock_quantity > 0) ||
-      (statusFilter === 'low_stock' && product.stock_quantity > 0 && product.stock_quantity < 50) ||
-      (statusFilter === 'out_of_stock' && product.stock_quantity === 0);
+      (statusFilter === 'active' && product.isActive && product.stockQuantity > 0) ||
+      (statusFilter === 'low_stock' && product.stockQuantity > 0 && product.stockQuantity < 50) ||
+      (statusFilter === 'out_of_stock' && product.stockQuantity === 0);
     
-    const matchesQC = qcFilter === 'all' || product.qc_status === qcFilter;
+    const matchesQC = qcFilter === 'all' || product.qcStatus === qcFilter;
     
     return matchesSearch && matchesStatus && matchesQC;
   });
@@ -288,9 +289,9 @@ const ManufacturerProducts = () => {
                             </div>
                           </TableCell>
                           <TableCell className="font-mono text-sm">{product.sku || 'N/A'}</TableCell>
-                          <TableCell>{product.stock_quantity} units</TableCell>
+                          <TableCell>{product.stockQuantity} units</TableCell>
                           <TableCell>${product.price}</TableCell>
-                          <TableCell>{getQCBadge(product.qc_status)}</TableCell>
+                          <TableCell>{getQCBadge(product.qcStatus)}</TableCell>
                           <TableCell>{getStatusBadge(product)}</TableCell>
                           <TableCell>
                             <div className="flex space-x-2">
@@ -382,14 +383,21 @@ const ManufacturerProducts = () => {
         isOpen={bulkPriceModalOpen}
         onClose={() => setBulkPriceModalOpen(false)}
         products={products}
-        onUpdate={bulkUpdatePrices}
+        onUpdate={(updates) => bulkUpdatePrices({
+          productIds: updates.product_ids,
+          updateType: updates.update_type,
+          value: updates.value
+        })}
       />
 
       <InventorySyncModal
         isOpen={inventorySyncModalOpen}
         onClose={() => setInventorySyncModalOpen(false)}
         products={products}
-        onUpdate={bulkUpdateStock}
+        onUpdate={(updates) => bulkUpdateStock(updates.map(update => ({
+          productId: update.product_id,
+          stockQuantity: update.stock_quantity
+        })))}
       />
 
 
