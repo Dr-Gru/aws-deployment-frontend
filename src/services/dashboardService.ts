@@ -198,7 +198,7 @@ export class DashboardService {
       const totalProducts = products.length;
 
       // Get services count
-      const servicesResponse = await apiClient.get<ApiResponse<Service>>('/services?limit=1000');
+      const servicesResponse = await apiClient.get<ApiResponse<Service[]>>('/services?limit=1000');
       const services = servicesResponse.success ? servicesResponse.data as unknown as Service[] || [] : [];
       const totalServices = services.length;
 
@@ -244,13 +244,13 @@ export class DashboardService {
       };
 
       // Get products based on user role
-      let productsResponse: ApiResponse<ApiResponse<Product>>;
+      let productsResponse: ApiResponse<Product[]>;
       if (userRole === 'retailer') {
-        productsResponse = await apiClient.get<ApiResponse<Product>>(`/products/my/products?limit=1000`);
+        productsResponse = await apiClient.get<ApiResponse<Product[]>>(`/products/my/products?limit=1000`);
       } else if (userRole === 'manufacturer') {
-        productsResponse = await apiClient.get<ApiResponse<Product>>(`/products?manufacturerId=${userId}&limit=1000`);
+        productsResponse = await apiClient.get<ApiResponse<Product[]>>(`/products?manufacturerId=${userId}&limit=1000`);
       } else {
-        productsResponse = await apiClient.get<ApiResponse<Product>>('/products?limit=1000');
+        productsResponse = await apiClient.get<ApiResponse<Product[]>>('/products?limit=1000');
       }
 
       if (productsResponse.success && productsResponse.data) {
@@ -263,7 +263,7 @@ export class DashboardService {
 
       // Get orders based on user role
       if (userRole === 'retailer' || userRole === 'manufacturer') {
-        const ordersResponse = await apiClient.get<ApiResponse<Order>>(`/orders/user/${userId}?limit=1000`);
+        const ordersResponse = await apiClient.get<ApiResponse<Order[]>>(`/orders/user/${userId}?limit=1000`);
         if (ordersResponse.success && ordersResponse.data) {
           const orders = ordersResponse.data as unknown as Order[];
           const today = new Date().toISOString().split('T')[0];
@@ -278,7 +278,7 @@ export class DashboardService {
         }
       } else if (userRole === 'vendor') {
         // For vendors, get appointments instead of orders
-        const appointmentsResponse = await apiClient.get<ApiResponse<VendorBooking>>(`/appointments?vendorId=${userId}&limit=1000`);
+        const appointmentsResponse = await apiClient.get<ApiResponse<VendorBooking[]>>(`/appointments?vendorId=${userId}&limit=1000`);
         if (appointmentsResponse.success && appointmentsResponse.data) {
           const appointments = appointmentsResponse.data as unknown as VendorBooking[];
           const today = new Date().toISOString().split('T')[0];
@@ -331,12 +331,12 @@ export class DashboardService {
 
   async getVendorBookings(vendorId: string): Promise<ApiResponse<VendorBooking[]>> {
     try {
-      const response = await apiClient.get<ApiResponse<VendorBooking>>(`/appointments?vendorId=${vendorId}&limit=20`);
+      const response = await apiClient.get<ApiResponse<VendorBooking[]>>(`/appointments?vendorId=${vendorId}&limit=20`);
       if (!response.success || !response.data) {
         throw new Error('Failed to fetch vendor bookings');
       }
 
-      const bookings = response.data.data as unknown as VendorBooking[];
+      const bookings = response.data as unknown as VendorBooking[];
 
       // Enrich bookings with client and service names
       const enrichedBookings = await Promise.all(
@@ -372,7 +372,7 @@ export class DashboardService {
     try {
       // Note: This endpoint might need to be implemented in the API
       // For now, we'll return an empty array as a placeholder
-      const response = await apiClient.get<ApiResponse<VendorTransaction>>(`/vendor-transactions?vendorId=${vendorId}&limit=1000`);
+      const response = await apiClient.get<ApiResponse<VendorTransaction[]>>(`/vendor-transactions?vendorId=${vendorId}&limit=1000`);
       
       if (!response.success) {
         // If endpoint doesn't exist, return empty array
@@ -385,7 +385,7 @@ export class DashboardService {
 
       return {
         success: true,
-        data: (response.data?.data as unknown as VendorTransaction[]) || [],
+        data: (response.data as unknown as VendorTransaction[]) || [],
         error: null,
       };
     } catch (error) {
@@ -422,14 +422,14 @@ export class DashboardService {
         endpoint = `/orders/user/${userId}?limit=1000`;
       }
 
-      const response = await apiClient.get<ApiResponse<Order>>(endpoint);
+      const response = await apiClient.get<ApiResponse<Order[]>>(endpoint);
       if (!response.success || !response.data) {
         throw new Error('Failed to fetch orders');
       }
 
       return {
         success: true,
-        data: response.data.data as unknown as Order[],
+        data: response.data as unknown as Order[],
         error: null,
       };
     } catch (error) {
@@ -483,14 +483,14 @@ export class DashboardService {
   // Utility Methods
   async getLowStockProducts(threshold: number = 10): Promise<ApiResponse<Product[]>> {
     try {
-      const response = await apiClient.get<ApiResponse<Product>>(`/products/low-stock?threshold=${threshold}&limit=1000`);
+      const response = await apiClient.get<ApiResponse<Product[]>>(`/products/low-stock?threshold=${threshold}&limit=1000`);
       if (!response.success || !response.data) {
         throw new Error('Failed to fetch low stock products');
       }
 
       return {
         success: true,
-        data: response.data.data as unknown as Product[],
+        data: response.data as unknown as Product[],
         error: null,
       };
     } catch (error) {
@@ -504,14 +504,14 @@ export class DashboardService {
 
   async getUsersByRole(role: string): Promise<ApiResponse<User[]>> {
     try {
-      const response = await apiClient.get<ApiResponse<User>>(`/users/role/${role}?limit=1000`);
+      const response = await apiClient.get<ApiResponse<User[]>>(`/users/role/${role}?limit=1000`);
       if (!response.success || !response.data) {
         throw new Error('Failed to fetch users by role');
       }
 
       return {
         success: true,
-        data: response.data.data as unknown as User[],
+        data: response.data as unknown as User[],
         error: null,
       };
     } catch (error) {
@@ -525,14 +525,14 @@ export class DashboardService {
 
   async getUsersByOnboardingStatus(status: string): Promise<ApiResponse<User[]>> {
     try {
-      const response = await apiClient.get<ApiResponse<User>>(`/users/onboarding/${status}?limit=1000`);
+      const response = await apiClient.get<ApiResponse<User[]>>(`/users/onboarding/${status}?limit=1000`);
       if (!response.success || !response.data) {
         throw new Error('Failed to fetch users by onboarding status');
       }
 
       return {
         success: true,
-        data: response.data.data as unknown as User[],
+        data: response.data as unknown as User[],
         error: null,
       };
     } catch (error) {

@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { dashboardService, DashboardStats } from '@/services/dashboardService';
 import { useAuth } from '@/contexts/AuthContext';
 
@@ -16,16 +16,20 @@ export const useDashboardStats = () => {
   });
   const [loading, setLoading] = useState(false);
   const { user, userProfile } = useAuth();
+  const fetchingRef = useRef(false);
+  const hasFetchedRef = useRef(false);
 
   const fetchDashboardStats = useCallback(async () => {
-    if (!user || !userProfile) return;
+    if (!user || !userProfile || fetchingRef.current) return;
 
+    fetchingRef.current = true;
     setLoading(true);
     try {
       const response = await dashboardService.getDashboardStats(user.id, userProfile.role);
       
       if (response.success && response.data) {
         setStats(response.data);
+        hasFetchedRef.current = true;
       } else {
         console.error('Error fetching dashboard stats:', response.error);
       }
@@ -33,12 +37,15 @@ export const useDashboardStats = () => {
       console.error('Error fetching dashboard stats:', error);
     } finally {
       setLoading(false);
+      fetchingRef.current = false;
     }
   }, [user, userProfile]);
 
   useEffect(() => {
-    fetchDashboardStats();
-  }, [fetchDashboardStats]);
+    if (user && userProfile && !hasFetchedRef.current) {
+      fetchDashboardStats();
+    }
+  }, [user, userProfile, fetchDashboardStats]);
 
   return {
     stats,
