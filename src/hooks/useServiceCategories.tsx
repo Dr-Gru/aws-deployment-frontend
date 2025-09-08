@@ -1,30 +1,10 @@
 import { useState, useEffect } from 'react';
-import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
-
-export interface ServiceCategory {
-  id: string;
-  name: string;
-  slug: string;
-  description?: string;
-  image_url?: string;
-  parent_id?: string;
-  level: 1 | 2 | 3; // 1=Category, 2=Subcategory, 3=Actual Service
-  position: number;
-  is_active: boolean;
-  created_at: string;
-  updated_at: string;
-}
-
-export interface ServiceCategoryFormData {
-  name: string;
-  description?: string;
-  image_url?: string;
-  parent_id?: string | null;
-  level: 1 | 2 | 3;
-  position: number;
-  is_active: boolean;
-}
+import { 
+  serviceCategoryService, 
+  ServiceCategory, 
+  ServiceCategoryFormData 
+} from '@/services/serviceCategoryService';
 
 export const useServiceCategories = () => {
   const [categories, setCategories] = useState<ServiceCategory[]>([]);
@@ -34,14 +14,12 @@ export const useServiceCategories = () => {
   const fetchCategories = async () => {
     try {
       setLoading(true);
-      const { data, error } = await supabase
-        .from('service_categories')
-        .select('*')
-        .order('level')
-        .order('position');
-
-      if (error) throw error;
-      setCategories((data || []) as ServiceCategory[]);
+      const response = await serviceCategoryService.getActiveCategories();
+      if (response.success && response.data) {
+        setCategories(response.data);
+      } else {
+        throw new Error(response.error || 'Failed to fetch categories');
+      }
     } catch (error) {
       console.error('Error fetching service categories:', error);
       toast({
@@ -56,29 +34,18 @@ export const useServiceCategories = () => {
 
   const createCategory = async (categoryData: ServiceCategoryFormData): Promise<ServiceCategory | null> => {
     try {
-      const slug = categoryData.name.toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '');
+      const response = await serviceCategoryService.createCategory(categoryData);
       
-      const dataToInsert = {
-        ...categoryData,
-        slug,
-        parent_id: categoryData.parent_id || null
-      };
-      
-      const { data, error } = await supabase
-        .from('service_categories')
-        .insert([dataToInsert])
-        .select()
-        .single();
-
-      if (error) throw error;
-
-      await fetchCategories();
-      toast({
-        title: "Success",
-        description: "Service category created successfully",
-      });
-
-      return data as ServiceCategory;
+      if (response.success && response.data) {
+        await fetchCategories();
+        toast({
+          title: "Success",
+          description: "Service category created successfully",
+        });
+        return response.data;
+      } else {
+        throw new Error(response.error || 'Failed to create category');
+      }
     } catch (error) {
       console.error('Error creating service category:', error);
       toast({
@@ -92,31 +59,18 @@ export const useServiceCategories = () => {
 
   const updateCategory = async (id: string, updates: Partial<ServiceCategoryFormData>): Promise<ServiceCategory | null> => {
     try {
-      const updateData: any = { ...updates };
-      if (updates.name) {
-        updateData.slug = updates.name.toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '');
+      const response = await serviceCategoryService.updateCategory(id, updates);
+      
+      if (response.success && response.data) {
+        await fetchCategories();
+        toast({
+          title: "Success",
+          description: "Service category updated successfully",
+        });
+        return response.data;
+      } else {
+        throw new Error(response.error || 'Failed to update category');
       }
-      // Ensure parent_id is null for root categories
-      if (updateData.parent_id === '' || updateData.parent_id === undefined) {
-        updateData.parent_id = null;
-      }
-
-      const { data, error } = await supabase
-        .from('service_categories')
-        .update(updateData)
-        .eq('id', id)
-        .select()
-        .single();
-
-      if (error) throw error;
-
-      await fetchCategories();
-      toast({
-        title: "Success",
-        description: "Service category updated successfully",
-      });
-
-      return data as ServiceCategory;
     } catch (error) {
       console.error('Error updating service category:', error);
       toast({
@@ -130,20 +84,18 @@ export const useServiceCategories = () => {
 
   const deleteCategory = async (id: string): Promise<boolean> => {
     try {
-      const { error } = await supabase
-        .from('service_categories')
-        .delete()
-        .eq('id', id);
-
-      if (error) throw error;
-
-      await fetchCategories();
-      toast({
-        title: "Success",
-        description: "Service category deleted successfully",
-      });
-
-      return true;
+      const response = await serviceCategoryService.deleteCategory(id);
+      
+      if (response.success) {
+        await fetchCategories();
+        toast({
+          title: "Success",
+          description: "Service category deleted successfully",
+        });
+        return true;
+      } else {
+        throw new Error(response.error || 'Failed to delete category');
+      }
     } catch (error) {
       console.error('Error deleting service category:', error);
       toast({
@@ -157,37 +109,124 @@ export const useServiceCategories = () => {
 
   const uploadImage = async (file: File, folder: string = 'service-categories'): Promise<string | null> => {
     try {
-      const fileExt = file.name.split('.').pop();
-      const fileName = `${Math.random()}.${fileExt}`;
-      const filePath = `${folder}/${fileName}`;
-
-      const { error: uploadError } = await supabase.storage
-        .from('cms-assets')
-        .upload(filePath, file);
-
-      if (uploadError) throw uploadError;
-
-      const { data } = supabase.storage
-        .from('cms-assets')
-        .getPublicUrl(filePath);
-
-      return data.publicUrl;
+      return await serviceCategoryService.uploadImage(file, folder);
     } catch (error) {
       console.error('Error uploading image:', error);
+      toast({
+        title: "Error",
+        description: "Failed to upload image",
+        variant: "destructive",
+      });
       return null;
     }
   };
 
   const getCategoriesByLevel = (level: 1 | 2 | 3) => {
-    return categories.filter(cat => cat.level === level && cat.is_active);
+    return categories.filter(cat => cat.level === level && cat.isActive);
   };
 
   const getChildCategories = (parentId: string) => {
-    return categories.filter(cat => cat.parent_id === parentId && cat.is_active);
+    return categories.filter(cat => cat.parentId === parentId && cat.isActive);
   };
 
   const getRootCategories = () => {
-    return categories.filter(cat => cat.level === 1 && cat.is_active);
+    return categories.filter(cat => cat.level === 1 && cat.isActive);
+  };
+
+  // Additional service methods
+  const getCategoryById = async (id: string): Promise<ServiceCategory | null> => {
+    try {
+      const response = await serviceCategoryService.getCategoryById(id);
+      if (response.success && response.data) {
+        return response.data;
+      } else {
+        throw new Error(response.error || 'Failed to fetch category');
+      }
+    } catch (error) {
+      console.error('Error fetching category by ID:', error);
+      toast({
+        title: "Error",
+        description: "Failed to fetch category details",
+        variant: "destructive",
+      });
+      return null;
+    }
+  };
+
+  const getCategoryStats = async () => {
+    try {
+      const response = await serviceCategoryService.getCategoryStats();
+      if (response.success && response.data) {
+        return response.data;
+      } else {
+        throw new Error(response.error || 'Failed to fetch stats');
+      }
+    } catch (error) {
+      console.error('Error fetching category stats:', error);
+      toast({
+        title: "Error",
+        description: "Failed to fetch category statistics",
+        variant: "destructive",
+      });
+      return null;
+    }
+  };
+
+  const fetchCategoriesByLevel = async (level: 1 | 2 | 3): Promise<ServiceCategory[]> => {
+    try {
+      const response = await serviceCategoryService.getCategoriesByLevel(level);
+      if (response.success && response.data) {
+        return response.data;
+      } else {
+        throw new Error(response.error || 'Failed to fetch categories by level');
+      }
+    } catch (error) {
+      console.error('Error fetching categories by level:', error);
+      toast({
+        title: "Error",
+        description: "Failed to fetch categories by level",
+        variant: "destructive",
+      });
+      return [];
+    }
+  };
+
+  const fetchChildCategories = async (parentId: string): Promise<ServiceCategory[]> => {
+    try {
+      const response = await serviceCategoryService.getChildCategories(parentId);
+      if (response.success && response.data) {
+        return response.data;
+      } else {
+        throw new Error(response.error || 'Failed to fetch child categories');
+      }
+    } catch (error) {
+      console.error('Error fetching child categories:', error);
+      toast({
+        title: "Error",
+        description: "Failed to fetch child categories",
+        variant: "destructive",
+      });
+      return [];
+    }
+  };
+
+  const fetchRootCategories = async (): Promise<ServiceCategory[]> => {
+    try {
+      const response = await serviceCategoryService.getRootCategories();
+      if (response.success && response.data) {
+        return response.data;
+      } else {
+        throw new Error(response.error || 'Failed to fetch root categories');
+      }
+    } catch (error) {
+      console.error('Error fetching root categories:', error);
+      toast({
+        title: "Error",
+        description: "Failed to fetch root categories",
+        variant: "destructive",
+      });
+      return [];
+    }
   };
 
   useEffect(() => {
@@ -204,6 +243,12 @@ export const useServiceCategories = () => {
     getCategoriesByLevel,
     getChildCategories,
     getRootCategories,
-    refetch: fetchCategories
+    refetch: fetchCategories,
+    // Additional service methods
+    getCategoryById,
+    getCategoryStats,
+    fetchCategoriesByLevel,
+    fetchChildCategories,
+    fetchRootCategories,
   };
 };
