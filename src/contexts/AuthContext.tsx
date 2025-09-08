@@ -1,17 +1,16 @@
-import React, { createContext, useContext, useEffect, useState } from 'react';
-import { User, Session } from '@supabase/supabase-js';
-import { supabase } from '@/integrations/supabase/client';
+import React, { createContext, useContext, useEffect, useState, useCallback } from 'react';
 import { toast } from '@/hooks/use-toast';
-
+import { UserProfile, SignUpData, authService } from '@/services';
 interface AuthContextType {
-  user: User | null;
-  session: Session | null;
+  user: UserProfile | null;
+  session: UserProfile | null; // For compatibility, we'll use UserProfile as session
   loading: boolean;
-  signUp: (email: string, password: string, userData?: any) => Promise<{ error: any }>;
-  signIn: (email: string, password: string) => Promise<{ error: any }>;
+  signUp: (email: string, password: string, userData?: Partial<SignUpData>) => Promise<{ error: Error | null }>;
+  signIn: (email: string, password: string) => Promise<{ error: Error | null }>;
   signOut: () => Promise<void>;
   userRole: string | null;
-  userProfile: any | null;
+  userProfile: UserProfile | null;
+  refreshUserProfile: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -25,56 +24,66 @@ export const useAuth = () => {
 };
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [user, setUser] = useState<User | null>(null);
-  const [session, setSession] = useState<Session | null>(null);
+  const [user, setUser] = useState<UserProfile | null>(null);
+  const [session, setSession] = useState<UserProfile | null>(null);
   const [loading, setLoading] = useState(true);
-  const [userProfile, setUserProfile] = useState<any | null>(null);
+  const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
   const [userRole, setUserRole] = useState<string | null>(null);
 
   // Fetch user profile when user changes - ALWAYS FRESH FROM DB
-  const fetchUserProfile = async (userId: string) => {
+  const fetchUserProfile = useCallback(async () => {
     try {
-      console.log('🔄 Fetching fresh profile for user:', userId);
+      console.log('🔄 Fetching fresh profile from API');
       
-      // Force fresh fetch from database (bypass any cache)
-      const { data, error } = await supabase
-        .from('profiles')
-        .select('*')
-        .eq('id', userId)
-        .maybeSingle();
+      const response = await authService.getCurrentUserProfile();
 
       console.log('🔍 Profile fetch result:', {
-        userId,
-        data: data ? {
-          role: data.role,
-          onboarding_status: data.onboarding_status,
-          email: data.email
+        success: response.success,
+        data: response.data ? {
+          role: response.data.role,
+          onboardingStatus: response.data.onboardingStatus,
+          email: response.data.email
         } : null,
-        error
+        error: response.error
       });
 
-      if (error) {
-        console.error('❌ Error fetching profile:', error);
+      if (!response.success) {
+        console.error('❌ Error fetching profile:', response.error);
         setUserProfile(null);
         setUserRole(null);
+        setUser(null);
+        setSession(null);
         setLoading(false);
         return;
       }
 
       // CRITICAL: Never default to approved - keep exact DB state
-      if (!data) {
-        console.warn('⚠️ No profile found for user:', userId);
+      if (!response.data) {
+        console.warn('⚠️ No profile found for user');
         setUserProfile(null);
         setUserRole(null);
+        setUser(null);
+        setSession(null);
       } else {
         // Log the exact status we're setting
         console.log('✅ Setting profile:', {
-          role: data.role,
-          onboarding_status: data.onboarding_status,
-          is_verified: data.is_verified
+          role: response.data.role,
+          onboardingStatus: response.data.onboardingStatus,
+          isVerified: response.data.isVerified
         });
-        setUserProfile(data);
-        setUserRole(data.role || 'client');
+        
+        // Check if onboarding status changed
+        if (userProfile && userProfile.onboardingStatus !== response.data.onboardingStatus) {
+          console.log('🔄 Onboarding status changed:', {
+            from: userProfile.onboardingStatus,
+            to: response.data.onboardingStatus
+          });
+        }
+        
+        setUserProfile(response.data);
+        setUserRole(response.data.role || 'client');
+        setUser(response.data);
+        setSession(response.data);
       }
       
       setLoading(false);
@@ -82,122 +91,87 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       console.error('❌ Exception fetching user profile:', error);
       setUserProfile(null);
       setUserRole(null);
+      setUser(null);
+      setSession(null);
       setLoading(false);
     }
-  };
+  }, [userProfile]);
 
   useEffect(() => {
-    // Set up auth state listener
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(
-      async (event, session) => {
-        setSession(session);
-        setUser(session?.user ?? null);
+    // Check for existing session on mount
+    const checkAuthStatus = async () => {
+      try {
+        const isAuthenticated = await authService.isAuthenticated();
         
-        if (session?.user) {
-          // Keep loading true until profile is fetched
-          fetchUserProfile(session.user.id);
+        if (isAuthenticated) {
+          // User is authenticated, fetch their profile
+          await fetchUserProfile();
         } else {
+          // No authentication, clear state
           setUserProfile(null);
           setUserRole(null);
+          setUser(null);
+          setSession(null);
           setLoading(false);
         }
-      }
-    );
-
-    // Check for existing session
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      setSession(session);
-      setUser(session?.user ?? null);
-      
-      if (session?.user) {
-        fetchUserProfile(session.user.id);
-      } else {
+      } catch (error) {
+        console.error('Error checking auth status:', error);
+        setUserProfile(null);
+        setUserRole(null);
+        setUser(null);
+        setSession(null);
         setLoading(false);
       }
-    });
-
-    return () => subscription.unsubscribe();
-  }, []);
-
-  // Set up real-time subscription for profile updates
-  useEffect(() => {
-    if (!user) return;
-
-    const profileSubscription = supabase
-      .channel('profile-changes')
-      .on(
-        'postgres_changes',
-        {
-          event: 'UPDATE',
-          schema: 'public',
-          table: 'profiles',
-          filter: `id=eq.${user.id}`
-        },
-        (payload) => {
-          console.log('🔄 Profile updated realtime:', {
-            old: payload.old?.onboarding_status,
-            new: payload.new?.onboarding_status,
-            role: payload.new?.role
-          });
-          // Update the profile with the new data
-          setUserProfile(payload.new);
-          setUserRole(payload.new?.role || 'client');
-        }
-      )
-      .subscribe();
-
-    return () => {
-      supabase.removeChannel(profileSubscription);
     };
-  }, [user]);
 
-  const signUp = async (email: string, password: string, userData: any = {}) => {
+    checkAuthStatus();
+  }, [fetchUserProfile]);
+
+  // Note: Real-time updates would need to be implemented with your backend's WebSocket/SSE solution
+  // For now, profile updates will be reflected on next page refresh or manual refetch
+
+  const signUp = async (email: string, password: string, userData: Partial<SignUpData> = {}) => {
     try {
-      const redirectUrl = `${window.location.origin}/`;
-      
-      const { error, data } = await supabase.auth.signUp({
+      const signUpData = {
         email,
         password,
-        options: {
-          emailRedirectTo: redirectUrl,
-          data: userData
-        }
-      });
+        fullName: userData.fullName || '',
+        role: userData.role,
+        businessName: userData.role === 'vendor' || userData.role === 'retailer' || userData.role === 'manufacturer' ? userData.businessName : undefined,
+        businessPhone: userData.role === 'vendor' || userData.role === 'retailer' || userData.role === 'manufacturer' ? userData.businessPhone : undefined,
+      };
 
-      if (error) {
-        let errorMessage = error.message;
-        
-        // Handle specific error cases with user-friendly messages
-        if (error.message.includes('duplicate key') || error.message.includes('already exists')) {
-          errorMessage = 'An account with this email address already exists. Please try signing in instead.';
-        } else if (error.message.includes('database error saving new user')) {
-          errorMessage = 'There was an issue creating your account. Please try again or contact support.';
-        } else if (error.message.includes('Invalid email')) {
-          errorMessage = 'Please enter a valid email address.';
-        } else if (error.message.includes('Password should be at least')) {
-          errorMessage = 'Password must be at least 6 characters long.';
-        }
-        
+      // console.log('signUpData',signUpData);
+      // return;
+
+      const response = await authService.signUp(signUpData);
+
+      if (!response.success) {
         toast({
           title: "Sign Up Error",
-          description: errorMessage,
+          description: response.error || 'Failed to create account',
           variant: "destructive",
         });
         
-        console.error('Signup error details:', error);
+        console.error('Signup error details:', response.error);
+        return { error: new Error(response.error || 'Sign up failed') };
       } else {
-        // Check if user was created but needs email confirmation
-        const needsConfirmation = !data.user?.email_confirmed_at;
-        
+        // Success - user is now authenticated
         toast({
           title: "Sign Up Successful",
-          description: needsConfirmation 
-            ? "Please check your email to confirm your account."
-            : "Account created successfully! You can now sign in.",
+          description: "Account created successfully! Welcome to Urembo Hub.",
         });
+
+        // Update auth state with the new user data
+        if (response.data) {
+          setUserProfile(response.data.user);
+          setUserRole(response.data.user.role);
+          setUser(response.data.user);
+          setSession(response.data.user);
+        }
       }
 
-      return { error };
+      return { error: null };
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : 'An unexpected error occurred during sign up';
       console.error('Signup catch error:', error);
@@ -207,100 +181,87 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         description: errorMessage,
         variant: "destructive",
       });
-      return { error };
+      return { error: error instanceof Error ? error : new Error(errorMessage) };
     }
   };
 
   const signIn = async (email: string, password: string) => {
     try {
-      const { error, data } = await supabase.auth.signInWithPassword({
-        email,
-        password,
-      });
+      const response = await authService.signIn({ email, password });
 
-      if (error) {
+      if (!response.success) {
         toast({
           title: "Sign In Error",
-          description: error.message,
+          description: response.error || 'Failed to sign in',
           variant: "destructive",
         });
-        return { error };
+        return { error: new Error(response.error || 'Sign in failed') };
       }
 
-      // After successful login, check the user's onboarding status
-      if (data.user) {
-        // Wait a moment for the profile to be fetched
-        setTimeout(async () => {
-          const { data: profile, error: profileError } = await supabase
-            .from('profiles')
-            .select('role, onboarding_status, is_verified, business_name')
-            .eq('id', data.user.id)
-            .maybeSingle();
+      // Success - update auth state
+      if (response.data) {
+        setUserProfile(response.data.user);
+        setUserRole(response.data.user.role);
+        setUser(response.data.user);
+        setSession(response.data.user);
 
-          if (profileError) {
-            console.error('Error fetching profile during login:', profileError);
-            return;
-          }
-
-          if (profile) {
-            const isBusinessUser = ['vendor', 'retailer', 'manufacturer'].includes(profile.role);
-            
-            // Check onboarding status for business users
-            if (isBusinessUser) {
-              switch (profile.onboarding_status) {
-                case 'pending':
-                  toast({
-                    title: "Account Under Review",
-                    description: "Your business account is still pending approval. Please complete your onboarding or wait for admin review.",
-                    variant: "destructive",
-                  });
-                  break;
-                case 'submitted':
-                  toast({
-                    title: "Application Under Review",
-                    description: "Your onboarding application is being reviewed by our team. You'll be notified once approved.",
-                    variant: "destructive",
-                  });
-                  break;
-                case 'revision_requested':
-                  toast({
-                    title: "Additional Information Required",
-                    description: "Your application needs some updates. Please check your onboarding form.",
-                    variant: "destructive",
-                  });
-                  break;
-                case 'rejected':
-                  toast({
-                    title: "Application Rejected",
-                    description: "Your business application was rejected. Please review feedback and resubmit.",
-                    variant: "destructive",
-                  });
-                  break;
-                case 'approved':
-                  toast({
-                    title: "Welcome back!",
-                    description: `Welcome back to your ${profile.role} dashboard.`,
-                  });
-                  break;
-                default:
-                  toast({
-                    title: "Account Setup Required",
-                    description: "Please complete your business account setup.",
-                    variant: "destructive",
-                  });
-              }
-            } else {
-              // Regular client user
+        // Check onboarding status for business users
+        const profile = response.data.user;
+        const isBusinessUser = ['vendor', 'retailer', 'manufacturer'].includes(profile.role);
+        
+        if (isBusinessUser) {
+          switch (profile.onboardingStatus) {
+            case 'pending':
+              toast({
+                title: "Account Under Review",
+                description: "Your business account is still pending approval. Please complete your onboarding or wait for admin review.",
+                variant: "destructive",
+              });
+              break;
+            case 'submitted':
+              toast({
+                title: "Application Under Review",
+                description: "Your onboarding application is being reviewed by our team. You'll be notified once approved.",
+                variant: "destructive",
+              });
+              break;
+            case 'revision_requested':
+              toast({
+                title: "Additional Information Required",
+                description: "Your application needs some updates. Please check your onboarding form.",
+                variant: "destructive",
+              });
+              break;
+            case 'rejected':
+              toast({
+                title: "Application Rejected",
+                description: "Your business application was rejected. Please review feedback and resubmit.",
+                variant: "destructive",
+              });
+              break;
+            case 'approved':
               toast({
                 title: "Welcome back!",
-                description: "You have successfully signed in.",
+                description: `Welcome back to your ${profile.role} dashboard.`,
               });
-            }
+              break;
+            default:
+              toast({
+                title: "Account Setup Required",
+                description: "Please complete your business account setup.",
+                variant: "destructive",
+              });
           }
-        }, 500); // Small delay to ensure profile is fetched
+        } else {
+          // Regular client user
+          toast({
+            title: "Welcome back!",
+            description: "You have successfully signed in.",
+          });
+        }
       }
 
-      return { error };
+      return { error: null };
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : 'An error occurred';
       toast({
@@ -308,30 +269,28 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         description: errorMessage,
         variant: "destructive",
       });
-      return { error };
+      return { error: error instanceof Error ? error : new Error(errorMessage) };
     }
   };
 
   const signOut = async () => {
     try {
-      // Clear local state first
+      // Call the auth service to sign out
+      const response = await authService.signOut();
+      
+      // Clear local state regardless of API response
       setUser(null);
       setSession(null);
       setUserRole(null);
       setUserProfile(null);
       
-      // Then attempt to sign out from Supabase
-      const { error } = await supabase.auth.signOut();
-      
-      // Handle sign out gracefully - don't show error for missing sessions
-      if (error && !error.message.includes('Session not found') && !error.message.includes('session id')) {
-        console.error('Sign out error:', error);
+      if (response.success) {
         toast({
-          title: "Sign Out Error",
-          description: error.message,
-          variant: "destructive",
+          title: "Signed Out",
+          description: "You have been successfully signed out.",
         });
       } else {
+        // Even if API call fails, we've cleared local state
         toast({
           title: "Signed Out",
           description: "You have been successfully signed out.",
@@ -361,6 +320,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     signOut,
     userRole,
     userProfile,
+    refreshUserProfile: fetchUserProfile,
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
