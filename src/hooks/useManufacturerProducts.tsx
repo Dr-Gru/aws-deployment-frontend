@@ -167,9 +167,61 @@ export const useManufacturerProducts = () => {
     }
   };
 
+  const bulkUpdateIndividualPrices = async (updates: { productId: string; newPrice: number }[]) => {
+    try {
+      const response = await productsService.bulkUpdateIndividualPrices(updates);
+
+      if (!response.success) {
+        throw new Error(response.error || 'Failed to update prices');
+      }
+
+      toast({
+        title: "Success",
+        description: `Updated prices for ${updates.length} products`,
+      });
+
+      fetchProducts();
+      return true;
+    } catch (error) {
+      console.error('Error updating prices:', error);
+      toast({
+        title: "Error",
+        description: "Failed to update prices",
+        variant: "destructive",
+      });
+      return false;
+    }
+  };
+
   const bulkUpdateStock = async (updates: { productId: string; stockQuantity: number }[]) => {
     try {
       const response = await productsService.bulkUpdateStock(updates);
+
+      if (!response.success) {
+        throw new Error(response.error || 'Failed to update stock');
+      }
+
+      toast({
+        title: "Success",
+        description: `Updated stock for ${updates.length} products`,
+      });
+
+      fetchProducts();
+      return true;
+    } catch (error) {
+      console.error('Error updating stock:', error);
+      toast({
+        title: "Error",
+        description: "Failed to update stock",
+        variant: "destructive",
+      });
+      return false;
+    }
+  };
+
+  const bulkUpdateIndividualStock = async (updates: { productId: string; newStock: number }[]) => {
+    try {
+      const response = await productsService.bulkUpdateIndividualStock(updates);
 
       if (!response.success) {
         throw new Error(response.error || 'Failed to update stock');
@@ -278,15 +330,12 @@ export const useManufacturerProducts = () => {
       'Price',
       'Stock',
       'Description',
-      'Product Category',
-      'Product Sub-Category',
-      'Images URL',
-      'QC Required (Yes/No)',
+      'QC Status (pending/passed)',
       'Tags (comma-separated)'
     ];
 
     const csvContent = headers.join(',') + '\n' +
-      'Sample Product,SAMPLE-001,29.99,100,"Sample product description","Electronics","Mobile Phones",https://example.com/image.jpg,Yes,"tag1,tag2,tag3"';
+      'Sample Product,SAMPLE-001,29.99,100,"Sample product description",passed,"tag1,tag2,tag3"';
 
     const blob = new Blob([csvContent], { type: 'text/csv' });
     const url = window.URL.createObjectURL(blob);
@@ -314,7 +363,9 @@ export const useManufacturerProducts = () => {
     updateCategory,
     deleteCategory,
     bulkUpdatePrices,
+    bulkUpdateIndividualPrices,
     bulkUpdateStock,
+    bulkUpdateIndividualStock,
     updateQCStatus,
     updateProduct,
     deleteProduct,

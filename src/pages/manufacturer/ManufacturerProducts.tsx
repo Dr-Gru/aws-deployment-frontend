@@ -53,7 +53,9 @@ const ManufacturerProducts = () => {
     categories,
     loading,
     bulkUpdatePrices,
+    bulkUpdateIndividualPrices,
     bulkUpdateStock,
+    bulkUpdateIndividualStock,
     updateQCStatus,
     updateProduct,
     deleteProduct,
@@ -177,7 +179,7 @@ const ManufacturerProducts = () => {
         <TabsList>
           <TabsTrigger value="products">Products</TabsTrigger>
           <TabsTrigger value="bulk">Bulk Operations</TabsTrigger>
-          <TabsTrigger value="manage">Manage Products</TabsTrigger>
+          {/* <TabsTrigger value="manage">Manage Products</TabsTrigger> */}
         </TabsList>
 
         <TabsContent value="products" className="space-y-4">
@@ -285,7 +287,7 @@ const ManufacturerProducts = () => {
                           <TableCell>
                             <div>
                               <p className="font-medium">{product.name}</p>
-                              <p className="text-sm text-muted-foreground">{product.category}</p>
+                              <p className="text-sm text-muted-foreground">{product.category?.name}</p>
                             </div>
                           </TableCell>
                           <TableCell className="font-mono text-sm">{product.sku || 'N/A'}</TableCell>
@@ -351,9 +353,9 @@ const ManufacturerProducts = () => {
                 </Card>
                 <Card>
                   <CardHeader>
-                    <CardTitle className="text-lg">Inventory Sync</CardTitle>
+                    <CardTitle className="text-lg">Bulk Stock Update</CardTitle>
                     <CardDescription>
-                      Sync stock levels across distribution points
+                      Update stock levels for multiple products at once
                     </CardDescription>
                   </CardHeader>
                   <CardContent>
@@ -363,7 +365,7 @@ const ManufacturerProducts = () => {
                       onClick={() => setInventorySyncModalOpen(true)}
                     >
                       <BarChart3 className="mr-2 h-4 w-4" />
-                      Sync Stock
+                      Update Stock
                     </Button>
                   </CardContent>
                 </Card>
@@ -372,9 +374,9 @@ const ManufacturerProducts = () => {
           </Card>
         </TabsContent>
 
-        <TabsContent value="manage">
+        {/* <TabsContent value="manage">
           <ProductDeletionManager />
-        </TabsContent>
+        </TabsContent> */}
 
       </Tabs>
 
@@ -383,21 +385,14 @@ const ManufacturerProducts = () => {
         isOpen={bulkPriceModalOpen}
         onClose={() => setBulkPriceModalOpen(false)}
         products={products}
-        onUpdate={(updates) => bulkUpdatePrices({
-          productIds: updates.product_ids,
-          updateType: updates.update_type,
-          value: updates.value
-        })}
+        onUpdate={bulkUpdateIndividualPrices}
       />
 
       <InventorySyncModal
         isOpen={inventorySyncModalOpen}
         onClose={() => setInventorySyncModalOpen(false)}
         products={products}
-        onUpdate={(updates) => bulkUpdateStock(updates.map(update => ({
-          productId: update.product_id,
-          stockQuantity: update.stock_quantity
-        })))}
+        onUpdate={bulkUpdateIndividualStock}
       />
 
 

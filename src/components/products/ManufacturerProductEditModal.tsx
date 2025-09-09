@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -7,7 +7,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
-import { ManufacturerProduct } from "@/hooks/useManufacturerProducts";
+import { ManufacturerProduct } from "@/services";
 import { useGlobalCurrency } from "@/hooks/useGlobalCurrency";
 import { useProductCategories } from "@/hooks/useProductCategories";
 import { toast } from "@/hooks/use-toast";
@@ -32,13 +32,13 @@ export const ManufacturerProductEditModal = ({
     name: '',
     description: '',
     price: 0,
-    category: '',
-    subcategory: '',
-    stock_quantity: 0,
-    qc_status: 'pending' as 'pending' | 'passed' | 'rejected',
+    categoryId: '',
+    subcategoryId: '',
+    stockQuantity: 0,
+    qcStatus: 'pending' as 'pending' | 'passed' | 'rejected',
     sku: '',
     tags: [] as string[],
-    image_url: ''
+    imageUrl: ''
   });
   const [tagsInput, setTagsInput] = useState('');
   const [imageUrl, setImageUrl] = useState('');
@@ -49,55 +49,60 @@ export const ManufacturerProductEditModal = ({
   // Get subcategories (level 2)
   const subcategories = getCategoriesByLevel(2);
 
+  // Simple, reliable initialization function
+  const initializeForm = useCallback(() => {
+    if (!product) return;
+    
+    const newFormData = {
+      name: product.name || '',
+      description: product.description || '',
+      price: Number(product.price) || 0,
+      categoryId: product.categoryId || '',
+      subcategoryId: product.subcategoryId || '',
+      stockQuantity: Number(product.stockQuantity) || 0,
+      qcStatus: (product.qcStatus || 'pending') as 'pending' | 'passed' | 'rejected',
+      sku: product.sku || '',
+      tags: product.tags || [],
+      imageUrl: product.imageUrl || ''
+    };
+    
+    setFormData(newFormData);
+    setTagsInput((product.tags || []).join(', '));
+    setImageUrl(product.imageUrl || '');
+  }, [product]);
+
+  // Initialize form when modal opens with product
   useEffect(() => {
     if (product && open) {
-      console.log('Editing product:', product);
-      // Set form data immediately when product and open are available
-      const newFormData = {
-        name: product.name || '',
-        description: product.description || '',
-        price: Number(product.price) || 0,
-        category: (product.category || '').trim(), // Trim whitespace from category
-        subcategory: (product.subcategory || '').trim(), // Trim subcategory too
-        stock_quantity: Number(product.stock_quantity) || 0,
-        qc_status: (product.qc_status || 'pending') as 'pending' | 'passed' | 'rejected',
-        sku: product.sku || '',
-        tags: product.tags || [],
-        image_url: product.image_url || ''
-      };
-      console.log('Setting initial form data from product:', newFormData);
-      setFormData(newFormData);
-      setTagsInput((product.tags || []).join(', '));
-      setImageUrl(product.image_url || '');
-      console.log('🖼️ EXISTING MANUFACTURER PRODUCT IMAGE:', product.image_url);
-      console.log('🔍 FORM DATA AFTER SETTING:', newFormData);
+      initializeForm();
     } else if (!open) {
       // Reset form when modal closes
-      console.log('⚠️ Modal closed, resetting form data');
       setFormData({
         name: '',
         description: '',
         price: 0,
-        category: '',
-        subcategory: '',
-        stock_quantity: 0,
-        qc_status: 'pending',
+        categoryId: '',
+        subcategoryId: '',
+        stockQuantity: 0,
+        qcStatus: 'pending',
         sku: '',
         tags: [],
-        image_url: ''
+        imageUrl: ''
       });
       setTagsInput('');
       setImageUrl('');
     }
-  }, [product?.id, open]); // REMOVED categories and subcategories dependencies that were causing re-renders
+  }, [product, open, initializeForm]);
+
+  // Fallback: Initialize form if it's empty but product exists
+  if (product && open && formData.name === '' && product.name) {
+    initializeForm();
+  }
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!product) return;
 
-    console.log('=== FORM SUBMIT DEBUG ===');
-    console.log('Form data before submit:', formData);
-    console.log('Product being updated:', product);
 
     setLoading(true);
     try {
@@ -108,24 +113,17 @@ export const ManufacturerProductEditModal = ({
         name: formData.name,
         description: formData.description,
         price: formData.price,
-        category: formData.category,
-        subcategory: formData.subcategory || null, // Include subcategory
-        stock_quantity: formData.stock_quantity,
-        qc_status: formData.qc_status, // Explicitly include QC status
+        categoryId: formData.categoryId,
+        subcategoryId: formData.subcategoryId || null, // Include subcategory
+        stockQuantity: formData.stockQuantity,
+        qcStatus: formData.qcStatus, // Explicitly include QC status
         sku: formData.sku,
         currency,
         tags: tagsArray,
-        image_url: imageUrl
+        imageUrl: imageUrl
       };
       
-      console.log('=== UPDATE PAYLOAD ===');
-      console.log('Payload being sent to update function:', updatePayload);
-      console.log('QC Status in payload:', updatePayload.qc_status);
-      
       const success = await onUpdate(product.id, updatePayload);
-      
-      console.log('=== UPDATE RESULT ===');
-      console.log('Update function returned:', success);
       
       if (success) {
         toast({
@@ -188,7 +186,6 @@ export const ManufacturerProductEditModal = ({
         .getPublicUrl(fileName);
 
       setImageUrl(publicUrl);
-      console.log('🖼️ MANUFACTURER PRODUCT IMAGE UPLOADED:', publicUrl);
       
       toast({
         title: "Image uploaded",
@@ -210,8 +207,8 @@ export const ManufacturerProductEditModal = ({
     setImageUrl('');
   };
 
-  const getQCBadge = (qc_status: string) => {
-    switch (qc_status) {
+  const getQCBadge = (qcStatus: string) => {
+    switch (qcStatus) {
       case 'passed':
         return <Badge variant="default" className="bg-green-100 text-green-800">
           <CheckCircle className="mr-1 h-3 w-3" />
@@ -233,13 +230,6 @@ export const ManufacturerProductEditModal = ({
 
   if (!product) return null;
 
-  console.log('🎨 RENDERING FORM WITH:', {
-    productId: product.id,
-    formData,
-    imageUrl,
-    modalOpen: open
-  });
-
   return (
     <Dialog key={product.id} open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
@@ -247,6 +237,7 @@ export const ManufacturerProductEditModal = ({
           <DialogTitle>Edit Product</DialogTitle>
           <DialogDescription>Update product information, QC status, and other details</DialogDescription>
         </DialogHeader>
+        
         
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="grid grid-cols-2 gap-4">
@@ -309,8 +300,8 @@ export const ManufacturerProductEditModal = ({
                 id="stock"
                 type="number"
                 min="0"
-                value={formData.stock_quantity || ''}
-                onChange={(e) => setFormData({ ...formData, stock_quantity: parseInt(e.target.value) || 0 })}
+                value={formData.stockQuantity || ''}
+                onChange={(e) => setFormData({ ...formData, stockQuantity: parseInt(e.target.value) || 0 })}
                 required
               />
             </div>
@@ -319,46 +310,55 @@ export const ManufacturerProductEditModal = ({
           <div className="grid grid-cols-2 gap-4">
             <div>
               <Label htmlFor="category">Category</Label>
-              <Select key={`category-${product.id}`} value={formData.category} onValueChange={(value) => setFormData({ ...formData, category: value, subcategory: '' })}>
+              <Select 
+                key={`category-${product.id}`} 
+                value={formData.categoryId || ""} 
+                onValueChange={(value) => setFormData({ ...formData, categoryId: value, subcategoryId: '' })}
+              >
                 <SelectTrigger>
                   <SelectValue placeholder="Select a category" />
                 </SelectTrigger>
                 <SelectContent>
                   {categories.map((category) => (
-                    <SelectItem key={category.id} value={category.name}>
+                    <SelectItem key={category.id} value={category.id}>
                       {category.name}
                     </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
+              <p className="text-xs text-muted-foreground mt-1">
+                Current value: {categories.find(cat => cat.id === formData.categoryId)?.name || 'None selected'}
+              </p>
             </div>
 
             <div>
               <Label htmlFor="subcategory">Subcategory</Label>
               <Select 
                 key={`subcategory-${product.id}`}
-                value={formData.subcategory || ""} 
-                onValueChange={(value) => setFormData({ ...formData, subcategory: value })}
-                disabled={!formData.category}
+                value={formData.subcategoryId || ""} 
+                onValueChange={(value) => setFormData({ ...formData, subcategoryId: value })}
+                disabled={!formData.categoryId}
               >
                 <SelectTrigger>
-                  <SelectValue placeholder="Select a subcategory" />
+                  <SelectValue placeholder={formData.categoryId ? "Select a subcategory" : "Select a category first"} />
                 </SelectTrigger>
                 <SelectContent className="bg-background border border-border shadow-lg z-50">
                   {subcategories
-                    .filter(sub => {
-                      const parentCategory = categories.find(cat => cat.name === formData.category);
-                      return parentCategory ? sub.parent_id === parentCategory.id : false;
-                    })
+                    .filter(sub => sub.parentId === formData.categoryId)
                     .map((subcategory) => (
-                      <SelectItem key={subcategory.id} value={subcategory.name}>
+                      <SelectItem key={subcategory.id} value={subcategory.id}>
                         {subcategory.name}
                       </SelectItem>
                     ))}
                 </SelectContent>
               </Select>
               <p className="text-xs text-muted-foreground mt-1">
-                Current value: {formData.subcategory || 'None selected'}
+                Current value: {subcategories.find(sub => sub.id === formData.subcategoryId)?.name || 'None selected'}
+                {formData.categoryId && (
+                  <span className="block">
+                    Available subcategories: {subcategories.filter(sub => sub.parentId === formData.categoryId).length}
+                  </span>
+                )}
               </p>
             </div>
           </div>
@@ -367,10 +367,9 @@ export const ManufacturerProductEditModal = ({
             <Label htmlFor="qc_status">QC Status</Label>
             <div className="flex items-center space-x-2">
               <Select 
-                value={formData.qc_status} 
+                value={formData.qcStatus} 
                 onValueChange={(value: 'pending' | 'passed' | 'rejected') => {
-                  console.log('QC Status dropdown changed to:', value);
-                  setFormData({ ...formData, qc_status: value });
+                  setFormData({ ...formData, qcStatus: value });
                 }}
               >
                 <SelectTrigger>
@@ -382,10 +381,10 @@ export const ManufacturerProductEditModal = ({
                   <SelectItem value="rejected">Rejected</SelectItem>
                 </SelectContent>
               </Select>
-              {getQCBadge(formData.qc_status)}
+              {getQCBadge(formData.qcStatus)}
             </div>
             <p className="text-xs text-muted-foreground mt-1">
-              Current status: {formData.qc_status}
+              Current status: {formData.qcStatus}
             </p>
           </div>
 
