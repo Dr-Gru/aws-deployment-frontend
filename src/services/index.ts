@@ -4,6 +4,7 @@ export { onboardingService } from './onboardingService';
 export { dashboardService, DashboardService } from './dashboardService';
 export { userService, UserService } from './userService';
 export { productsService, ProductsService } from './productsService';
+export { ordersService, OrdersService } from './ordersService';
 
 // Export types from centralized types file
 export type { 
@@ -41,6 +42,16 @@ export type {
   ProductCategory,
   BulkPriceUpdate
 } from './productsService';
+
+// Export orders service types
+export type {
+  Order,
+  OrderItem,
+  CreateOrderData,
+  UpdateOrderData,
+  CancelOrderData,
+  DisputeOrderData
+} from './ordersService';
 
 export { 
   BUSINESS_ROLES,

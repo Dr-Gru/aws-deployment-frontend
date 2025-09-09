@@ -101,3 +101,157 @@ export interface OnboardingReview {
   createdAt: string;
   updatedAt: string;
 }
+
+// Dashboard Types
+export interface AdminStats {
+  totalUsers: number;
+  activeVendors: number;
+  activeRetailers: number;
+  activeManufacturers: number;
+  totalRevenue: number;
+  todayRevenue: number;
+  pendingVerifications: number;
+  totalOrders: number;
+  totalProducts: number;
+  totalServices: number;
+}
+
+export interface DashboardStats {
+  totalProducts: number;
+  activeProducts: number;
+  lowStockProducts: number;
+  outOfStockProducts: number;
+  totalOrders: number;
+  pendingOrders: number;
+  completedOrders: number;
+  totalRevenue: number;
+  todayRevenue: number;
+  restockRequests?: number;
+  pendingRestockRequests?: number;
+}
+
+export interface VendorService {
+  id: string;
+  vendorId: string;
+  name: string;
+  description?: string;
+  durationMinutes: number;
+  price: number;
+  currency: string;
+  isActive: boolean;
+  createdAt: string;
+  updatedAt: string;
+  imageUrl?: string;
+}
+
+export interface VendorBooking {
+  id: string;
+  clientId: string;
+  vendorId: string;
+  serviceId: string;
+  appointmentDate: string;
+  status: 'pending' | 'confirmed' | 'completed' | 'cancelled' | 'rejected';
+  totalAmount: number;
+  currency: string;
+  createdAt: string;
+  clientName?: string;
+  serviceName?: string;
+}
+
+export interface VendorTransaction {
+  id: string;
+  vendorId: string;
+  bookingId?: string;
+  orderId?: string;
+  amount: number;
+  commissionAmount: number;
+  netAmount: number;
+  status: 'pending' | 'escrow' | 'released' | 'refunded';
+  transactionType: 'service' | 'order';
+  currency: string;
+  createdAt: string;
+}
+
+export interface VendorEarnings {
+  totalGross: number;
+  totalCommission: number;
+  netAvailable: number;
+  inEscrow: number;
+}
+
+export interface OrderItem {
+  id: string;
+  productId: string;
+  quantity: number;
+  unitPrice: number;
+  totalPrice: number;
+  product?: {
+    name: string;
+    imageUrl?: string;
+    retailerId: string;
+  };
+}
+
+export interface Order {
+  id: string;
+  userId: string | null;
+  retailerId?: string;
+  vendorId?: string;
+  status: string;
+  totalAmount: number;
+  currency: string;
+  customerEmail: string;
+  customerPhone?: string;
+  shippingAddress?: unknown;
+  notes?: string;
+  createdAt: string;
+  updatedAt: string;
+  orderItems?: OrderItem[];
+}
+
+// API Response types
+export interface ApiResponse<T = unknown> {
+  data?: T;
+  error?: string | null;
+  success: boolean;
+}
+
+export interface User {
+  id: string;
+  email: string;
+  fullName: string;
+  role: 'admin' | 'vendor' | 'retailer' | 'manufacturer' | 'client';
+  onboardingStatus: 'pending' | 'approved' | 'rejected';
+  isVerified: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface Product {
+  id: string;
+  name: string;
+  description?: string;
+  price: number;
+  stockQuantity: number;
+  isActive: boolean;
+  retailerId?: string;
+  manufacturerId?: string;
+  category?: string;
+  imageUrl?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface Service {
+  id: string;
+  name: string;
+  description?: string;
+  price: number;
+  durationMinutes: number;
+  isActive: boolean;
+  vendorId: string;
+  category?: string;
+  imageUrl?: string;
+  createdAt: string;
+  updatedAt: string;
+}

@@ -1,159 +1,18 @@
 import { apiClient } from '@/lib/api';
-
-// Types for dashboard data
-export interface AdminStats {
-  totalUsers: number;
-  activeVendors: number;
-  activeRetailers: number;
-  activeManufacturers: number;
-  totalRevenue: number;
-  todayRevenue: number;
-  pendingVerifications: number;
-  totalOrders: number;
-  totalProducts: number;
-  totalServices: number;
-}
-
-export interface DashboardStats {
-  totalProducts: number;
-  activeProducts: number;
-  lowStockProducts: number;
-  outOfStockProducts: number;
-  totalOrders: number;
-  pendingOrders: number;
-  completedOrders: number;
-  totalRevenue: number;
-  todayRevenue: number;
-  restockRequests?: number;
-  pendingRestockRequests?: number;
-}
-
-export interface VendorService {
-  id: string;
-  vendor_id: string;
-  name: string;
-  description?: string;
-  duration_minutes: number;
-  price: number;
-  currency: string;
-  is_active: boolean;
-  created_at: string;
-  updated_at: string;
-  image_url?: string;
-}
-
-export interface VendorBooking {
-  id: string;
-  client_id: string;
-  vendor_id: string;
-  service_id: string;
-  appointment_date: string;
-  status: 'pending' | 'confirmed' | 'completed' | 'cancelled' | 'rejected';
-  total_amount: number;
-  currency: string;
-  created_at: string;
-  client_name?: string;
-  service_name?: string;
-}
-
-export interface VendorTransaction {
-  id: string;
-  vendor_id: string;
-  booking_id?: string;
-  order_id?: string;
-  amount: number;
-  commission_amount: number;
-  net_amount: number;
-  status: 'pending' | 'escrow' | 'released' | 'refunded';
-  transaction_type: 'service' | 'order';
-  currency: string;
-  created_at: string;
-}
-
-export interface VendorEarnings {
-  totalGross: number;
-  totalCommission: number;
-  netAvailable: number;
-  inEscrow: number;
-}
-
-export interface OrderItem {
-  id: string;
-  product_id: string;
-  quantity: number;
-  unit_price: number;
-  total_price: number;
-  product?: {
-    name: string;
-    image_url?: string;
-    retailer_id: string;
-  };
-}
-
-export interface Order {
-  id: string;
-  user_id: string | null;
-  retailer_id?: string;
-  vendor_id?: string;
-  status: string;
-  total_amount: number;
-  currency: string;
-  customer_email: string;
-  customer_phone?: string;
-  shipping_address?: unknown;
-  notes?: string;
-  created_at: string;
-  updated_at: string;
-  order_items?: OrderItem[];
-}
-
-// API Response types for pagination
-export interface ApiResponse<T = unknown> {
-    data?: T;
-    error?: string | null;
-    success: boolean;
-}
-  
-
-export interface User {
-  id: string;
-  email: string;
-  fullName: string;
-  role: 'admin' | 'vendor' | 'retailer' | 'manufacturer' | 'client';
-  onboardingStatus: 'pending' | 'approved' | 'rejected';
-  isVerified: boolean;
-  createdAt: string;
-  updatedAt: string;
-}
-
-export interface Product {
-  id: string;
-  name: string;
-  description?: string;
-  price: number;
-  stock_quantity: number;
-  is_active: boolean;
-  retailer_id?: string;
-  manufacturer_id?: string;
-  category?: string;
-  image_url?: string;
-  created_at: string;
-  updated_at: string;
-}
-
-export interface Service {
-  id: string;
-  name: string;
-  description?: string;
-  price: number;
-  duration_minutes: number;
-  is_active: boolean;
-  vendor_id: string;
-  category?: string;
-  image_url?: string;
-  created_at: string;
-  updated_at: string;
-}
+import {
+  AdminStats,
+  DashboardStats,
+  VendorService,
+  VendorBooking,
+  VendorTransaction,
+  VendorEarnings,
+  OrderItem,
+  Order,
+  ApiResponse,
+  User,
+  Product,
+  Service,
+} from '@/types';
 
 // Dashboard Service Class
 export class DashboardService {
@@ -186,12 +45,12 @@ export class DashboardService {
       }
 
       const orders = ordersResponse.data as unknown as Order[];
-      const totalRevenue = orders.reduce((sum, order) => sum + (order.total_amount || 0), 0);
+      const totalRevenue = orders.reduce((sum, order) => sum + (order.totalAmount || 0), 0);
       
       const today = new Date().toISOString().split('T')[0];
       const todayRevenue = orders
-        .filter(o => o.created_at.startsWith(today))
-        .reduce((sum, order) => sum + (order.total_amount || 0), 0);
+        .filter(o => o.createdAt.startsWith(today))
+        .reduce((sum, order) => sum + (order.totalAmount || 0), 0);
 
       // Get products count
       const productsResponse = await apiClient.get<ApiResponse<Product[]>>('/products?limit=1000');
@@ -273,9 +132,9 @@ export class DashboardService {
       if (productsResponse.success && productsResponse.data) {
         const products = productsResponse.data as unknown as Product[];
         stats.totalProducts = products.length;
-        stats.activeProducts = products.filter(p => p.is_active && p.stock_quantity > 0).length;
-        stats.lowStockProducts = products.filter(p => p.stock_quantity > 0 && p.stock_quantity < 10).length;
-        stats.outOfStockProducts = products.filter(p => p.stock_quantity === 0).length;
+        stats.activeProducts = products.filter(p => p.isActive && p.stockQuantity > 0).length;
+        stats.lowStockProducts = products.filter(p => p.stockQuantity > 0 && p.stockQuantity < 10).length;
+        stats.outOfStockProducts = products.filter(p => p.stockQuantity === 0).length;
       }
 
       // Get orders based on user role
@@ -288,10 +147,10 @@ export class DashboardService {
           stats.totalOrders = orders.length;
           stats.pendingOrders = orders.filter(o => o.status === 'pending').length;
           stats.completedOrders = orders.filter(o => o.status === 'delivered' || o.status === 'completed').length;
-          stats.totalRevenue = orders.reduce((sum, order) => sum + (order.total_amount || 0), 0);
+          stats.totalRevenue = orders.reduce((sum, order) => sum + (order.totalAmount || 0), 0);
           stats.todayRevenue = orders
-            .filter(o => o.created_at.startsWith(today))
-            .reduce((sum, order) => sum + (order.total_amount || 0), 0);
+            .filter(o => o.createdAt.startsWith(today))
+            .reduce((sum, order) => sum + (order.totalAmount || 0), 0);
         }
       } else if (userRole === 'vendor') {
         // For vendors, get appointments instead of orders
@@ -303,10 +162,10 @@ export class DashboardService {
           stats.totalOrders = appointments.length;
           stats.pendingOrders = appointments.filter(a => a.status === 'pending').length;
           stats.completedOrders = appointments.filter(a => a.status === 'completed').length;
-          stats.totalRevenue = appointments.reduce((sum, appt) => sum + (appt.total_amount || 0), 0);
+          stats.totalRevenue = appointments.reduce((sum, appt) => sum + (appt.totalAmount || 0), 0);
           stats.todayRevenue = appointments
-            .filter(a => a.created_at.startsWith(today))
-            .reduce((sum, appt) => sum + (appt.total_amount || 0), 0);
+            .filter(a => a.createdAt.startsWith(today))
+            .reduce((sum, appt) => sum + (appt.totalAmount || 0), 0);
         }
       }
 
@@ -359,14 +218,14 @@ export class DashboardService {
       const enrichedBookings = await Promise.all(
         bookings.map(async (booking) => {
           const [clientResponse, serviceResponse] = await Promise.all([
-            apiClient.get<User>(`/users/${booking.client_id}`),
-            apiClient.get<VendorService>(`/services/${booking.service_id}`)
+            apiClient.get<User>(`/users/${booking.clientId}`),
+            apiClient.get<VendorService>(`/services/${booking.serviceId}`)
           ]);
 
           return {
             ...booking,
-            client_name: clientResponse.success ? clientResponse.data?.fullName || 'Unknown Client' : 'Unknown Client',
-            service_name: serviceResponse.success ? serviceResponse.data?.name || 'Unknown Service' : 'Unknown Service',
+            clientName: clientResponse.success ? clientResponse.data?.fullName || 'Unknown Client' : 'Unknown Client',
+            serviceName: serviceResponse.success ? serviceResponse.data?.name || 'Unknown Service' : 'Unknown Service',
           };
         })
       );

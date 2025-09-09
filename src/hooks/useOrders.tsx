@@ -1,5 +1,5 @@
 import { useState, useCallback } from 'react';
-import { dashboardService, Order, OrderItem } from '@/services/dashboardService';
+import { ordersService, Order, OrderItem } from '@/services';
 import { useAuth } from '@/contexts/AuthContext';
 import { toast } from '@/hooks/use-toast';
 import { useCommissionFlow } from '@/hooks/useCommissionFlow';
@@ -14,7 +14,7 @@ export const useOrders = () => {
     setLoading(true);
 
     try {
-      const response = await dashboardService.getOrders(user?.id);
+      const response = await ordersService.getUserOrders();
       
       if (response.success && response.data) {
         setOrders(response.data);
@@ -31,11 +31,11 @@ export const useOrders = () => {
     } finally {
       setLoading(false);
     }
-  }, [user]);
+  }, []);
 
   const getOrderById = async (orderId: string): Promise<Order | null> => {
     try {
-      const response = await dashboardService.getOrderById(orderId);
+      const response = await ordersService.getOrderById(orderId);
       
       if (response.success && response.data) {
         return response.data;
@@ -50,15 +50,18 @@ export const useOrders = () => {
 
   const updateOrderStatus = async (orderId: string, newStatus: string, notes?: string) => {
     try {
-      const response = await dashboardService.updateOrderStatus(orderId, newStatus, notes);
+      const response = await ordersService.updateOrder(orderId, { 
+        status: newStatus as 'pending' | 'paid' | 'processing' | 'shipped' | 'delivered' | 'completed' | 'cancelled' | 'refunded' | 'disputed', 
+        notes 
+      });
       
       if (response.success) {
         // If order is being completed, trigger commission processing and send notifications
         if (newStatus === 'delivered' || newStatus === 'completed') {
           const order = orders.find(o => o.id === orderId);
-          if (order && (order.retailer_id || order.vendor_id)) {
-            const businessUserId = order.retailer_id || order.vendor_id;
-            await triggerCommissionForOrder(orderId, order.total_amount, businessUserId);
+          if (order && (order.retailerId || order.vendorId)) {
+            const businessUserId = order.retailerId || order.vendorId;
+            await triggerCommissionForOrder(orderId, order.totalAmount, businessUserId);
           }
 
           // Note: Notification sending would need to be implemented via API endpoint
@@ -86,11 +89,115 @@ export const useOrders = () => {
     }
   };
 
+  const confirmOrder = async (orderId: string) => {
+    try {
+      const response = await ordersService.confirmOrder(orderId);
+      
+      if (response.success) {
+        toast({
+          title: 'Success',
+          description: 'Order confirmed successfully',
+        });
+        fetchOrders();
+        return true;
+      } else {
+        throw new Error(response.error || 'Failed to confirm order');
+      }
+    } catch (error) {
+      console.error('Error confirming order:', error);
+      toast({
+        title: 'Error',
+        description: 'Failed to confirm order',
+        variant: 'destructive',
+      });
+      return false;
+    }
+  };
+
+  const completeOrder = async (orderId: string) => {
+    try {
+      const response = await ordersService.completeOrder(orderId);
+      
+      if (response.success) {
+        toast({
+          title: 'Success',
+          description: 'Order completed successfully',
+        });
+        fetchOrders();
+        return true;
+      } else {
+        throw new Error(response.error || 'Failed to complete order');
+      }
+    } catch (error) {
+      console.error('Error completing order:', error);
+      toast({
+        title: 'Error',
+        description: 'Failed to complete order',
+        variant: 'destructive',
+      });
+      return false;
+    }
+  };
+
+  const cancelOrder = async (orderId: string, reason: string) => {
+    try {
+      const response = await ordersService.cancelOrder(orderId, reason);
+      
+      if (response.success) {
+        toast({
+          title: 'Success',
+          description: 'Order cancelled successfully',
+        });
+        fetchOrders();
+        return true;
+      } else {
+        throw new Error(response.error || 'Failed to cancel order');
+      }
+    } catch (error) {
+      console.error('Error cancelling order:', error);
+      toast({
+        title: 'Error',
+        description: 'Failed to cancel order',
+        variant: 'destructive',
+      });
+      return false;
+    }
+  };
+
+  const disputeOrder = async (orderId: string, reason: string, evidence?: string) => {
+    try {
+      const response = await ordersService.disputeOrder(orderId, reason, evidence);
+      
+      if (response.success) {
+        toast({
+          title: 'Success',
+          description: 'Order dispute submitted successfully',
+        });
+        fetchOrders();
+        return true;
+      } else {
+        throw new Error(response.error || 'Failed to dispute order');
+      }
+    } catch (error) {
+      console.error('Error disputing order:', error);
+      toast({
+        title: 'Error',
+        description: 'Failed to dispute order',
+        variant: 'destructive',
+      });
+      return false;
+    }
+  };
+
   return {
     orders,
     loading,
     fetchOrders,
     getOrderById,
     updateOrderStatus,
+    confirmOrder,
+    completeOrder,
+    cancelOrder,
+    disputeOrder,
   };
 };
