@@ -6,6 +6,7 @@ export const useAdminStats = () => {
     totalUsers: 0,
     activeVendors: 0,
     activeRetailers: 0,
+    activeManufacturers: 0,
     totalRevenue: 0,
     todayRevenue: 0,
     pendingVerifications: 0,
@@ -19,7 +20,6 @@ export const useAdminStats = () => {
     setLoading(true);
     try {
       const response = await dashboardService.getAdminStats();
-      console.log('responsee*****************************', response);
       if (response.success && response.data) {
         setStats(response.data);
       } else {

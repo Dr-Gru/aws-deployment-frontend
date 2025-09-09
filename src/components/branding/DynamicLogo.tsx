@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { useCMS } from '@/hooks/useCMS';
 import logoImage from '@/assets/logo.png';
 
@@ -22,26 +22,24 @@ export const DynamicLogo: React.FC<DynamicLogoProps> = ({
     themeSettings: themeSettings.map(s => ({ key: s.setting_key, hasValue: !!s.setting_value }))
   });
   
-  const getLogoUrl = () => {
+  const logoUrl = useMemo(() => {
     const setting = themeSettings.find(s => s.setting_key === type);
-    let logoUrl = setting?.setting_value || '';
+    let url = setting?.setting_value || '';
     
     // Fallback logic
-    if (!logoUrl && type !== 'main_logo') {
+    if (!url && type !== 'main_logo') {
       // Try to fallback to main logo for other types
       const mainLogoSetting = themeSettings.find(s => s.setting_key === 'main_logo');
-      logoUrl = mainLogoSetting?.setting_value || '';
+      url = mainLogoSetting?.setting_value || '';
     }
     
     // If still no URL from CMS, use default logo
-    if (!logoUrl) {
-      logoUrl = logoImage;
+    if (!url) {
+      url = logoImage;
     }
     
-    return logoUrl;
-  };
-
-  const logoUrl = getLogoUrl();
+    return url;
+  }, [themeSettings, type]);
 
   return (
     <img

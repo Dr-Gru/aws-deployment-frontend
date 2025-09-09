@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { DynamicLogo } from '@/components/branding/DynamicLogo';
@@ -28,7 +28,7 @@ export const StickyNavigation: React.FC = () => {
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
-  const navigationItems = [
+  const navigationItems = useMemo(() => [
     {
       name: 'Home',
       href: '/',
@@ -54,12 +54,12 @@ export const StickyNavigation: React.FC = () => {
       href: '/live-shopping',
       icon: <Video className="h-4 w-4" />
     }
-  ];
+  ], []);
 
-  const isActiveRoute = (href: string) => {
+  const isActiveRoute = useCallback((href: string) => {
     return location.pathname === href || 
            (href !== '/' && location.pathname.startsWith(href));
-  };
+  }, [location.pathname]);
 
   return (
     <div

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo, useCallback } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Badge } from '@/components/ui/badge';
@@ -18,8 +18,8 @@ import {
   DollarSign
 } from 'lucide-react';
 import { useCMS } from '@/hooks/useCMS';
-import { useFlashSales } from '@/hooks/useFlashSales';
-import { useFlashSaleRequests } from '@/hooks/useFlashSaleRequests';
+// import { useFlashSales } from '@/hooks/useFlashSales';
+// import { useFlashSaleRequests } from '@/hooks/useFlashSaleRequests';
 import { BannerManager } from './cms/BannerManager';
 import { FeaturedItemsManager } from './cms/FeaturedItemsManager';
 import { FooterManager } from './cms/FooterManager';
@@ -37,6 +37,7 @@ import { CurrencyManagement } from './CurrencyManagement';
 import { FlashSaleManager } from './FlashSaleManager';
 
 export const CMSDashboard = () => {
+  const cmsData = useCMS();
   const { 
     banners, 
     featuredItems, 
@@ -46,12 +47,41 @@ export const CMSDashboard = () => {
     themeSettings, 
     promotionalCards,
     loading 
-  } = useCMS();
+  } = cmsData;
 
-  const { flashSales, getActiveFlashSales } = useFlashSales();
-  const { requests, getPendingRequests } = useFlashSaleRequests();
+  // const flashSaleData = useFlashSales();
+  // const { flashSales, getActiveFlashSales } = flashSaleData;
+  
+  // const flashSaleRequestData = useFlashSaleRequests();
+  // const { requests, getPendingRequests } = flashSaleRequestData;
 
   const [activeTab, setActiveTab] = useState('overview');
+
+  const handleTabChange = useCallback((tab: string) => {
+    setActiveTab(tab);
+  }, []);
+
+  const stats = useMemo(() => ({
+    activeBanners: banners.filter(b => b.is_active).length,
+    totalFeatured: featuredItems.filter(f => f.is_active).length,
+    footerSections: footerContent.filter(f => f.is_active).length,
+    activePopups: popups.filter(p => p.is_active).length,
+    pageBanners: pageBanners.filter(p => p.is_active).length,
+    themeSettings: themeSettings.filter(t => t.is_active).length,
+    promotionalCards: promotionalCards.filter(p => p.is_active).length,
+    // activeFlashSales: getActiveFlashSales().length,
+    // pendingFlashSaleRequests: getPendingRequests().length
+  }), [
+    banners, 
+    featuredItems, 
+    footerContent, 
+    popups, 
+    pageBanners, 
+    themeSettings, 
+    promotionalCards, 
+    // getActiveFlashSales, 
+    // getPendingRequests
+  ]);
 
   if (loading) {
     return (
@@ -60,18 +90,6 @@ export const CMSDashboard = () => {
       </div>
     );
   }
-
-  const stats = {
-    activeBanners: banners.filter(b => b.is_active).length,
-    totalFeatured: featuredItems.filter(f => f.is_active).length,
-    footerSections: footerContent.filter(f => f.is_active).length,
-    activePopups: popups.filter(p => p.is_active).length,
-    pageBanners: pageBanners.filter(p => p.is_active).length,
-    themeSettings: themeSettings.filter(t => t.is_active).length,
-    promotionalCards: promotionalCards.filter(p => p.is_active).length,
-    activeFlashSales: getActiveFlashSales().length,
-    pendingFlashSaleRequests: getPendingRequests().length
-  };
 
   return (
     <div className="space-y-6">
@@ -87,7 +105,7 @@ export const CMSDashboard = () => {
         </Badge>
       </div>
 
-      <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
+      <Tabs value={activeTab} onValueChange={handleTabChange} className="space-y-6">
         <div className="space-y-2">
           {/* First Row - Main Content Management */}
           <TabsList className="grid w-full grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-2 h-auto p-2">
@@ -217,7 +235,7 @@ export const CMSDashboard = () => {
               </CardContent>
             </Card>
 
-            <Card>
+            {/* <Card>
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                 <CardTitle className="text-sm font-medium">Flash Sales</CardTitle>
                 <Zap className="h-4 w-4 text-muted-foreground" />
@@ -241,7 +259,7 @@ export const CMSDashboard = () => {
                   Flash sale requests to review
                 </p>
               </CardContent>
-            </Card>
+            </Card> */}
 
             <Card>
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
@@ -313,35 +331,35 @@ export const CMSDashboard = () => {
               <CardContent className="space-y-3">
                 <div className="grid gap-2">
                   <button 
-                    onClick={() => setActiveTab('banners')}
+                    onClick={() => handleTabChange('banners')}
                     className="flex items-center gap-2 p-3 text-left rounded-lg border border-border hover:bg-accent transition-colors"
                   >
                     <Plus className="h-4 w-4" />
                     <span className="text-sm font-medium">Add New Banner</span>
                   </button>
                   <button 
-                    onClick={() => setActiveTab('featured')}
+                    onClick={() => handleTabChange('featured')}
                     className="flex items-center gap-2 p-3 text-left rounded-lg border border-border hover:bg-accent transition-colors"
                   >
                     <Star className="h-4 w-4" />
                     <span className="text-sm font-medium">Manage Featured Items</span>
                   </button>
                   <button 
-                    onClick={() => setActiveTab('popups')}
+                    onClick={() => handleTabChange('popups')}
                     className="flex items-center gap-2 p-3 text-left rounded-lg border border-border hover:bg-accent transition-colors"
                   >
                     <MessageSquare className="h-4 w-4" />
                     <span className="text-sm font-medium">Create Announcement</span>
                   </button>
                   <button 
-                    onClick={() => setActiveTab('flash-sales')}
+                    onClick={() => handleTabChange('flash-sales')}
                     className="flex items-center gap-2 p-3 text-left rounded-lg border border-border hover:bg-accent transition-colors"
                   >
                     <Zap className="h-4 w-4" />
                     <span className="text-sm font-medium">Manage Flash Sales</span>
                   </button>
                   <button 
-                    onClick={() => setActiveTab('theme')}
+                    onClick={() => handleTabChange('theme')}
                     className="flex items-center gap-2 p-3 text-left rounded-lg border border-border hover:bg-accent transition-colors"
                   >
                     <Settings2 className="h-4 w-4" />

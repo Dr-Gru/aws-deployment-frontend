@@ -576,7 +576,7 @@ export const ProductsServicesManager = () => {
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="image">Category Image</Label>
+                <Label htmlFor="image">Category Image (Optional)</Label>
                 <div className="flex gap-2">
                   <Input
                     id="image"
@@ -606,8 +606,7 @@ export const ProductsServicesManager = () => {
               <Button 
                 onClick={handleSubmit} 
                 disabled={
-                  (categoryType === 'service' ? !serviceFormData.name : !productFormData.name) ||
-                  (categoryType === 'service' ? !serviceFormData.imageUrl : !productFormData.imageUrl)
+                  (categoryType === 'service' ? !serviceFormData.name : !productFormData.name)
                 }
               >
                 {categoryType === 'service' 
@@ -732,7 +731,7 @@ export const ProductsServicesManager = () => {
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="image">Category Image</Label>
+                <Label htmlFor="image">Category Image (Optional)</Label>
                 <div className="flex gap-2">
                   <Input
                     id="image"
@@ -761,7 +760,7 @@ export const ProductsServicesManager = () => {
               </Button>
               <Button 
                 onClick={handleSubmit} 
-                disabled={!productFormData.name || !productFormData.imageUrl}
+                disabled={!productFormData.name}
               >
                 {editingProductCategory ? 'Update Product Category' : 'Create Product Category'}
               </Button>

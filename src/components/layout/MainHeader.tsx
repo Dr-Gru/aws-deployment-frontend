@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useCallback } from 'react';
 import { DynamicLogo } from '@/components/branding/DynamicLogo';
 import { SearchBar } from './SearchBar';
 import { Button } from '@/components/ui/button';
@@ -20,18 +20,18 @@ export const MainHeader: React.FC = () => {
   const { user, signOut } = useAuth();
   const { totalItems } = useCart();
 
-  const getInitials = (name: string) => {
+  const getInitials = useCallback((name: string) => {
     return name
       .split(' ')
       .map(word => word[0])
       .join('')
       .toUpperCase()
       .slice(0, 2);
-  };
+  }, []);
 
-  const handleLogout = () => {
+  const handleLogout = useCallback(() => {
     signOut();
-  };
+  }, [signOut]);
 
   return (
     <header className="sticky top-0 z-50 w-full bg-background border-b border-border">

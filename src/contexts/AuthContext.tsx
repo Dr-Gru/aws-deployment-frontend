@@ -95,7 +95,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setSession(null);
       setLoading(false);
     }
-  }, [userProfile]);
+  }, []);
 
   useEffect(() => {
     // Check for existing session on mount

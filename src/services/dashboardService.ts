@@ -5,6 +5,7 @@ export interface AdminStats {
   totalUsers: number;
   activeVendors: number;
   activeRetailers: number;
+  activeManufacturers: number;
   totalRevenue: number;
   todayRevenue: number;
   pendingVerifications: number;
@@ -170,12 +171,12 @@ export class DashboardService {
       if (!usersResponse.success || !usersResponse.data) {
         throw new Error('Failed to fetch users');
       }
-      console.log('usersResponse*******************************', usersResponse);
+      
       const users = usersResponse.data as unknown as User[];
-      console.log('users*******************************', users);
       const totalUsers = users.length;
       const activeVendors = users.filter(u => u.role === 'vendor' && u.onboardingStatus === 'approved').length;
       const activeRetailers = users.filter(u => u.role === 'retailer' && u.onboardingStatus === 'approved').length;
+      const activeManufacturers = users.filter(u => u.role === 'manufacturer' && u.onboardingStatus === 'approved').length;
       const pendingVerifications = users.filter(u => u.onboardingStatus === 'pending').length;
 
       // Get all orders for revenue calculation
@@ -206,6 +207,7 @@ export class DashboardService {
         totalUsers,
         activeVendors,
         activeRetailers,
+        activeManufacturers,
         totalRevenue,
         todayRevenue,
         pendingVerifications,
@@ -246,11 +248,26 @@ export class DashboardService {
       // Get products based on user role
       let productsResponse: ApiResponse<Product[]>;
       if (userRole === 'retailer') {
-        productsResponse = await apiClient.get<ApiResponse<Product[]>>(`/products/my/products?limit=1000`);
+        const response = await apiClient.get<ApiResponse<Product[]>>(`/products/my/products?limit=1000`);
+        productsResponse = {
+          success: response.success,
+          data: response.data as unknown as Product[],
+          error: response.error
+        };
       } else if (userRole === 'manufacturer') {
-        productsResponse = await apiClient.get<ApiResponse<Product[]>>(`/products?manufacturerId=${userId}&limit=1000`);
+        const response = await apiClient.get<ApiResponse<Product[]>>(`/products?manufacturerId=${userId}&limit=1000`);
+        productsResponse = {
+          success: response.success,
+          data: response.data as unknown as Product[],
+          error: response.error
+        };
       } else {
-        productsResponse = await apiClient.get<ApiResponse<Product[]>>('/products?limit=1000');
+        const response = await apiClient.get<ApiResponse<Product[]>>('/products?limit=1000');
+        productsResponse = {
+          success: response.success,
+          data: response.data as unknown as Product[],
+          error: response.error
+        };
       }
 
       if (productsResponse.success && productsResponse.data) {
@@ -548,7 +565,6 @@ export class DashboardService {
   async getPendingVerifications(): Promise<ApiResponse<User[]>> {
     try {
       const response = await apiClient.get<ApiResponse<User[]>>('/users/unverified?limit=3');
-      console.log('response*******************************', response);
       if (!response.success || !response.data) {
         throw new Error('Failed to fetch pending verifications');
       }

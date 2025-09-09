@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useMemo, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import {
@@ -21,7 +21,7 @@ export const MainNavigation: React.FC = () => {
   const location = useLocation();
   const { user } = useAuth();
   
-  const navigationItems = [
+  const navigationItems = useMemo(() => [
     {
       name: 'Home',
       href: '/',
@@ -53,14 +53,14 @@ export const MainNavigation: React.FC = () => {
       href: '/auth',
       icon: <HandHeart className="h-4 w-4" />
     }
-  ];
+  ], []);
 
-  const isActivePath = (path: string) => {
+  const isActivePath = useCallback((path: string) => {
     if (path === '/') {
       return location.pathname === path;
     }
     return location.pathname.startsWith(path);
-  };
+  }, [location.pathname]);
 
   return (
     <nav className="sticky top-16 z-40 w-full bg-card border-b border-border">
