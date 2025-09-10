@@ -3,7 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { User, Edit, Trash2 } from "lucide-react";
-import { Staff } from "@/hooks/useStaff";
+import { Staff } from "@/services/servicesService";
 
 interface StaffCardProps {
   staff: Staff;
@@ -22,7 +22,7 @@ export const StaffCard = ({ staff, onEdit, onDelete, showActions = true }: Staff
       <CardHeader className="pb-4">
         <div className="flex items-center space-x-4">
           <Avatar className="h-16 w-16">
-            <AvatarImage src={staff.image_url} alt={staff.name} />
+            <AvatarImage src={staff.imageUrl} alt={staff.name} />
             <AvatarFallback className="bg-primary/10 text-primary">
               {getInitials(staff.name)}
             </AvatarFallback>

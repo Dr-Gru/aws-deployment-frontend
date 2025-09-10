@@ -37,7 +37,7 @@ import NotFound from "./pages/NotFound";
 import Services from "./pages/Services";
 import Category from "./pages/Category";
 import Appointments from "./pages/Appointments";
-import Staff from "./pages/Staff";
+import Staff from "./pages/vendor/Staff.tsx";
 import Search from "./pages/Search";
 import LiveShopping from "./pages/LiveShopping";
 import VendorServices from "./pages/vendor/VendorServices";
@@ -188,7 +188,7 @@ const AppContent = () => {
                         <Route index element={<Dashboard />} />
                         <Route path="services" element={<VendorServices />} />
                         <Route path="schedule" element={<VendorSchedule />} />
-                        <Route path="products" element={<Products />} />
+                        <Route path="staff" element={<Staff />} />
                       </Routes>
                     </AuthenticatedLayout>
                   </ProtectedRoute>
@@ -265,13 +265,6 @@ const AppContent = () => {
                       <ServiceDetails />
                     </PublicLayout>
                   )
-                } />
-                <Route path="/staff" element={
-                  <ProtectedRoute requiredRole="vendor">
-                    <AuthenticatedLayout>
-                      <Staff />
-                    </AuthenticatedLayout>
-                  </ProtectedRoute>
                 } />
                 <Route path="/products" element={
                   <ProtectedRoute requiredRole="retailer">

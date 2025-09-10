@@ -11,12 +11,13 @@ import { toast } from '@/hooks/use-toast';
 import { Edit, Eye, Trash2, Star, MessageSquare, Plus } from 'lucide-react';
 import { ReviewSummary } from '@/components/reviews/ReviewSummary';
 import { formatCurrency } from '@/data/currencies';
+import { Service } from '@/services/servicesService';
 
 
 export const VendorServicesList = () => {
   const { user } = useAuth();
   const { services, loading, fetchServices, updateService, deleteService } = useServices();
-  const [selectedService, setSelectedService] = useState<any>(null);
+  const [selectedService, setSelectedService] = useState<Service | null>(null);
   const [showServiceModal, setShowServiceModal] = useState(false);
   const [showAddModal, setShowAddModal] = useState(false);
 
@@ -26,15 +27,15 @@ export const VendorServicesList = () => {
     }
   }, [user, fetchServices]);
 
-  const handleToggleActive = async (service: any) => {
+  const handleToggleActive = async (service: Service) => {
     const result = await updateService(service.id, { 
-      is_active: !service.is_active 
+      isActive: !service.isActive 
     });
     
     if (result) {
       toast({
         title: "Success",
-        description: `Service ${service.is_active ? 'deactivated' : 'activated'} successfully`,
+        description: `Service ${service.isActive ? 'deactivated' : 'activated'} successfully`,
       });
     }
   };
@@ -50,12 +51,12 @@ export const VendorServicesList = () => {
     }
   };
 
-  const handleEditService = (service: any) => {
+  const handleEditService = (service: Service) => {
     setSelectedService(service);
     setShowServiceModal(true);
   };
 
-  const handleViewDetails = (service: any) => {
+  const handleViewDetails = (service: Service) => {
     // Open service details modal or navigate to details page
     toast({
       title: "Service Details",
@@ -63,7 +64,7 @@ export const VendorServicesList = () => {
     });
   };
 
-  const handleViewReviews = (service: any) => {
+  const handleViewReviews = (service: Service) => {
     // Navigate to reviews page or open reviews modal
     toast({
       title: "Service Reviews",
@@ -130,15 +131,15 @@ export const VendorServicesList = () => {
       ) : (
         <div className="grid gap-6">
           {services.map((service) => (
-            <Card key={service.id} className={!service.is_active ? 'opacity-60' : ''}>
+            <Card key={service.id} className={!service.isActive ? 'opacity-60' : ''}>
               <CardContent className="p-6">
                 <div className="flex items-start justify-between">
                   <div className="flex space-x-4 flex-1">
                     {/* Service Image */}
-                    {service.image_url && (
+                    {service.imageUrl && (
                       <div className="w-24 h-24 bg-muted rounded-lg overflow-hidden flex-shrink-0">
                         <img 
-                          src={service.image_url} 
+                          src={service.imageUrl} 
                           alt={service.name}
                           className="w-full h-full object-cover"
                         />
@@ -161,7 +162,7 @@ export const VendorServicesList = () => {
                             {service.currency} {service.price}
                           </p>
                           <p className="text-sm text-muted-foreground">
-                            {service.duration_minutes} min
+                            {service.durationMinutes} min
                           </p>
                         </div>
                       </div>
@@ -176,8 +177,8 @@ export const VendorServicesList = () => {
                       <div className="flex items-center justify-between">
                         <ReviewSummary serviceId={service.id} />
                         <div className="flex items-center space-x-2">
-                          <Badge variant={service.is_active ? "default" : "secondary"}>
-                            {service.is_active ? "Active" : "Inactive"}
+                          <Badge variant={service.isActive ? "default" : "secondary"}>
+                            {service.isActive ? "Active" : "Inactive"}
                           </Badge>
                         </div>
                       </div>
@@ -237,11 +238,11 @@ export const VendorServicesList = () => {
                     {/* Active/Inactive Toggle */}
                     <div className="flex items-center space-x-2">
                       <Switch
-                        checked={service.is_active}
+                        checked={service.isActive}
                         onCheckedChange={() => handleToggleActive(service)}
                       />
                       <span className="text-xs text-muted-foreground">
-                        {service.is_active ? 'Active' : 'Inactive'}
+                        {service.isActive ? 'Active' : 'Inactive'}
                       </span>
                     </div>
                   </div>

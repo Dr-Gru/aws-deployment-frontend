@@ -178,8 +178,12 @@ const VendorDashboard = () => {
               View Schedule
             </Button>
             <Button className="w-full" variant="outline" onClick={() => navigate('/vendor/payments')}>
-              <Package className="mr-2 h-4 w-4" />
+              <DollarSign className="mr-2 h-4 w-4" />
               Payment Management
+            </Button>
+            <Button className="w-full" variant="outline" onClick={() => navigate('/vendor/staff')}>
+              <Users className="mr-2 h-4 w-4" />
+              Staff Management
             </Button>
           </CardContent>
         </Card>

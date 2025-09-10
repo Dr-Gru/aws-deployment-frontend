@@ -27,7 +27,7 @@ import { DynamicCategory } from "./pages/DynamicCategory.tsx";
 import DynamicPage from "./pages/DynamicPage.tsx";
 import NotFound from "./pages/NotFound.tsx";
 import RestockRequests from "./pages/RestockRequests.tsx";
-import Staff from "./pages/Staff.tsx";
+import Staff from "./pages/vendor/Staff.tsx";
 
 // Import role-specific pages
 import AdminDashboard from "./pages/admin/AdminDashboard.tsx";
