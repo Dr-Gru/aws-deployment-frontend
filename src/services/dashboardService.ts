@@ -8,6 +8,7 @@ import {
   VendorEarnings,
   OrderItem,
   Order,
+  ServiceAppointment,
   ApiResponse,
   User,
   Product,
@@ -95,17 +96,28 @@ export class DashboardService {
       const stats: DashboardStats = {
         totalProducts: 0,
         activeProducts: 0,
-        lowStockProducts: 0,
-        outOfStockProducts: 0,
+        totalServices: 0,
+        activeServices: 0,
+        monthServicesCompletedRate: 0,
+        monthServices: 0,
         totalOrders: 0,
         pendingOrders: 0,
-        completedOrders: 0,
         totalRevenue: 0,
         todayRevenue: 0,
+        monthRevenue: 0,
+        weekRevenue: 0,
+        monthSales: 0,
+        weekSales: 0,
+        totalCustomers: 0,
+        newCustomers: 0,
+        lowStockProducts: 0,
+        outOfStockProducts: 0,
+        completedOrders: 0
       };
 
       // Get products based on user role
       let productsResponse: ApiResponse<Product[]>;
+      let servicesResponse: ApiResponse<Service[]>;
       if (userRole === 'retailer') {
         const response = await apiClient.get<ApiResponse<Product[]>>(`/products/my/products?limit=1000`);
         productsResponse = {
@@ -120,6 +132,13 @@ export class DashboardService {
           data: response.data as unknown as Product[],
           error: response.error
         };
+      } else if (userRole === 'vendor') {
+        const response = await apiClient.get<ApiResponse<Service[]>>(`/services/my/services?limit=1000`);
+        servicesResponse = {
+          success: response.success,
+          data: response.data as unknown as Service[],
+          error: response.error
+        };
       } else {
         const response = await apiClient.get<ApiResponse<Product[]>>('/products?limit=1000');
         productsResponse = {
@@ -129,43 +148,127 @@ export class DashboardService {
         };
       }
 
-      if (productsResponse.success && productsResponse.data) {
+      if (userRole !== 'vendor' && productsResponse.success && productsResponse.data) {
         const products = productsResponse.data as unknown as Product[];
         stats.totalProducts = products.length;
         stats.activeProducts = products.filter(p => p.isActive && p.stockQuantity > 0).length;
-        stats.lowStockProducts = products.filter(p => p.stockQuantity > 0 && p.stockQuantity < 50).length;
-        stats.outOfStockProducts = products.filter(p => p.stockQuantity === 0).length;
+        stats.lowStockProducts = products.filter(p => p.isActive && p.stockQuantity > 0 && p.stockQuantity < 50).length;
+        stats.outOfStockProducts = products.filter(p => p.isActive && p.stockQuantity === 0).length;
       }
 
-      // Get orders based on user role
-      if (userRole === 'retailer' || userRole === 'manufacturer') {
-        const ordersResponse = await apiClient.get<ApiResponse<Order[]>>(`/orders/user/${userId}?limit=1000`);
-        if (ordersResponse.success && ordersResponse.data) {
-          const orders = ordersResponse.data as unknown as Order[];
-          const today = new Date().toISOString().split('T')[0];
+      if (userRole !== 'manufacturer' && userRole !== 'retailer' && servicesResponse.success && servicesResponse.data) {
+        const services = servicesResponse.data as unknown as Service[];
+        stats.totalServices = services.length;
+        stats.activeServices = services.filter(s => s.isActive).length;
+      }
 
-          stats.totalOrders = orders.length;
-          stats.pendingOrders = orders.filter(o => o.status === 'pending').length;
-          stats.completedOrders = orders.filter(o => o.status === 'delivered' || o.status === 'completed').length;
-          stats.totalRevenue = orders.reduce((sum, order) => sum + (order.totalAmount || 0), 0);
-          stats.todayRevenue = orders
-            .filter(o => o.createdAt.startsWith(today))
-            .reduce((sum, order) => sum + (order.totalAmount || 0), 0);
+      // Get order items based on user role
+      if (userRole === 'retailer' || userRole === 'manufacturer') {
+        const orderItemsResponse = await apiClient.get<ApiResponse<OrderItem[]>>(`/orders/retailer/${userId}/order-items?limit=1000`);
+        console.log('response___orderItemsResponse', orderItemsResponse);
+        if (orderItemsResponse.success && orderItemsResponse.data) {
+          const orderItems = orderItemsResponse.data as unknown as OrderItem[];
+          const today = new Date().toISOString().split('T')[0];
+          const thisWeek = new Date();
+          thisWeek.setDate(thisWeek.getDate() - 7);
+          const thisMonth = new Date();
+          thisMonth.setMonth(thisMonth.getMonth() - 1);
+
+          stats.totalOrders = orderItems.length;
+          stats.totalRevenue = orderItems.reduce((sum, item) => sum + (item.totalPrice || 0), 0);
+          
+          // Calculate today's revenue
+          stats.todayRevenue = orderItems
+            .filter(item => item.order?.createdAt && item.order.createdAt.startsWith(today))
+            .reduce((sum, item) => sum + (item.totalPrice || 0), 0);
+          
+          // Calculate this week's revenue
+          stats.weekRevenue = orderItems
+            .filter(item => item.order?.createdAt && new Date(item.order.createdAt) >= thisWeek)
+            .reduce((sum, item) => sum + (item.totalPrice || 0), 0);
+          
+          // Calculate this month's revenue
+          stats.monthRevenue = orderItems
+            .filter(item => item.order?.createdAt && new Date(item.order.createdAt) >= thisMonth)
+            .reduce((sum, item) => sum + (item.totalPrice || 0), 0);
+
+          // Calculate total customers (unique clientIds)
+          const uniqueClientIds = new Set(orderItems.map(item => item.order?.clientId).filter(Boolean));
+          stats.totalCustomers = uniqueClientIds.size;
+
+          // Calculate new customers this week (unique clientIds from this week)
+          const thisWeekClientIds = new Set(
+            orderItems
+              .filter(item => item.order?.createdAt && new Date(item.order.createdAt) >= thisWeek)
+              .map(item => item.order?.clientId)
+              .filter(Boolean)
+          );
+          stats.newCustomers = thisWeekClientIds.size;
+
+          // Calculate orders by day (today)
+          stats.monthSales = orderItems
+            .filter(item => item.order?.createdAt && new Date(item.order.createdAt) >= thisMonth)
+            .length;
+
+          // Calculate orders by week (this week)
+          stats.weekSales = orderItems
+            .filter(item => item.order?.createdAt && new Date(item.order.createdAt) >= thisWeek)
+            .length;
         }
       } else if (userRole === 'vendor') {
-        // For vendors, get appointments instead of orders
-        const appointmentsResponse = await apiClient.get<ApiResponse<VendorBooking[]>>(`/appointments?vendorId=${userId}&limit=1000`);
-        if (appointmentsResponse.success && appointmentsResponse.data) {
-          const appointments = appointmentsResponse.data as unknown as VendorBooking[];
+        // For vendors, get service appointments from orders service
+        const serviceAppointmentsResponse = await apiClient.get<ApiResponse<ServiceAppointment[]>>(`/orders/vendor/${userId}/service-appointments?limit=1000`);
+        if (serviceAppointmentsResponse.success && serviceAppointmentsResponse.data) {
+          const serviceAppointments = serviceAppointmentsResponse.data as unknown as ServiceAppointment[];
           const today = new Date().toISOString().split('T')[0];
+          const thisWeek = new Date();
+          thisWeek.setDate(thisWeek.getDate() - 7);
+          const thisMonth = new Date();
+          thisMonth.setMonth(thisMonth.getMonth() - 1);
 
-          stats.totalOrders = appointments.length;
-          stats.pendingOrders = appointments.filter(a => a.status === 'pending').length;
-          stats.completedOrders = appointments.filter(a => a.status === 'completed').length;
-          stats.totalRevenue = appointments.reduce((sum, appt) => sum + (appt.totalAmount || 0), 0);
-          stats.todayRevenue = appointments
-            .filter(a => a.createdAt.startsWith(today))
-            .reduce((sum, appt) => sum + (appt.totalAmount || 0), 0);
+          stats.totalOrders = serviceAppointments.length;
+          stats.pendingOrders = serviceAppointments.filter(a => a.status === 'pending').length;
+          stats.completedOrders = serviceAppointments.filter(a => a.status === 'completed').length;
+          stats.monthServicesCompletedRate = stats.completedOrders / stats.totalOrders * 100;
+          stats.totalRevenue = serviceAppointments.reduce((sum, appt) => sum + (appt.servicePrice || 0), 0);
+          
+          // Calculate today's revenue
+          stats.todayRevenue = serviceAppointments
+            .filter(a => a.createdAt && a.createdAt.startsWith(today))
+            .reduce((sum, appt) => sum + (appt.servicePrice || 0), 0);
+          
+          // Calculate this week's revenue
+          stats.weekRevenue = serviceAppointments
+            .filter(a => a.createdAt && new Date(a.createdAt) >= thisWeek)
+            .reduce((sum, appt) => sum + (appt.servicePrice || 0), 0);
+          
+          // Calculate this month's revenue
+          stats.monthRevenue = serviceAppointments
+            .filter(a => a.createdAt && new Date(a.createdAt) >= thisMonth)
+            .reduce((sum, appt) => sum + (appt.servicePrice || 0), 0);
+
+          // Calculate total customers (unique clientIds)
+          const uniqueClientIds = new Set(serviceAppointments.map(appt => appt.order?.clientId).filter(Boolean));
+          stats.totalCustomers = uniqueClientIds.size;
+
+          // Calculate new customers this week (unique clientIds from this week)
+          const thisWeekClientIds = new Set(
+            serviceAppointments
+              .filter(appt => appt.createdAt && new Date(appt.createdAt) >= thisWeek)
+              .map(appt => appt.order?.clientId)
+              .filter(Boolean)
+          );
+          stats.newCustomers = thisWeekClientIds.size;
+
+          // Calculate orders by day (today)
+          stats.monthSales = serviceAppointments
+            .filter(appt => appt.createdAt && new Date(appt.createdAt) >= thisMonth)
+            .length;
+
+          // Calculate orders by week (this week)
+          stats.weekSales = serviceAppointments
+            .filter(appt => appt.createdAt && new Date(appt.createdAt) >= thisWeek)
+            .length;
         }
       }
 

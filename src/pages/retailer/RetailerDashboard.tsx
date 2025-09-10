@@ -3,7 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { useAuth } from "@/contexts/AuthContext";
 import { useProducts } from "@/hooks/useProducts";
-import { useRetailerStats } from "@/hooks/useRetailerStats";
+import { useUserDashboardStats } from "@/hooks/useUserDashboardStats";
 import { useGlobalCurrency } from "@/hooks/useGlobalCurrency";
 import { useNavigate } from "react-router-dom";
 import { useEffect } from "react";
@@ -34,14 +34,11 @@ const RetailerDashboard = () => {
   const { userProfile, user } = useAuth();
   const { topProducts, loading: topProductsLoading, error: topProductsError } = useTopProducts(5);
   const { products, loading: productsLoading, fetchProducts } = useProducts();
-  const { stats, loading: statsLoading } = useRetailerStats();
+  const { stats, loading: statsLoading } = useUserDashboardStats();
   const { formatPrice } = useGlobalCurrency();
   const navigate = useNavigate();
 
-  useEffect(() => {
-    if (user) fetchProducts(user.id);
-  }, [user, fetchProducts]);
-
+  console.log('stats', stats);
 
 
   const getStatusColor = (status: string) => {
@@ -109,7 +106,7 @@ const RetailerDashboard = () => {
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">{statsLoading ? '...' : stats.totalProducts}</div>
-            <p className="text-xs text-muted-foreground">{stats.activeProducts} active</p>
+            <p className="text-xs text-muted-foreground">{stats.activeProducts} Available</p>
           </CardContent>
         </Card>
 
@@ -126,7 +123,7 @@ const RetailerDashboard = () => {
       </div>
 
       {/* Secondary Stats Overview */}
-      <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
+      {/* <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">Avg Order Value</CardTitle>
@@ -170,7 +167,7 @@ const RetailerDashboard = () => {
             <p className="text-xs text-muted-foreground">Average rating</p>
           </CardContent>
         </Card>
-      </div>
+      </div> */}
 
       {/* Quick Actions */}
       <div className="grid gap-6 md:grid-cols-2">
@@ -202,7 +199,7 @@ const RetailerDashboard = () => {
           </CardHeader>
           <CardContent>
             <div className="space-y-4">
-              <div className="flex items-center justify-between">
+              {/* <div className="flex items-center justify-between">
                 <div className="flex items-center space-x-2">
                   <Target className="h-5 w-5 text-blue-600" />
                   <span className="text-sm font-medium">Order Fulfillment Rate</span>
@@ -211,16 +208,16 @@ const RetailerDashboard = () => {
                   <div className="text-lg font-bold">{Math.round(stats.orderFulfillmentRate)}%</div>
                   <div className="text-xs text-muted-foreground">Completion rate</div>
                 </div>
-              </div>
+              </div> */}
               
               <div className="flex items-center justify-between">
                 <div className="flex items-center space-x-2">
-                  <DollarSign className="h-5 w-5 text-green-600" />
-                  <span className="text-sm font-medium">Average Order Value</span>
+                  <TrendingUp className="h-5 w-5 text-purple-600" />
+                  <span className="text-sm font-medium">Sales This Month</span>
                 </div>
                 <div className="text-right">
-                  <div className="text-lg font-bold">{formatPrice(stats.averageOrderValue)}</div>
-                  <div className="text-xs text-muted-foreground">Per order</div>
+                  <div className="text-lg font-bold">{statsLoading ? '...' : stats.monthSales}</div>
+                  <div className="text-xs text-muted-foreground">This month</div>
                 </div>
               </div>
               
@@ -230,19 +227,19 @@ const RetailerDashboard = () => {
                   <span className="text-sm font-medium">Monthly Revenue</span>
                 </div>
                 <div className="text-right">
-                  <div className="text-lg font-bold">{formatPrice(stats.monthlyRevenue)}</div>
+                  <div className="text-lg font-bold">{statsLoading ? '...' : formatPrice(stats.monthRevenue)}</div>
                   <div className="text-xs text-muted-foreground">This month</div>
                 </div>
               </div>
               
               <div className="flex items-center justify-between">
                 <div className="flex items-center space-x-2">
-                  <Star className="h-5 w-5 text-yellow-600" />
-                  <span className="text-sm font-medium">Customer Satisfaction</span>
+                  <TrendingUp className="h-5 w-5 text-purple-600" />
+                  <span className="text-sm font-medium">Revenue This week</span>
                 </div>
                 <div className="text-right">
-                  <div className="text-lg font-bold">4.8/5</div>
-                  <div className="text-xs text-muted-foreground">Average rating</div>
+                  <div className="text-lg font-bold">{statsLoading ? '...' : formatPrice(stats.weekRevenue)}</div>
+                  <div className="text-xs text-muted-foreground">This week</div>
                 </div>
               </div>
             </div>

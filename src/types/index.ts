@@ -119,6 +119,10 @@ export interface AdminStats {
 export interface DashboardStats {
   totalProducts: number;
   activeProducts: number;
+  totalServices: number;
+  activeServices: number;
+  monthServicesCompletedRate: number;
+  monthServices: number;
   lowStockProducts: number;
   outOfStockProducts: number;
   totalOrders: number;
@@ -126,6 +130,12 @@ export interface DashboardStats {
   completedOrders: number;
   totalRevenue: number;
   todayRevenue: number;
+  monthRevenue: number;
+  weekRevenue: number;
+  monthSales: number;
+  weekSales: number;
+  totalCustomers: number;
+  newCustomers: number;
   restockRequests?: number;
   pendingRestockRequests?: number;
 }
@@ -185,10 +195,40 @@ export interface OrderItem {
   quantity: number;
   unitPrice: number;
   totalPrice: number;
+  createdAt?: string;
   product?: {
     name: string;
     imageUrl?: string;
     retailerId: string;
+  };
+  order?: {
+    createdAt: string;
+    clientId: string;
+  };
+}
+
+export interface ServiceAppointment {
+  id: string;
+  orderId: string;
+  serviceId: string;
+  vendorId: string;
+  staffId?: string;
+  appointmentDate: string;
+  durationMinutes: number;
+  servicePrice: number;
+  currency: string;
+  status: string;
+  notes?: string;
+  createdAt: string;
+  updatedAt: string;
+  order?: {
+    createdAt: string;
+    clientId: string;
+  };
+  service?: {
+    id: string;
+    name: string;
+    price: number;
   };
 }
 

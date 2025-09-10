@@ -2,14 +2,15 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Factory, Package, TrendingUp, Users, ShoppingCart, DollarSign, Clock, AlertTriangle, CheckCircle, XCircle, BarChart3, Target, Star } from 'lucide-react';
-import { useManufacturerStats } from '@/hooks/useManufacturerStats';
+import { useUserDashboardStats } from '@/hooks/useUserDashboardStats';
 import { useNavigate } from 'react-router-dom';
 import { formatCurrency } from '@/data/currencies';
 import { formatPrice } from '@/utils/formatPrice';
 
 const ManufacturerDashboard = () => {
-  const { stats, loading } = useManufacturerStats();
+  const { stats, loading: statsLoading } = useUserDashboardStats();
   const navigate = useNavigate();
+  console.log('stats', stats);
 
   return (
     <div className="space-y-8">
@@ -28,51 +29,53 @@ const ManufacturerDashboard = () => {
       <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Total Products</CardTitle>
-            <Package className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{loading ? '...' : stats.totalProducts}</div>
-            <p className="text-xs text-muted-foreground">{stats.activeProducts} active</p>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">B2B Orders</CardTitle>
-            <ShoppingCart className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{loading ? '...' : stats.totalOrders}</div>
-            <p className="text-xs text-muted-foreground">{stats.pendingOrders} pending</p>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">Total Revenue</CardTitle>
             <DollarSign className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{loading ? '...' : formatPrice(stats.totalRevenue)}</div>
-            <p className="text-xs text-muted-foreground">{formatPrice(stats.monthlyRevenue)} this month</p>
+            <div className="text-2xl font-bold">
+              {statsLoading ? '...' : formatPrice(stats.totalRevenue)}
+            </div>
+            <p className="text-xs text-muted-foreground">{statsLoading ? '...' : formatPrice(stats.todayRevenue)} today</p>
           </CardContent>
         </Card>
 
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Retailer Partners</CardTitle>
+            <CardTitle className="text-sm font-medium">Total Orders</CardTitle>
+            <ShoppingCart className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">{statsLoading ? '...' : stats.totalOrders}</div>
+            <p className="text-xs text-muted-foreground">{statsLoading ? '...' : stats.pendingOrders} pending</p>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Total Products</CardTitle>
+            <Package className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">{statsLoading ? '...' : stats.totalProducts}</div>
+            <p className="text-xs text-muted-foreground">{statsLoading ? '...' : stats.activeProducts} Available</p>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Total Customers</CardTitle>
             <Users className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{loading ? '...' : stats.totalRetailers}</div>
-            <p className="text-xs text-muted-foreground">{stats.activeRetailers} active</p>
+            <div className="text-2xl font-bold">{statsLoading ? '...' : stats.totalCustomers}</div>
+            <p className="text-xs text-muted-foreground">{statsLoading ? '...' : stats.newCustomers} new this month</p>
           </CardContent>
         </Card>
       </div>
 
       {/* Secondary Stats Overview */}
-      <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
+      {/* <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">Restock Requests</CardTitle>
@@ -116,7 +119,7 @@ const ManufacturerDashboard = () => {
             <p className="text-xs text-muted-foreground">Per order</p>
           </CardContent>
         </Card>
-      </div>
+      </div> */}
 
       {/* Quick Actions */}
       <div className="grid gap-6 md:grid-cols-2">
@@ -147,7 +150,7 @@ const ManufacturerDashboard = () => {
           </CardHeader>
           <CardContent>
             <div className="space-y-4">
-              <div className="flex items-center justify-between">
+              {/* <div className="flex items-center justify-between">
                 <div className="flex items-center space-x-2">
                   <Target className="h-5 w-5 text-blue-600" />
                   <span className="text-sm font-medium">Order Fulfillment Rate</span>
@@ -156,16 +159,16 @@ const ManufacturerDashboard = () => {
                   <div className="text-lg font-bold">{Math.round(stats.orderFulfillmentRate)}%</div>
                   <div className="text-xs text-muted-foreground">Completion rate</div>
                 </div>
-              </div>
+              </div> */}
               
               <div className="flex items-center justify-between">
                 <div className="flex items-center space-x-2">
-                  <DollarSign className="h-5 w-5 text-green-600" />
-                  <span className="text-sm font-medium">Average Order Value</span>
+                  <TrendingUp className="h-5 w-5 text-purple-600" />
+                  <span className="text-sm font-medium">Sales This Month</span>
                 </div>
                 <div className="text-right">
-                  <div className="text-lg font-bold">{formatPrice(stats.averageOrderValue)}</div>
-                  <div className="text-xs text-muted-foreground">Per order</div>
+                  <div className="text-lg font-bold">{statsLoading ? '...' : stats.monthSales}</div>
+                  <div className="text-xs text-muted-foreground">This month</div>
                 </div>
               </div>
               
@@ -175,19 +178,19 @@ const ManufacturerDashboard = () => {
                   <span className="text-sm font-medium">Monthly Revenue</span>
                 </div>
                 <div className="text-right">
-                  <div className="text-lg font-bold">{formatPrice(stats.monthlyRevenue)}</div>
+                  <div className="text-lg font-bold">{statsLoading ? '...' : formatPrice(stats.monthRevenue)}</div>
                   <div className="text-xs text-muted-foreground">This month</div>
                 </div>
               </div>
               
               <div className="flex items-center justify-between">
                 <div className="flex items-center space-x-2">
-                  <Star className="h-5 w-5 text-yellow-600" />
-                  <span className="text-sm font-medium">Customer Satisfaction</span>
+                  <TrendingUp className="h-5 w-5 text-purple-600" />
+                  <span className="text-sm font-medium">Revenue This week</span>
                 </div>
                 <div className="text-right">
-                  <div className="text-lg font-bold">4.8/5</div>
-                  <div className="text-xs text-muted-foreground">Average rating</div>
+                  <div className="text-lg font-bold">{statsLoading ? '...' : formatPrice(stats.weekRevenue)}</div>
+                  <div className="text-xs text-muted-foreground">This week</div>
                 </div>
               </div>
             </div>
