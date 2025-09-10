@@ -1,35 +1,25 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
-import { productsService, Product, CreateProductData } from '@/services';
+import { productsService, Product, ProductCategory, BulkPriceUpdate } from '@/services';
 import { useAuth } from '@/contexts/AuthContext';
 import { toast } from '@/hooks/use-toast';
 
-// Product and CreateProductData interfaces are now imported from services
+// Interfaces are now imported from services
 
 export const useProducts = () => {
   const [products, setProducts] = useState<Product[]>([]);
+  const [categories, setCategories] = useState<ProductCategory[]>([]);
   const [loading, setLoading] = useState(false);
-  const { user } = useAuth();
+  const { user, userProfile } = useAuth();
   const fetchingRef = useRef(false);
   const hasFetchedRef = useRef(false);
 
-  const fetchProducts = useCallback(async (retailerId?: string, includeManufacturerProducts?: boolean) => {
-    if (fetchingRef.current) return;
-
+  const fetchProducts = useCallback(async () => {
+    if (!user || fetchingRef.current) return;
+    
     fetchingRef.current = true;
     setLoading(true);
     try {
-      let response;
-
-      if (retailerId) {
-        // For retailer management, get user's products
-        response = await productsService.getUserProducts();
-      } else if (includeManufacturerProducts) {
-        // For manufacturer products (restock scenario)
-        response = await productsService.getManufacturerProducts();
-      } else {
-        // For public view, get all active products
-        response = await productsService.getAllProducts(undefined, true);
-      }
+      const response = await productsService.getUserProducts();
 
       if (response.success && response.data) {
         setProducts(response.data);
@@ -48,49 +38,240 @@ export const useProducts = () => {
       setLoading(false);
       fetchingRef.current = false;
     }
-  }, []); // Empty dependency array to prevent infinite loops
+  }, [user]); // Include user dependency
 
-  const createProduct = async (productData: CreateProductData): Promise<Product | null> => {
-    if (!user) {
-      toast({
-        title: "Authentication required",
-        description: "Please log in to create products",
-        variant: "destructive",
-      });
-      return null;
-    }
+  const fetchCategories = useCallback(async () => {
+    if (!user) return;
 
     try {
-      const response = await productsService.createProduct({
-        ...productData,
-        currency: 'KES', // Force KES currency
+      const response = await productsService.getProductCategories();
+
+      if (response.success && response.data) {
+        setCategories(response.data);
+      } else {
+        throw new Error(response.error || 'Failed to fetch categories');
+      }
+    } catch (error) {
+      console.error('Error fetching categories:', error);
+      toast({
+        title: "Error",
+        description: "Failed to fetch categories",
+        variant: "destructive",
       });
+    }
+  }, [user]); // Include user dependency
+
+  const createCategory = async (name: string, description?: string) => {
+    if (!user) return null;
+
+    try {
+      const response = await productsService.createProductCategory(name, description);
 
       if (!response.success || !response.data) {
-        throw new Error(response.error || 'Failed to create product');
+        throw new Error(response.error || 'Failed to create category');
       }
 
       toast({
         title: "Success",
-        description: "Product created successfully",
+        description: "Category created successfully",
       });
 
-      // Refresh products list
-      fetchProducts(user.id);
-
+      fetchCategories();
       return response.data;
     } catch (error) {
-      console.error('Error creating product:', error);
+      console.error('Error creating category:', error);
       toast({
         title: "Error",
-        description: "Failed to create product",
+        description: "Failed to create category",
         variant: "destructive",
       });
       return null;
     }
   };
 
-  const updateProduct = async (productId: string, updates: Partial<CreateProductData>): Promise<boolean> => {
+  const updateCategory = async (id: string, name: string, description?: string) => {
+    try {
+      const response = await productsService.updateProductCategory(id, name, description);
+
+      if (!response.success) {
+        throw new Error(response.error || 'Failed to update category');
+      }
+
+      toast({
+        title: "Success",
+        description: "Category updated successfully",
+      });
+
+      fetchCategories();
+      return true;
+    } catch (error) {
+      console.error('Error updating category:', error);
+      toast({
+        title: "Error",
+        description: "Failed to update category",
+        variant: "destructive",
+      });
+      return false;
+    }
+  };
+
+  const deleteCategory = async (id: string) => {
+    try {
+      const response = await productsService.deleteProductCategory(id);
+
+      if (!response.success) {
+        throw new Error(response.error || 'Failed to delete category');
+      }
+
+      toast({
+        title: "Success",
+        description: "Category deleted successfully",
+      });
+
+      fetchCategories();
+      return true;
+    } catch (error) {
+      console.error('Error deleting category:', error);
+      toast({
+        title: "Error",
+        description: "Failed to delete category",
+        variant: "destructive",
+      });
+      return false;
+    }
+  };
+
+  const bulkUpdatePrices = async ({ productIds, updateType, value }: BulkPriceUpdate) => {
+    try {
+      const response = await productsService.bulkUpdatePrices({ productIds, updateType, value });
+
+      if (!response.success) {
+        throw new Error(response.error || 'Failed to update prices');
+      }
+
+      toast({
+        title: "Success",
+        description: `Updated prices for ${productIds.length} products`,
+      });
+
+      fetchProducts();
+      return true;
+    } catch (error) {
+      console.error('Error updating prices:', error);
+      toast({
+        title: "Error",
+        description: "Failed to update prices",
+        variant: "destructive",
+      });
+      return false;
+    }
+  };
+
+  const bulkUpdateIndividualPrices = async (updates: { productId: string; newPrice: number }[]) => {
+    try {
+      const response = await productsService.bulkUpdateIndividualPrices(updates);
+
+      if (!response.success) {
+        throw new Error(response.error || 'Failed to update prices');
+      }
+
+      toast({
+        title: "Success",
+        description: `Updated prices for ${updates.length} products`,
+      });
+
+      fetchProducts();
+      return true;
+    } catch (error) {
+      console.error('Error updating prices:', error);
+      toast({
+        title: "Error",
+        description: "Failed to update prices",
+        variant: "destructive",
+      });
+      return false;
+    }
+  };
+
+  const bulkUpdateStock = async (updates: { productId: string; stockQuantity: number }[]) => {
+    try {
+      const response = await productsService.bulkUpdateStock(updates);
+
+      if (!response.success) {
+        throw new Error(response.error || 'Failed to update stock');
+      }
+
+      toast({
+        title: "Success",
+        description: `Updated stock for ${updates.length} products`,
+      });
+
+      fetchProducts();
+      return true;
+    } catch (error) {
+      console.error('Error updating stock:', error);
+      toast({
+        title: "Error",
+        description: "Failed to update stock",
+        variant: "destructive",
+      });
+      return false;
+    }
+  };
+
+  const bulkUpdateIndividualStock = async (updates: { productId: string; newStock: number }[]) => {
+    try {
+      const response = await productsService.bulkUpdateIndividualStock(updates);
+
+      if (!response.success) {
+        throw new Error(response.error || 'Failed to update stock');
+      }
+
+      toast({
+        title: "Success",
+        description: `Updated stock for ${updates.length} products`,
+      });
+
+      fetchProducts();
+      return true;
+    } catch (error) {
+      console.error('Error updating stock:', error);
+      toast({
+        title: "Error",
+        description: "Failed to update stock",
+        variant: "destructive",
+      });
+      return false;
+    }
+  };
+
+  const updateQCStatus = async (productId: string, qc_status: 'pending' | 'passed' | 'rejected') => {
+    try {
+      const response = await productsService.updateQcStatus(productId, qc_status);
+
+      if (!response.success) {
+        throw new Error(response.error || 'Failed to update QC status');
+      }
+
+      toast({
+        title: "Success",
+        description: "QC status updated successfully",
+      });
+
+      fetchProducts();
+      return true;
+    } catch (error) {
+      console.error('Error updating QC status:', error);
+      toast({
+        title: "Error",
+        description: "Failed to update QC status",
+        variant: "destructive",
+      });
+      return false;
+    }
+  };
+
+  const updateProduct = async (productId: string, updates: Partial<Product>) => {
     try {
       const response = await productsService.updateProduct(productId, updates);
 
@@ -103,9 +284,7 @@ export const useProducts = () => {
         description: "Product updated successfully",
       });
 
-      // Refresh products list with current user's ID to show their products including updated ones
-      await fetchProducts(user?.id);
-
+      fetchProducts();
       return true;
     } catch (error) {
       console.error('Error updating product:', error);
@@ -118,7 +297,7 @@ export const useProducts = () => {
     }
   };
 
-  const deleteProduct = async (productId: string): Promise<boolean> => {
+  const deleteProduct = async (productId: string) => {
     try {
       const response = await productsService.deleteProduct(productId);
 
@@ -131,9 +310,7 @@ export const useProducts = () => {
         description: "Product deleted successfully",
       });
 
-      // Refresh products list with current user's ID to show their products including deleted ones
-      await fetchProducts(user?.id);
-
+      fetchProducts();
       return true;
     } catch (error) {
       console.error('Error deleting product:', error);
@@ -146,134 +323,69 @@ export const useProducts = () => {
     }
   };
 
-  const getProductsByCategory = async (category: string, includeManufacturerProducts?: boolean) => {
-    try {
-      const response = await productsService.getProductsByCategory(category);
+  const generateCSVTemplate = () => {
+    const headers = [
+      'Product Name',
+      'SKU',
+      'Price',
+      'Stock',
+      'Description',
+      'Tags (comma-separated)'
+    ];
 
-      if (!response.success || !response.data) {
-        throw new Error(response.error || 'Failed to fetch products by category');
-      }
-
-      // Filter based on manufacturer products if needed
-      if (!includeManufacturerProducts) {
-        return response.data.filter(product => 
-          ['retailer', 'vendor'].includes(product.created_by_role)
-        );
-      }
-
-      return response.data;
-    } catch (error) {
-      console.error('Error fetching products by category:', error);
-      return [];
+    // Only include QC Status for manufacturers
+    if (userProfile?.role === 'manufacturer') {
+      headers.splice(5, 0, 'QC Status (pending/passed)');
     }
+
+    const sampleData = [
+      'Sample Product',
+      'SAMPLE-001',
+      '29.99',
+      '100',
+      '"Sample product description"',
+      '"tag1,tag2,tag3"'
+    ];
+
+    // Only include QC Status sample data for manufacturers
+    if (userProfile?.role === 'manufacturer') {
+      sampleData.splice(5, 0, 'passed');
+    }
+
+    const csvContent = headers.join(',') + '\n' + sampleData.join(',');
+
+    const blob = new Blob([csvContent], { type: 'text/csv' });
+    const url = window.URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'product_template.csv';
+    link.click();
+    window.URL.revokeObjectURL(url);
   };
 
   useEffect(() => {
-    // Only fetch products if we haven't fetched them yet to prevent infinite loops
-    if (!hasFetchedRef.current) {
+    if (user && !hasFetchedRef.current) {
       fetchProducts();
+      fetchCategories();
     }
-  }, []); // Empty dependency array to prevent infinite loops
-
-  // Add function to fetch manufacturer products for restock
-  const fetchManufacturerProducts = useCallback(async () => {
-    if (fetchingRef.current) return;
-
-    fetchingRef.current = true;
-    setLoading(true);
-    try {
-      const response = await productsService.getManufacturerProducts();
-
-      if (response.success && response.data) {
-        setProducts(response.data);
-      } else {
-        throw new Error(response.error || 'Failed to fetch manufacturer products');
-      }
-    } catch (error) {
-      console.error('Error fetching manufacturer products:', error);
-      toast({
-        title: "Error",
-        description: "Failed to fetch manufacturer products",
-        variant: "destructive",
-      });
-    } finally {
-      setLoading(false);
-      fetchingRef.current = false;
-    }
-  }, []);
-
-  // Update stock quantity
-  const updateStockQuantity = async (productId: string, quantity: number): Promise<boolean> => {
-    try {
-      const response = await productsService.updateStockQuantity(productId, quantity);
-
-      if (!response.success) {
-        throw new Error(response.error || 'Failed to update stock quantity');
-      }
-
-      toast({
-        title: "Success",
-        description: "Stock quantity updated successfully",
-      });
-
-      // Refresh products list
-      await fetchProducts(user?.id);
-
-      return true;
-    } catch (error) {
-      console.error('Error updating stock quantity:', error);
-      toast({
-        title: "Error",
-        description: "Failed to update stock quantity",
-        variant: "destructive",
-      });
-      return false;
-    }
-  };
-
-  // Search products
-  const searchProducts = async (query: string): Promise<Product[]> => {
-    try {
-      const response = await productsService.searchProducts(query);
-
-      if (!response.success || !response.data) {
-        throw new Error(response.error || 'Failed to search products');
-      }
-
-      return response.data;
-    } catch (error) {
-      console.error('Error searching products:', error);
-      return [];
-    }
-  };
-
-  // Get low stock products
-  const getLowStockProducts = async (threshold: number = 10): Promise<Product[]> => {
-    try {
-      const response = await productsService.getLowStockProducts(threshold);
-
-      if (!response.success || !response.data) {
-        throw new Error(response.error || 'Failed to fetch low stock products');
-      }
-
-      return response.data;
-    } catch (error) {
-      console.error('Error fetching low stock products:', error);
-      return [];
-    }
-  };
+  }, [user, fetchProducts, fetchCategories]);
 
   return {
     products,
+    categories,
     loading,
     fetchProducts,
-    fetchManufacturerProducts,
-    createProduct,
+    fetchCategories,
+    createCategory,
+    updateCategory,
+    deleteCategory,
+    bulkUpdatePrices,
+    bulkUpdateIndividualPrices,
+    bulkUpdateStock,
+    bulkUpdateIndividualStock,
+    updateQCStatus,
     updateProduct,
     deleteProduct,
-    getProductsByCategory,
-    updateStockQuantity,
-    searchProducts,
-    getLowStockProducts,
+    generateCSVTemplate,
   };
 };

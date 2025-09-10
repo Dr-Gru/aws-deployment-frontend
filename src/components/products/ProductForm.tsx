@@ -40,7 +40,7 @@ export const ProductForm = ({ onSuccess }: ProductFormProps) => {
   const [uploading, setUploading] = useState(false);
   const [imageUrl, setImageUrl] = useState<string>('');
   const [imageFile, setImageFile] = useState<File | null>(null);
-  const { user } = useAuth();
+  const { user, userProfile } = useAuth();
   const { categories, getRootCategories, getChildCategories } = useProductCategories();
   const { currency } = useGlobalCurrency();
 
@@ -323,28 +323,31 @@ export const ProductForm = ({ onSuccess }: ProductFormProps) => {
                 )}
               />
 
-              <FormField
-                control={form.control}
-                name="qcStatus"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>QC Status</FormLabel>
-                    <Select onValueChange={field.onChange} defaultValue={field.value}>
-                      <FormControl>
-                        <SelectTrigger>
-                          <SelectValue placeholder="Select QC status" />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        <SelectItem value="pending">Pending</SelectItem>
-                        <SelectItem value="passed">Passed</SelectItem>
-                        <SelectItem value="rejected">Rejected</SelectItem>
-                      </SelectContent>
-                    </Select>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
+              {/* Only show QC Status for manufacturers */}
+              {userProfile?.role === 'manufacturer' && (
+                <FormField
+                  control={form.control}
+                  name="qcStatus"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>QC Status</FormLabel>
+                      <Select onValueChange={field.onChange} defaultValue={field.value}>
+                        <FormControl>
+                          <SelectTrigger>
+                            <SelectValue placeholder="Select QC status" />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          <SelectItem value="pending">Pending</SelectItem>
+                          <SelectItem value="passed">Passed</SelectItem>
+                          <SelectItem value="rejected">Rejected</SelectItem>
+                        </SelectContent>
+                      </Select>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              )}
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">

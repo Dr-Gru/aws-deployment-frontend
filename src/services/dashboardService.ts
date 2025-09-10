@@ -114,7 +114,7 @@ export class DashboardService {
           error: response.error
         };
       } else if (userRole === 'manufacturer') {
-        const response = await apiClient.get<ApiResponse<Product[]>>(`/products?manufacturerId=${userId}&limit=1000`);
+        const response = await apiClient.get<ApiResponse<Product[]>>(`/products/my/products?limit=1000`);
         productsResponse = {
           success: response.success,
           data: response.data as unknown as Product[],
@@ -133,7 +133,7 @@ export class DashboardService {
         const products = productsResponse.data as unknown as Product[];
         stats.totalProducts = products.length;
         stats.activeProducts = products.filter(p => p.isActive && p.stockQuantity > 0).length;
-        stats.lowStockProducts = products.filter(p => p.stockQuantity > 0 && p.stockQuantity < 10).length;
+        stats.lowStockProducts = products.filter(p => p.stockQuantity > 0 && p.stockQuantity < 50).length;
         stats.outOfStockProducts = products.filter(p => p.stockQuantity === 0).length;
       }
 

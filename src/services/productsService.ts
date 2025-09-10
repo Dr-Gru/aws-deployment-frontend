@@ -124,26 +124,26 @@ export class ProductsService {
       }
 
       // Convert snake_case to camelCase for frontend
-      const products: Product[] = (response.data as unknown as Product[]).map((product: Product) => ({
-        id: product.id,
-        retailerId: product.retailerId || product.retailerId,
-        manufacturerId: product.manufacturerId || product.manufacturerId,
-        name: product.name,
-        description: product.description,
-        price: product.price,
-        currency: product.currency,
-        category: product.category,
-        imageUrl: product.imageUrl || product.imageUrl,
-        stockQuantity: product.stockQuantity || product.stockQuantity,
-        isActive: product.isActive || product.isActive,
-        createdByRole: product.createdByRole || product.createdByRole,
-        createdAt: product.createdAt || product.createdAt,
-        updatedAt: product.updatedAt || product.updatedAt,
-      }));
+      // const products: Product[] = (response.data as unknown as Product[]).map((product: Product) => ({
+      //   id: product.id,
+      //   retailerId: product.retailerId || product.retailerId,
+      //   manufacturerId: product.manufacturerId || product.manufacturerId,
+      //   name: product.name,
+      //   description: product.description,
+      //   price: product.price,
+      //   currency: product.currency,
+      //   category: product.category,
+      //   imageUrl: product.imageUrl || product.imageUrl,
+      //   stockQuantity: product.stockQuantity || product.stockQuantity,
+      //   isActive: product.isActive || product.isActive,
+      //   createdByRole: product.createdByRole || product.createdByRole,
+      //   createdAt: product.createdAt || product.createdAt,
+      //   updatedAt: product.updatedAt || product.updatedAt,
+      // }));
 
       return {
         success: true,
-        data: products,
+        data: response.data as unknown as Product[],
         error: null,
       };
     } catch (error) {
@@ -169,26 +169,26 @@ export class ProductsService {
       }
 
       // Convert snake_case to camelCase for frontend
-      const product: Product = {
-        id: response.data.id,
-        retailerId: response.data.retailerId || response.data.retailerId,
-        manufacturerId: response.data.manufacturerId || response.data.manufacturerId,
-        name: response.data.name,
-        description: response.data.description,
-        price: response.data.price,
-        currency: response.data.currency,
-        category: response.data.category,
-        imageUrl: response.data.imageUrl || response.data.imageUrl,
-        stockQuantity: response.data.stockQuantity || response.data.stockQuantity,
-        isActive: response.data.isActive || response.data.isActive,
-        createdByRole: response.data.createdByRole || response.data.createdByRole,
-        createdAt: response.data.createdAt || response.data.createdAt,
-        updatedAt: response.data.updatedAt || response.data.updatedAt,
-      };
+      // const product: Product = {
+      //   id: response.data.id,
+      //   retailerId: response.data.retailerId || response.data.retailerId,
+      //   manufacturerId: response.data.manufacturerId || response.data.manufacturerId,
+      //   name: response.data.name,
+      //   description: response.data.description,
+      //   price: response.data.price,
+      //   currency: response.data.currency,
+      //   category: response.data.category,
+      //   imageUrl: response.data.imageUrl || response.data.imageUrl,
+      //   stockQuantity: response.data.stockQuantity || response.data.stockQuantity,
+      //   isActive: response.data.isActive || response.data.isActive,
+      //   createdByRole: response.data.createdByRole || response.data.createdByRole,
+      //   createdAt: response.data.createdAt || response.data.createdAt,
+      //   updatedAt: response.data.updatedAt || response.data.updatedAt,
+      // };
       
       return {
         success: response.success,
-        data: product,
+        data: response.data as unknown as Product,
         error: response.error,
       };
     } catch (error) {
@@ -204,49 +204,49 @@ export class ProductsService {
   async createProduct(productData: CreateProductData): Promise<ApiResponse<Product | null>> {
     try {
       // Convert camelCase to snake_case for API
-      const apiPayload = {
-        name: productData.name,
-        description: productData.description,
-        price: productData.price,
-        currency: productData.currency,
-        stockQuantity: productData.stockQuantity,
-        imageUrl: productData.imageUrl,
-        categoryId: productData.categoryId,
-        subcategoryId: productData.subcategoryId,
-        sku: productData.sku,
-        tags: productData.tags,
-        qcStatus: productData.qcStatus,
-        manufacturerId: productData.manufacturerId,
-        retailerId: productData.retailerId,
-      };
+      // const apiPayload = {
+      //   name: productData.name,
+      //   description: productData.description,
+      //   price: productData.price,
+      //   currency: productData.currency,
+      //   stockQuantity: productData.stockQuantity,
+      //   imageUrl: productData.imageUrl,
+      //   categoryId: productData.categoryId,
+      //   subcategoryId: productData.subcategoryId,
+      //   sku: productData.sku,
+      //   tags: productData.tags,
+      //   qcStatus: productData.qcStatus,
+      //   manufacturerId: productData.manufacturerId,
+      //   retailerId: productData.retailerId,
+      // };
 
-      const response = await apiClient.post<Product>('/products', apiPayload);
+      const response = await apiClient.post<Product>('/products', productData);
       
       if (!response.success || !response.data) {
         throw new Error('Failed to create product');
       }
 
       // Convert snake_case to camelCase for frontend
-      const product: Product = {
-        id: response.data.id,
-        retailerId: response.data.retailerId || response.data.retailerId,
-        manufacturerId: response.data.manufacturerId || response.data.manufacturerId,
-        name: response.data.name,
-        description: response.data.description,
-        price: response.data.price,
-        currency: response.data.currency,
-        category: response.data.category,
-        imageUrl: response.data.imageUrl || response.data.imageUrl,
-        stockQuantity: response.data.stockQuantity || response.data.stockQuantity,
-        isActive: response.data.isActive || response.data.isActive,
-        createdByRole: response.data.createdByRole || response.data.createdByRole,
-        createdAt: response.data.createdAt || response.data.createdAt,
-        updatedAt: response.data.updatedAt || response.data.updatedAt,
-      };
+      // const product: Product = {
+      //   id: response.data.id,
+      //   retailerId: response.data.retailerId || response.data.retailerId,
+      //   manufacturerId: response.data.manufacturerId || response.data.manufacturerId,
+      //   name: response.data.name,
+      //   description: response.data.description,
+      //   price: response.data.price,
+      //   currency: response.data.currency,
+      //   category: response.data.category,
+      //   imageUrl: response.data.imageUrl || response.data.imageUrl,
+      //   stockQuantity: response.data.stockQuantity || response.data.stockQuantity,
+      //   isActive: response.data.isActive || response.data.isActive,
+      //   createdByRole: response.data.createdByRole || response.data.createdByRole,
+      //   createdAt: response.data.createdAt || response.data.createdAt,
+      //   updatedAt: response.data.updatedAt || response.data.updatedAt,
+      // };
 
       return {
         success: true,
-        data: product,
+        data: response.data as unknown as Product,
         error: null,
       };
     } catch (error) {
@@ -262,47 +262,47 @@ export class ProductsService {
   async updateProduct(productId: string, updates: UpdateProductData): Promise<ApiResponse<Product | null>> {
     try {
       // Convert camelCase to snake_case for API
-      const apiPayload: UpdateProductData = {};
-      if (updates.name !== undefined) apiPayload.name = updates.name;
-      if (updates.description !== undefined) apiPayload.description = updates.description;
-      if (updates.price !== undefined) apiPayload.price = updates.price;
-      if (updates.currency !== undefined) apiPayload.currency = updates.currency;
-      if (updates.stockQuantity !== undefined) apiPayload.stockQuantity = updates.stockQuantity;
-      if (updates.imageUrl !== undefined) apiPayload.imageUrl = updates.imageUrl;
-      if (updates.categoryId !== undefined) apiPayload.categoryId = updates.categoryId;
-      if (updates.subcategoryId !== undefined) apiPayload.subcategoryId = updates.subcategoryId;
-      if (updates.sku !== undefined) apiPayload.sku = updates.sku;
-      if (updates.tags !== undefined) apiPayload.tags = updates.tags;
-      if (updates.qcStatus !== undefined) apiPayload.qcStatus = updates.qcStatus;
-      if (updates.isActive !== undefined) apiPayload.isActive = updates.isActive;
+      // const apiPayload: UpdateProductData = {};
+      // if (updates.name !== undefined) apiPayload.name = updates.name;
+      // if (updates.description !== undefined) apiPayload.description = updates.description;
+      // if (updates.price !== undefined) apiPayload.price = updates.price;
+      // if (updates.currency !== undefined) apiPayload.currency = updates.currency;
+      // if (updates.stockQuantity !== undefined) apiPayload.stockQuantity = updates.stockQuantity;
+      // if (updates.imageUrl !== undefined) apiPayload.imageUrl = updates.imageUrl;
+      // if (updates.categoryId !== undefined) apiPayload.categoryId = updates.categoryId;
+      // if (updates.subcategoryId !== undefined) apiPayload.subcategoryId = updates.subcategoryId;
+      // if (updates.sku !== undefined) apiPayload.sku = updates.sku;
+      // if (updates.tags !== undefined) apiPayload.tags = updates.tags;
+      // if (updates.qcStatus !== undefined) apiPayload.qcStatus = updates.qcStatus;
+      // if (updates.isActive !== undefined) apiPayload.isActive = updates.isActive;
 
-      const response = await apiClient.put<Product>(`/products/${productId}`, apiPayload);
+      const response = await apiClient.put<Product>(`/products/${productId}`, updates);
       
       if (!response.success || !response.data) {
         throw new Error('Failed to update product');
       }
 
       // Convert snake_case to camelCase for frontend
-      const product: Product = {
-        id: response.data.id,
-        retailerId: response.data.retailerId || response.data.retailerId,
-        manufacturerId: response.data.manufacturerId || response.data.manufacturerId,
-        name: response.data.name,
-        description: response.data.description,
-        price: response.data.price,
-        currency: response.data.currency,
-        category: response.data.category,
-        imageUrl: response.data.imageUrl || response.data.imageUrl,
-        stockQuantity: response.data.stockQuantity || response.data.stockQuantity,
-        isActive: response.data.isActive || response.data.isActive,
-        createdByRole: response.data.createdByRole || response.data.createdByRole,
-        createdAt: response.data.createdAt || response.data.createdAt,
-        updatedAt: response.data.updatedAt || response.data.updatedAt,
-      };
+      // const product: Product = {
+      //   id: response.data.id,
+      //   retailerId: response.data.retailerId || response.data.retailerId,
+      //   manufacturerId: response.data.manufacturerId || response.data.manufacturerId,
+      //   name: response.data.name,
+      //   description: response.data.description,
+      //   price: response.data.price,
+      //   currency: response.data.currency,
+      //   category: response.data.category,
+      //   imageUrl: response.data.imageUrl || response.data.imageUrl,
+      //   stockQuantity: response.data.stockQuantity || response.data.stockQuantity,
+      //   isActive: response.data.isActive || response.data.isActive,
+      //   createdByRole: response.data.createdByRole || response.data.createdByRole,
+      //   createdAt: response.data.createdAt || response.data.createdAt,
+      //   updatedAt: response.data.updatedAt || response.data.updatedAt,
+      // };
 
       return {
         success: true,
-        data: product,
+        data: response.data as unknown as Product,
         error: null,
       };
     } catch (error) {
@@ -343,26 +343,26 @@ export class ProductsService {
       }
 
       // Convert snake_case to camelCase for frontend
-      const products: Product[] = (response.data as unknown as Product[]).map((product: Product) => ({
-        id: product.id,
-        retailerId: product.retailerId || product.retailerId,
-        manufacturerId: product.manufacturerId || product.manufacturerId,
-        name: product.name,
-        description: product.description,
-        price: product.price,
-        currency: product.currency,
-        category: product.category,
-        imageUrl: product.imageUrl || product.imageUrl,
-        stockQuantity: product.stockQuantity || product.stockQuantity,
-        isActive: product.isActive || product.isActive,
-        createdByRole: product.createdByRole || product.createdByRole,
-        createdAt: product.createdAt || product.createdAt,
-        updatedAt: product.updatedAt || product.updatedAt,
-      }));
+      // const products: Product[] = (response.data as unknown as Product[]).map((product: Product) => ({
+      //   id: product.id,
+      //   retailerId: product.retailerId || product.retailerId,
+      //   manufacturerId: product.manufacturerId || product.manufacturerId,
+      //   name: product.name,
+      //   description: product.description,
+      //   price: product.price,
+      //   currency: product.currency,
+      //   category: product.category,
+      //   imageUrl: product.imageUrl || product.imageUrl,
+      //   stockQuantity: product.stockQuantity || product.stockQuantity,
+      //   isActive: product.isActive || product.isActive,
+      //   createdByRole: product.createdByRole || product.createdByRole,
+      //   createdAt: product.createdAt || product.createdAt,
+      //   updatedAt: product.updatedAt || product.updatedAt,
+      // }));
 
       return {
         success: true,
-        data: products,
+        data: response.data as unknown as Product[],
         error: null,
       };
     } catch (error) {

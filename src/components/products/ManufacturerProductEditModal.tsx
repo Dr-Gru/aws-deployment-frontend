@@ -7,17 +7,18 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
-import { ManufacturerProduct } from "@/services";
+import { Product } from "@/services";
 import { useGlobalCurrency } from "@/hooks/useGlobalCurrency";
 import { useProductCategories } from "@/hooks/useProductCategories";
+import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "@/hooks/use-toast";
 import { CheckCircle, XCircle, Clock, Upload, X } from 'lucide-react';
 
 interface ManufacturerProductEditModalProps {
-  product: ManufacturerProduct | null;
+  product: Product | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onUpdate: (productId: string, updates: Partial<ManufacturerProduct>) => Promise<boolean>;
+  onUpdate: (productId: string, updates: Partial<Product>) => Promise<boolean>;
   onProductUpdated?: () => void;
 }
 
@@ -45,6 +46,7 @@ export const ManufacturerProductEditModal = ({
   const [loading, setLoading] = useState(false);
   const { currency, formatPrice } = useGlobalCurrency();
   const { categories, getCategoriesByLevel } = useProductCategories();
+  const { userProfile } = useAuth();
   
   // Get subcategories (level 2)
   const subcategories = getCategoriesByLevel(2);
@@ -230,6 +232,8 @@ export const ManufacturerProductEditModal = ({
 
   if (!product) return null;
 
+  console.log('📊 ManufacturerProductEditModal data:', { product });
+
   return (
     <Dialog key={product.id} open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
@@ -363,30 +367,33 @@ export const ManufacturerProductEditModal = ({
             </div>
           </div>
 
-          <div>
-            <Label htmlFor="qc_status">QC Status</Label>
-            <div className="flex items-center space-x-2">
-              <Select 
-                value={formData.qcStatus} 
-                onValueChange={(value: 'pending' | 'passed' | 'rejected') => {
-                  setFormData({ ...formData, qcStatus: value });
-                }}
-              >
-                <SelectTrigger>
-                  <SelectValue placeholder="Select QC status" />
-                </SelectTrigger>
-                <SelectContent className="bg-background border border-border shadow-lg z-50">
-                  <SelectItem value="pending">Pending</SelectItem>
-                  <SelectItem value="passed">Passed</SelectItem>
-                  <SelectItem value="rejected">Rejected</SelectItem>
-                </SelectContent>
-              </Select>
-              {getQCBadge(formData.qcStatus)}
+          {/* Only show QC Status for manufacturers */}
+          {userProfile?.role === 'manufacturer' && (
+            <div>
+              <Label htmlFor="qc_status">QC Status</Label>
+              <div className="flex items-center space-x-2">
+                <Select 
+                  value={formData.qcStatus} 
+                  onValueChange={(value: 'pending' | 'passed' | 'rejected') => {
+                    setFormData({ ...formData, qcStatus: value });
+                  }}
+                >
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select QC status" />
+                  </SelectTrigger>
+                  <SelectContent className="bg-background border border-border shadow-lg z-50">
+                    <SelectItem value="pending">Pending</SelectItem>
+                    <SelectItem value="passed">Passed</SelectItem>
+                    <SelectItem value="rejected">Rejected</SelectItem>
+                  </SelectContent>
+                </Select>
+                {getQCBadge(formData.qcStatus)}
+              </div>
+              <p className="text-xs text-muted-foreground mt-1">
+                Current status: {formData.qcStatus}
+              </p>
             </div>
-            <p className="text-xs text-muted-foreground mt-1">
-              Current status: {formData.qcStatus}
-            </p>
-          </div>
+          )}
 
           <div>
             <Label htmlFor="tags">Tags</Label>

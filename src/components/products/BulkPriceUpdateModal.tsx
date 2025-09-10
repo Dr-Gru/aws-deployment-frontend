@@ -5,12 +5,12 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { ManufacturerProduct } from '@/services';
+import { Product } from '@/services';
 
 interface BulkPriceUpdateModalProps {
   isOpen: boolean;
   onClose: () => void;
-  products: ManufacturerProduct[];
+  products: Product[];
   onUpdate: (updates: { productId: string; newPrice: number }[]) => Promise<boolean>;
 }
 

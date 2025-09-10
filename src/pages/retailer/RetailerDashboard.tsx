@@ -3,7 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { useAuth } from "@/contexts/AuthContext";
 import { useProducts } from "@/hooks/useProducts";
-import { useDashboardStats } from "@/hooks/useDashboardStats";
+import { useRetailerStats } from "@/hooks/useRetailerStats";
 import { useGlobalCurrency } from "@/hooks/useGlobalCurrency";
 import { useNavigate } from "react-router-dom";
 import { useEffect } from "react";
@@ -18,9 +18,12 @@ import {
   Store,
   Clock,
   Star,
-  Truck
+  Truck,
+  AlertTriangle,
+  CheckCircle,
+  Target,
+  XCircle
 } from "lucide-react";
-import { useOrders } from "@/hooks/useOrders";
 import { useTopProducts } from "@/hooks/useTopProducts";
 import { LiveShoppingManager } from "@/components/retailer/LiveShoppingManager";
 import { LiveShoppingQuickStart } from "@/components/retailer/LiveShoppingQuickStart";
@@ -31,47 +34,14 @@ const RetailerDashboard = () => {
   const { userProfile, user } = useAuth();
   const { topProducts, loading: topProductsLoading, error: topProductsError } = useTopProducts(5);
   const { products, loading: productsLoading, fetchProducts } = useProducts();
-  const { stats, loading: statsLoading } = useDashboardStats();
+  const { stats, loading: statsLoading } = useRetailerStats();
   const { formatPrice } = useGlobalCurrency();
   const navigate = useNavigate();
 
-  // useEffect(() => {
-  //   if (user) {
-  //     fetchProducts(user.id);
-  //   }
-  // }, [user, fetchProducts]);
-
-  const { orders, loading: ordersLoading, fetchOrders } = useOrders();
-
   useEffect(() => {
-  fetchOrders();
-  if (user) fetchProducts(user.id);
-  }, [user, fetchOrders, fetchProducts]);
+    if (user) fetchProducts(user.id);
+  }, [user, fetchProducts]);
 
-
-const recentOrders = orders.slice(0, 5); // get last 5 orders
-
-// Map recent orders
-const recentOrdersMapped = orders.slice(0, 5).map(order => ({
-  id: order.id,
-  customerName: order.customer_email || 'Unknown', // fallback
-  items: order.order_items?.map(item => item.product?.name || "") || [],
-  total: order.total_amount,
-  status: order.status,
-  date: order.created_at.slice(0, 10), 
-}));
-
-// Map top products
-// const topProductsMapped = products
-//   .sort((a, b) => (b.sales || 0) - (a.sales || 0)) // top-selling first
-//   .slice(0, 5)
-//   .map(product => ({
-//     id: product.id,
-//     name: product.name,
-//     sales: product.sales || 0,
-//     revenue: product.revenue || ((product.sales || 0) * (product.price || 0)), 
-//     stock: product.stock || 0,
-//   }));
 
 
   const getStatusColor = (status: string) => {
@@ -91,37 +61,33 @@ const recentOrdersMapped = orders.slice(0, 5).map(order => ({
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
       {/* Welcome Section */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold">Welcome back, {userProfile?.full_name || 'Retailer'}!</h1>
-          <p className="text-muted-foreground mt-2">Manage your store, products, and grow your online business.</p>
+          <h1 className="text-3xl font-bold text-primary">Retailer Dashboard</h1>
+          <p className="text-muted-foreground mt-2">Manage your store, products, and grow your online business</p>
         </div>
         <div className="flex gap-3">
-          <Button variant="outline" onClick={() => navigate('/live-shopping')}>
-            <Video className="h-4 w-4 mr-2" />
-            Start Live Session
-          </Button>
-          <Button onClick={() => navigate('/products')}>
-            <Package className="h-4 w-4 mr-2" />
-            Add Product
-          </Button>
+          <Badge variant="secondary" className="px-3 py-1">
+            <Store className="w-4 h-4 mr-2" />
+            Retailer
+          </Badge>
         </div>
       </div>
 
-      {/* Key Metrics */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-6">
+      {/* Primary Stats Overview */}
+      <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Today's Sales</CardTitle>
+            <CardTitle className="text-sm font-medium">Total Revenue</CardTitle>
             <DollarSign className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">
-              {statsLoading ? '...' : formatPrice(stats.todayRevenue)}
+              {statsLoading ? '...' : formatPrice(stats.totalRevenue)}
             </div>
-            <p className="text-xs text-muted-foreground">Today's sales</p>
+            <p className="text-xs text-muted-foreground">{formatPrice(stats.todayRevenue)} today</p>
           </CardContent>
         </Card>
 
@@ -138,161 +104,152 @@ const recentOrdersMapped = orders.slice(0, 5).map(order => ({
 
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Avg Order Value</CardTitle>
-            <TrendingUp className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{statsLoading ? '...' : formatPrice(stats.totalOrders > 0 ? (stats.totalRevenue / stats.totalOrders) : 0)}</div>
-            <p className="text-xs text-muted-foreground">Average order value</p>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">Total Products</CardTitle>
             <Package className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">{statsLoading ? '...' : stats.totalProducts}</div>
-            <p className="text-xs text-muted-foreground">Active listings</p>
+            <p className="text-xs text-muted-foreground">{stats.activeProducts} active</p>
           </CardContent>
         </Card>
 
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Low Stock</CardTitle>
-            <Package className="h-4 w-4 text-destructive" />
+            <CardTitle className="text-sm font-medium">Total Customers</CardTitle>
+            <Users className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">{statsLoading ? '...' : stats.totalCustomers}</div>
+            <p className="text-xs text-muted-foreground">{stats.newCustomers} new this month</p>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Secondary Stats Overview */}
+      <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Avg Order Value</CardTitle>
+            <TrendingUp className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">{statsLoading ? '...' : formatPrice(stats.averageOrderValue)}</div>
+            <p className="text-xs text-muted-foreground">Per order</p>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Low Stock Alert</CardTitle>
+            <AlertTriangle className="h-4 w-4 text-destructive" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold text-destructive">{statsLoading ? '...' : stats.lowStockProducts}</div>
             <p className="text-xs text-muted-foreground">Need restocking</p>
           </CardContent>
         </Card>
-      </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Recent Orders */}
         <Card>
-          <CardHeader>
-            <CardTitle>Recent Orders</CardTitle>
-            <CardDescription>Latest customer orders and their status</CardDescription>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Order Fulfillment</CardTitle>
+            <Target className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="space-y-4">
-              {recentOrdersMapped.map((order) => (
-                <div key={order.id} className="flex items-center justify-between p-4 border rounded-lg">
-                  <div className="space-y-1">
-                    <p className="font-medium">{order.customerName}</p>
-                    <p className="text-sm text-muted-foreground">
-                      {order.items.filter(Boolean).join(", ")}
-                    </p>
-                    <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                      <Clock className="h-3 w-3" />
-                      {order.date}
-                    </div>
-                  </div>
-                  <div className="text-right space-y-2">
-                    <Badge variant={getStatusColor(order.status)}>
-                      {order.status}
-                    </Badge>
-                    <p className="text-sm font-medium">{formatPrice(order.total)}</p>
-                  </div>
-                </div>
-              ))}
-            </div>
-            <Button variant="outline" className="w-full mt-4" onClick={() => navigate('/orders')}>
-              View All Orders
+            <div className="text-2xl font-bold">{statsLoading ? '...' : `${Math.round(stats.orderFulfillmentRate)}%`}</div>
+            <p className="text-xs text-muted-foreground">Completion rate</p>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Customer Satisfaction</CardTitle>
+            <Star className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">{stats.customerSatisfactionScore}/5</div>
+            <p className="text-xs text-muted-foreground">Average rating</p>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Quick Actions */}
+      <div className="grid gap-6 md:grid-cols-2">
+        <Card>
+          <CardHeader>
+            <CardTitle>Store Management</CardTitle>
+            <CardDescription>Quick access to key store functions</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <Button className="w-full" variant="outline" onClick={() => navigate('/retailer/products')}>
+              <Package className="mr-2 h-4 w-4" />
+              Manage Products
+            </Button>
+            <Button className="w-full" variant="outline" onClick={() => navigate('/retailer/orders')}>
+              <ShoppingCart className="mr-2 h-4 w-4" />
+              View Orders
+            </Button>
+            <Button className="w-full" variant="outline" onClick={() => navigate('/retailer/payments')}>
+              <DollarSign className="mr-2 h-4 w-4" />
+              Payment Management
             </Button>
           </CardContent>
         </Card>
 
-        {/* Top Performing Products */}
         <Card>
-  <CardHeader>
-    <CardTitle>Top Performing Products</CardTitle>
-    <CardDescription>Best sellers by revenue and sales</CardDescription>
-  </CardHeader>
-  <CardContent>
-    {topProductsLoading && <p>Loading top products...</p>}
-    {topProductsError && <p className="text-red-500">{topProductsError}</p>}
-
-    <div className="space-y-4">
-      {(topProducts ?? []).map((product) => (
-        <div
-          key={product.id}
-          className="flex items-center justify-between p-4 border rounded-lg"
-        >
-          <div className="space-y-1">
-            <p className="font-medium">{product.name}</p>
-            <p className="text-sm text-muted-foreground">
-              {product.salesCount ?? 0} sales
-            </p>
-            <Badge
-              variant={getStockColor(product.stock_quantity ?? 0)}
-              className="text-xs"
-            >
-              {product.stock_quantity ?? 0} in stock
-            </Badge>
-          </div>
-          <div className="text-right">
-            <p className="font-medium">
-              {formatPrice(Number(product.revenue) || 0)}
-            </p>
-            <p className="text-sm text-muted-foreground">Revenue</p>
-          </div>
-        </div>
-      ))}
-    </div>
-
-    <Button
-      variant="outline"
-      className="w-full mt-4"
-      onClick={() => navigate("/products")}
-    >
-      Manage Inventory
-    </Button>
-  </CardContent>
-</Card>
-
+          <CardHeader>
+            <CardTitle>Performance Overview</CardTitle>
+            <CardDescription>Key performance indicators</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-4">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center space-x-2">
+                  <Target className="h-5 w-5 text-blue-600" />
+                  <span className="text-sm font-medium">Order Fulfillment Rate</span>
+                </div>
+                <div className="text-right">
+                  <div className="text-lg font-bold">{Math.round(stats.orderFulfillmentRate)}%</div>
+                  <div className="text-xs text-muted-foreground">Completion rate</div>
+                </div>
+              </div>
+              
+              <div className="flex items-center justify-between">
+                <div className="flex items-center space-x-2">
+                  <DollarSign className="h-5 w-5 text-green-600" />
+                  <span className="text-sm font-medium">Average Order Value</span>
+                </div>
+                <div className="text-right">
+                  <div className="text-lg font-bold">{formatPrice(stats.averageOrderValue)}</div>
+                  <div className="text-xs text-muted-foreground">Per order</div>
+                </div>
+              </div>
+              
+              <div className="flex items-center justify-between">
+                <div className="flex items-center space-x-2">
+                  <TrendingUp className="h-5 w-5 text-purple-600" />
+                  <span className="text-sm font-medium">Monthly Revenue</span>
+                </div>
+                <div className="text-right">
+                  <div className="text-lg font-bold">{formatPrice(stats.monthlyRevenue)}</div>
+                  <div className="text-xs text-muted-foreground">This month</div>
+                </div>
+              </div>
+              
+              <div className="flex items-center justify-between">
+                <div className="flex items-center space-x-2">
+                  <Star className="h-5 w-5 text-yellow-600" />
+                  <span className="text-sm font-medium">Customer Satisfaction</span>
+                </div>
+                <div className="text-right">
+                  <div className="text-lg font-bold">4.8/5</div>
+                  <div className="text-xs text-muted-foreground">Average rating</div>
+                </div>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
       </div>
-
-      {/* Live Shopping Quick Start */}
-      <LiveShoppingQuickStart />
-
-      {/* Live Shopping Management Section */}
-      <LiveShoppingManager />
-
-      {/* Quick Actions */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Store Management</CardTitle>
-          <CardDescription>Quick access to key store functions</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
-            <Button variant="outline" className="h-16 flex-col" onClick={() => navigate('/live-shopping')}>
-              <Video className="h-5 w-5 mb-2" />
-              Live Shopping
-            </Button>
-            <Button variant="outline" className="h-16 flex-col" onClick={() => navigate('/b2b-orders')}>
-              <Truck className="h-5 w-5 mb-2" />
-              B2B Orders
-            </Button>
-            <Button variant="outline" className="h-16 flex-col" onClick={() => navigate('/analytics')}>
-              <BarChart3 className="h-5 w-5 mb-2" />
-              Sales Reports
-            </Button>
-            <Button variant="outline" className="h-16 flex-col" onClick={() => navigate('/products')}>
-              <Package className="h-5 w-5 mb-2" />
-              Inventory Management
-            </Button>
-            <Button variant="outline" className="h-16 flex-col" onClick={() => navigate('/retailer/payments')}>
-              <DollarSign className="h-5 w-5 mb-2" />
-              Payment Management
-            </Button>
-          </div>
-        </CardContent>
-      </Card>
+      
     </div>
   );
 };

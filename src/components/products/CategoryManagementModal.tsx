@@ -6,7 +6,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Plus, Edit, Trash2 } from 'lucide-react';
-import { ProductCategory } from '@/hooks/useManufacturerProducts';
+import { ProductCategory } from '@/hooks/useProducts';
 
 interface CategoryManagementModalProps {
   isOpen: boolean;

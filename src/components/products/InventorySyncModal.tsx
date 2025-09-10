@@ -5,12 +5,12 @@ import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Edit } from 'lucide-react';
 import { toast } from '@/hooks/use-toast';
-import { ManufacturerProduct } from '@/services';
+import { Product } from '@/services';
 
 interface InventorySyncModalProps {
   isOpen: boolean;
   onClose: () => void;
-  products: ManufacturerProduct[];
+  products: Product[];
   onUpdate: (updates: { productId: string; newStock: number }[]) => Promise<boolean>;
 }
 

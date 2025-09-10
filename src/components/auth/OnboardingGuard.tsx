@@ -34,7 +34,7 @@ export const OnboardingGuard = ({ children }: OnboardingGuardProps) => {
     loading,
     userProfile: !!userProfile,
     role: userProfile?.role,
-    onboarding_status: userProfile?.onboardingStatus,
+    onboardingStatus: userProfile?.onboardingStatus,
     isBusinessUser,
     isOnboardingPage
   });

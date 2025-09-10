@@ -40,7 +40,7 @@ export const BulkUploadModal = ({ isOpen, onClose, onSuccess }: BulkUploadModalP
   const [validationErrors, setValidationErrors] = useState<ValidationError[]>([]);
   const [successCount, setSuccessCount] = useState(0);
   const [errorCount, setErrorCount] = useState(0);
-  const { user } = useAuth();
+  const { user, userProfile } = useAuth();
 
 
   const validateProduct = (product: CsvProduct, rowIndex: number): ValidationError[] => {
@@ -73,7 +73,8 @@ export const BulkUploadModal = ({ isOpen, onClose, onSuccess }: BulkUploadModalP
       });
     }
     
-    if (product.qcStatus && !['pending', 'passed', 'rejected'].includes(product.qcStatus)) {
+    // Only validate QC Status for manufacturers
+    if (userProfile?.role === 'manufacturer' && product.qcStatus && !['pending', 'passed', 'rejected'].includes(product.qcStatus)) {
       errors.push({
         row: rowIndex,
         field: 'qcStatus',
@@ -108,9 +109,13 @@ export const BulkUploadModal = ({ isOpen, onClose, onSuccess }: BulkUploadModalP
             'Price': 'price',
             'Stock': 'stockQuantity',
             'Description': 'description',
-            'QC Status (pending/passed)': 'qcStatus',
             'Tags (comma-separated)': 'tags'
           };
+
+          // Only include QC Status mapping for manufacturers
+          if (userProfile?.role === 'manufacturer') {
+            columnMapping['QC Status (pending/passed)'] = 'qcStatus';
+          }
           
           // Skip the first row after header (index 1) since it contains sample data
           for (let i = 2; i < lines.length; i++) {
@@ -210,9 +215,13 @@ export const BulkUploadModal = ({ isOpen, onClose, onSuccess }: BulkUploadModalP
             currency: 'KES', // Default currency
             stockQuantity: parseInt(product.stockQuantity),
             sku: product.sku?.trim() || '',
-            qcStatus: product.qcStatus || 'pending',
             tags: product.tags || []
           };
+
+          // Only include QC Status for manufacturers
+          if (userProfile?.role === 'manufacturer') {
+            productData.qcStatus = product.qcStatus || 'pending';
+          }
 
           const response = await productsService.createProduct(productData);
 
@@ -287,7 +296,7 @@ export const BulkUploadModal = ({ isOpen, onClose, onSuccess }: BulkUploadModalP
                 disabled={uploading}
               />
               <p className="text-sm text-muted-foreground mt-1">
-                Upload a CSV file with your product data. Required columns: Product Name, Price, Stock. Optional: SKU, Description, QC Status, Tags
+                Upload a CSV file with your product data. Required columns: Product Name, Price, Stock. Optional: SKU, Description{userProfile?.role === 'manufacturer' ? ', QC Status' : ''}, Tags
               </p>
             </div>
 
@@ -362,11 +371,13 @@ export const BulkUploadModal = ({ isOpen, onClose, onSuccess }: BulkUploadModalP
             <h4 className="font-medium text-foreground">CSV Format Requirements:</h4>
             <ul className="list-disc list-inside space-y-1">
               <li><strong>Required columns:</strong> Product Name, Price, Stock</li>
-              <li><strong>Optional columns:</strong> SKU, Description, QC Status (pending/passed), Tags (comma-separated)</li>
+              <li><strong>Optional columns:</strong> SKU, Description{userProfile?.role === 'manufacturer' ? ', QC Status (pending/passed)' : ''}, Tags (comma-separated)</li>
               <li><strong>Price:</strong> Must be a valid decimal number greater than 0</li>
               <li><strong>Stock:</strong> Must be a whole number 0 or greater</li>
               <li><strong>Product Name:</strong> Cannot be empty</li>
-              <li><strong>QC Status:</strong> Must be pending, passed, or rejected (defaults to pending if not specified)</li>
+              {userProfile?.role === 'manufacturer' && (
+                <li><strong>QC Status:</strong> Must be pending, passed, or rejected (defaults to pending if not specified)</li>
+              )}
               <li><strong>Tags:</strong> Comma-separated list of tags</li>
             </ul>
           </div>

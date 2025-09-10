@@ -23,7 +23,7 @@ import {
   XCircle,
   Clock
 } from 'lucide-react';
-import { useManufacturerProducts } from '@/hooks/useManufacturerProducts';
+import { useProducts } from '@/hooks/useProducts';
 import { ManufacturerProduct } from '@/services';
 import { BulkPriceUpdateModal } from '@/components/products/BulkPriceUpdateModal';
 import { InventorySyncModal } from '@/components/products/InventorySyncModal';
@@ -64,7 +64,7 @@ const ManufacturerProducts = () => {
     updateCategory,
     deleteCategory,
     fetchProducts,
-  } = useManufacturerProducts();
+  } = useProducts();
 
   const handleProductsRefresh = () => {
     fetchProducts();
