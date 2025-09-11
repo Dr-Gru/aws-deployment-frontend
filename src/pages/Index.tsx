@@ -89,7 +89,7 @@ export default function Index() {
   return (
     <div className="min-h-screen bg-background">
       {/* Popup Announcements */}
-      <PopupAnnouncements />
+      {/* <PopupAnnouncements /> */}
 
       {/* Main Header */}
       <MainHeader />
@@ -107,37 +107,37 @@ export default function Index() {
         <CategoriesSection />
 
         {/* Ad Cards Section */}
-        <AdCardsSection />
+        {/* <AdCardsSection /> */}
       </div>
 
       {/* Unified Flash Sales Section - Full Width */}
-      <FlashSalesSection />
+      {/* <FlashSalesSection /> */}
 
       <div className="container mx-auto px-4 py-6 space-y-16">
 
         {/* Featured Sections */}
-        <FeaturedSections />
+        {/* <FeaturedSections /> */}
       </div>
 
       {/* Live Shopping Section - Full Width */}
       <div className="w-full bg-gradient-to-br from-red-500/5 to-pink-500/5 py-16">
         <div className="container mx-auto px-4">
-          <LiveShoppingSection />
+          {/* <LiveShoppingSection /> */}
         </div>
       </div>
 
       <div className="container mx-auto px-4 py-6 space-y-16">
         {/* Top Selling Products Section */}
-        <TopSellingProductsSection />
+        {/* <TopSellingProductsSection /> */}
         
         {/* Promotional Cards Section */}
-        <PromotionalCardsSection />
+        {/* <PromotionalCardsSection /> */}
       </div>
 
       {/* Partner Section - Full Width */}
       <div className="w-full bg-gradient-to-br from-primary/5 to-primary/10 py-16">
         <div className="container mx-auto px-4">
-          <PartnerSection />
+          {/* <PartnerSection /> */}
         </div>
       </div>
 
@@ -175,7 +175,7 @@ export default function Index() {
       )}
 
       {/* Footer */}
-      <Footer />
+      {/* <Footer /> */}
     </div>
   );
 }

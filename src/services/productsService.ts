@@ -397,6 +397,28 @@ export class ProductsService {
     }
   }
 
+  async getProductsByCategoryId(categoryId: string): Promise<ApiResponse<Product[]>> {
+    try {
+      const response = await apiClient.get<ApiResponse<Product[]>>(`/products/category/${categoryId}`);
+      
+      if (!response.success || !response.data) {
+        throw new Error('Failed to fetch products by category ID');
+      }
+
+      return {
+        success: true,
+        data: response.data as unknown as Product[],
+        error: null,
+      };
+    } catch (error) {
+      return {
+        success: false,
+        error: error instanceof Error ? error.message : 'Failed to fetch products by category ID',
+        data: null,
+      };
+    }
+  }
+
   // Get products by manufacturer
   async getProductsByManufacturer(manufacturerId: string): Promise<ApiResponse<Product[]>> {
     try {

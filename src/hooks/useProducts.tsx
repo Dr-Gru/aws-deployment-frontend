@@ -387,5 +387,6 @@ export const useProducts = () => {
     updateProduct,
     deleteProduct,
     generateCSVTemplate,
+    getProductsByCategoryId: productsService.getProductsByCategoryId,
   };
 };

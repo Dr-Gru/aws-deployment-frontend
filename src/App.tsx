@@ -286,7 +286,7 @@ const AppContent = () => {
                 } />
                 
                 {/* Category Routes */}
-                <Route path="/category/:slug" element={
+                <Route path="/category/:type/:id" element={
                   user ? (
                     <AuthenticatedLayout>
                       <DynamicCategory />

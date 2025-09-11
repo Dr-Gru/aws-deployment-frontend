@@ -62,11 +62,6 @@ const AdminDashboard = () => {
     }
   };
 
-  console.log('stats*******************************', stats);
-  console.log('currentTab*******************************', currentTab);
-  console.log('tabData*******************************', getTabData(currentTab));
-  console.log('tabLoading*******************************', getTabLoading(currentTab));
-
   return (
     <div className="space-y-6">
       <div className="flex justify-between items-start">
@@ -138,59 +133,7 @@ const AdminDashboard = () => {
         </Card>
       </div>
 
-      <div className="grid gap-6 md:grid-cols-2">
-        {/* Pending Verifications */}
-        <Card>
-          <CardHeader>
-            <CardTitle>Pending Verifications</CardTitle>
-            <CardDescription>Business accounts awaiting approval</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="space-y-4">
-              <div className="text-center py-8">
-                <div className="text-2xl font-bold text-orange-600">{loading ? '...' : stats.pendingVerifications}</div>
-                <p className="text-sm text-muted-foreground">Businesses awaiting verification</p>
-              </div>
-            </div>
-            <Button 
-              variant="outline" 
-              className="w-full mt-4"
-              onClick={() => handleTabChange('verification')}
-            >
-              Go to Verification Tab
-            </Button>
-          </CardContent>
-        </Card>
-
-        {/* System Alerts */}
-        <Card>
-          <CardHeader>
-            <CardTitle>System Alerts</CardTitle>
-            <CardDescription>Important system notifications</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="space-y-4">
-              {systemAlerts.map((alert) => (
-                <div key={alert.id} className="flex items-start space-x-4 p-4 border rounded-lg">
-                  <AlertTriangle className="h-5 w-5 mt-0.5 text-muted-foreground" />
-                  <div className="flex-1 space-y-1">
-                    <p className="text-sm font-medium">{alert.message}</p>
-                    <div className="flex items-center space-x-2">
-                      <Badge variant={getSeverityColor(alert.severity)} className="text-xs">
-                        {alert.severity}
-                      </Badge>
-                      <span className="text-xs text-muted-foreground">{alert.time}</span>
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
-            <Button variant="outline" className="w-full mt-4">
-              View All Alerts
-            </Button>
-          </CardContent>
-        </Card>
-      </div>
+      
 
       <Tabs value={currentTab} onValueChange={handleTabChange} className="space-y-4">
         <TabsList>
@@ -215,59 +158,18 @@ const AdminDashboard = () => {
                 <CardDescription>Business accounts awaiting approval</CardDescription>
               </CardHeader>
               <CardContent>
-              <div className="space-y-4">
-                {getTabLoading('verification') ? (
+                <div className="space-y-4">
                   <div className="text-center py-8">
-                    <div className="text-sm text-muted-foreground">Loading pending verifications...</div>
+                    <div className="text-2xl font-bold text-orange-600">{loading ? '...' : stats.pendingVerifications}</div>
+                    <p className="text-sm text-muted-foreground">Businesses awaiting verification</p>
                   </div>
-                ) : getTabError('verification') ? (
-                  <div className="text-center py-8">
-                    <div className="text-sm text-red-600">Error: {getTabError('verification')}</div>
-                    <Button 
-                      variant="outline" 
-                      size="sm" 
-                      className="mt-2"
-                      onClick={() => refreshTabData('verification')}
-                    >
-                      Retry
-                    </Button>
-                  </div>
-                ) : getTabData('verification') && getTabData('verification').length > 0 ? (
-                  getTabData('verification').map((user: User) => (
-                    <div key={user.id} className="flex items-center justify-between p-4 border rounded-lg">
-                      <div className="space-y-1">
-                        <p className="font-medium">{user.fullName || 'Unknown Client'}</p>
-                        <p className="text-sm text-muted-foreground">{user.role || 'Role'}</p>
-                        <div className="flex items-center space-x-2">
-                          <Badge variant="outline" className="capitalize">
-                            {user.onboardingStatus}
-                          </Badge>
-                          <span className="text-sm text-muted-foreground">
-                            {new Date(user.createdAt).toLocaleDateString()}
-                          </span>
-                        </div>
-                      </div>
-                      <div className="flex space-x-2">
-                        <Button size="sm" variant="outline">
-                          <Eye className="h-3 w-3" />
-                        </Button>
-                        <Button size="sm" variant="outline">
-                          <UserCheck className="h-3 w-3 text-green-600" />
-                        </Button>
-                        <Button size="sm" variant="outline">
-                          <UserX className="h-3 w-3 text-red-600" />
-                        </Button>
-                      </div>
-                    </div>
-                  ))
-                ) : (
-                  <div className="text-center py-8">
-                    <div className="text-sm text-muted-foreground">No pending verifications found</div>
-                  </div>
-                )}
-              </div>
-                <Button variant="outline" className="w-full mt-4">
-                  View All Pending
+                </div>
+                <Button 
+                  variant="outline" 
+                  className="w-full mt-4"
+                  onClick={() => handleTabChange('verification')}
+                >
+                  Go to Verification Tab
                 </Button>
               </CardContent>
             </Card>

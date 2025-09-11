@@ -17,7 +17,6 @@ export const ServiceViewModal = ({ open, onOpenChange, service }: ServiceViewMod
   const { staff } = useStaff();
   const { categories, getCategoryById } = useServiceCategories();
 
-  console.log('service***', service)
 
   if (!service) return null;
 

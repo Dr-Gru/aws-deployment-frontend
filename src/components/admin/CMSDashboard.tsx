@@ -40,12 +40,12 @@ export const CMSDashboard = () => {
   const cmsData = useCMS();
   const { 
     banners, 
-    featuredItems, 
-    footerContent, 
-    pageBanners, 
-    popups, 
+    // featuredItems, 
+    // footerContent, 
+    // pageBanners, 
+    // popups, 
     themeSettings, 
-    promotionalCards,
+    // promotionalCards,
     loading 
   } = cmsData;
 
@@ -63,22 +63,22 @@ export const CMSDashboard = () => {
 
   const stats = useMemo(() => ({
     activeBanners: banners.filter(b => b.is_active).length,
-    totalFeatured: featuredItems.filter(f => f.is_active).length,
-    footerSections: footerContent.filter(f => f.is_active).length,
-    activePopups: popups.filter(p => p.is_active).length,
-    pageBanners: pageBanners.filter(p => p.is_active).length,
-    themeSettings: themeSettings.filter(t => t.is_active).length,
-    promotionalCards: promotionalCards.filter(p => p.is_active).length,
+    // totalFeatured: featuredItems.filter(f => f.is_active).length,
+    // footerSections: footerContent.filter(f => f.is_active).length,
+    // activePopups: popups.filter(p => p.is_active).length,
+    // pageBanners: pageBanners.filter(p => p.is_active).length,
+    // themeSettings: themeSettings.filter(t => t.is_active).length,
+    // promotionalCards: promotionalCards.filter(p => p.is_active).length,
     // activeFlashSales: getActiveFlashSales().length,
     // pendingFlashSaleRequests: getPendingRequests().length
   }), [
     banners, 
-    featuredItems, 
-    footerContent, 
-    popups, 
-    pageBanners, 
-    themeSettings, 
-    promotionalCards, 
+    // featuredItems, 
+    // footerContent, 
+    // popups, 
+    // pageBanners, 
+    // themeSettings, 
+    // promotionalCards, 
     // getActiveFlashSales, 
     // getPendingRequests
   ]);
@@ -170,7 +170,7 @@ export const CMSDashboard = () => {
 
         <TabsContent value="overview" className="space-y-6">
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-            <Card>
+            {/* <Card>
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                 <CardTitle className="text-sm font-medium">Home Banners</CardTitle>
                 <Image className="h-4 w-4 text-muted-foreground" />
@@ -233,7 +233,7 @@ export const CMSDashboard = () => {
                   Footer content blocks
                 </p>
               </CardContent>
-            </Card>
+            </Card> */}
 
             {/* <Card>
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
@@ -261,7 +261,7 @@ export const CMSDashboard = () => {
               </CardContent>
             </Card> */}
 
-            <Card>
+            {/* <Card>
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                 <CardTitle className="text-sm font-medium">Theme Settings</CardTitle>
                 <Palette className="h-4 w-4 text-muted-foreground" />
@@ -285,7 +285,7 @@ export const CMSDashboard = () => {
                   Active promotional cards
                 </p>
               </CardContent>
-            </Card>
+            </Card> */}
           </div>
 
           <div className="grid gap-6 md:grid-cols-2">
@@ -394,7 +394,7 @@ export const CMSDashboard = () => {
           </Tabs>
         </TabsContent>
 
-        <TabsContent value="featured" className="space-y-6">
+        {/* <TabsContent value="featured" className="space-y-6">
           <FeaturedItemsManager />
           <PartnerSectionManager />
         </TabsContent>
@@ -456,7 +456,7 @@ export const CMSDashboard = () => {
 
         <TabsContent value="theme" className="space-y-6">
           <EnhancedThemeManager />
-        </TabsContent>
+        </TabsContent> */}
       </Tabs>
     </div>
   );

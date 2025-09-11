@@ -30,8 +30,6 @@ export const VendorServicesList = () => {
     }
   }, [user, fetchServices]);
 
-  console.log(services);
-
   const handleToggleActive = async (service: Service) => {
     const result = await updateService(service.id, { 
       isActive: !service.isActive 

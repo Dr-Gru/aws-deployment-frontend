@@ -169,5 +169,6 @@ export const useServices = () => {
     createService,
     updateService,
     deleteService,
+    getServicesByCategoryId: servicesService.getServicesByCategoryId,
   };
 };
