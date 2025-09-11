@@ -30,6 +30,11 @@ export interface Service {
     name: string;
     description?: string;
   };
+  serviceSubcategory?: {
+    id: string;
+    name: string;
+    description?: string;
+  };
 }
 
 export interface CreateServiceData {

@@ -12,6 +12,7 @@ export const useStaff = () => {
     setLoading(true);
     try {
       const response = await servicesService.getStaffByVendorId(vendorId);
+      console.log('🔍 FETCHED STAFF:', response.data);
 
       if (!response.success) {
         console.error('Error fetching staff:', response.error);

@@ -3,10 +3,12 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Switch } from '@/components/ui/switch';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { useServices } from '@/hooks/useServices';
 import { useAuth } from '@/contexts/AuthContext';
 import { ServiceFormModal } from '@/components/services/ServiceFormModal';
+import { ServiceViewModal } from '@/components/services/ServiceViewModal';
 import { toast } from '@/hooks/use-toast';
 import { Edit, Eye, Trash2, Star, MessageSquare, Plus } from 'lucide-react';
 import { ReviewSummary } from '@/components/reviews/ReviewSummary';
@@ -20,12 +22,15 @@ export const VendorServicesList = () => {
   const [selectedService, setSelectedService] = useState<Service | null>(null);
   const [showServiceModal, setShowServiceModal] = useState(false);
   const [showAddModal, setShowAddModal] = useState(false);
+  const [showViewModal, setShowViewModal] = useState(false);
 
   useEffect(() => {
     if (user) {
       fetchServices(user.id);
     }
   }, [user, fetchServices]);
+
+  console.log(services);
 
   const handleToggleActive = async (service: Service) => {
     const result = await updateService(service.id, { 
@@ -57,11 +62,8 @@ export const VendorServicesList = () => {
   };
 
   const handleViewDetails = (service: Service) => {
-    // Open service details modal or navigate to details page
-    toast({
-      title: "Service Details",
-      description: `Viewing details for ${service.name}`,
-    });
+    setSelectedService(service);
+    setShowViewModal(true);
   };
 
   const handleViewReviews = (service: Service) => {
@@ -129,64 +131,66 @@ export const VendorServicesList = () => {
           </CardContent>
         </Card>
       ) : (
-        <div className="grid gap-6">
-          {services.map((service) => (
-            <Card key={service.id} className={!service.isActive ? 'opacity-60' : ''}>
-              <CardContent className="p-6">
-                <div className="flex items-start justify-between">
-                  <div className="flex space-x-4 flex-1">
-                    {/* Service Image */}
-                    {service.imageUrl && (
-                      <div className="w-24 h-24 bg-muted rounded-lg overflow-hidden flex-shrink-0">
-                        <img 
-                          src={service.imageUrl} 
-                          alt={service.name}
-                          className="w-full h-full object-cover"
-                        />
-                      </div>
-                    )}
-                    
-                    {/* Service Info */}
-                    <div className="flex-1 space-y-3">
-                      <div className="flex items-start justify-between">
-                        <div>
-                          <h3 className="text-lg font-semibold">{service.name}</h3>
-                          {service.category && (
-                            <Badge variant="secondary" className="mt-1">
-                              {service.category}
-                            </Badge>
-                          )}
+        <div className="border rounded-lg overflow-x-auto">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Service</TableHead>
+                <TableHead>Category</TableHead>
+                <TableHead>Price</TableHead>
+                <TableHead>Duration</TableHead>
+                <TableHead>Active</TableHead>
+                <TableHead>Actions</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {services.map((service) => (
+                <TableRow key={service.id} className={!service.isActive ? 'opacity-60' : ''}>
+                  <TableCell>
+                    <div className="flex items-center space-x-3">
+                      {service.imageUrl && (
+                        <div className="w-12 h-12 bg-muted rounded-lg overflow-hidden flex-shrink-0">
+                          <img 
+                            src={service.imageUrl} 
+                            alt={service.name}
+                            className="w-full h-full object-cover"
+                          />
                         </div>
-                        <div className="text-right">
-                          <p className="text-lg font-bold">
-                            {service.currency} {service.price}
-                          </p>
-                          <p className="text-sm text-muted-foreground">
-                            {service.durationMinutes} min
-                          </p>
-                        </div>
-                      </div>
-                      
-                      {service.description && (
-                        <p className="text-muted-foreground text-sm line-clamp-2">
-                          {service.description}
-                        </p>
                       )}
-                      
-                      {/* Reviews and Rating */}
-                      <div className="flex items-center justify-between">
-                        <ReviewSummary serviceId={service.id} />
-                        <div className="flex items-center space-x-2">
-                          <Badge variant={service.isActive ? "default" : "secondary"}>
-                            {service.isActive ? "Active" : "Inactive"}
-                          </Badge>
-                        </div>
+                      <div>
+                        <p className="font-medium">{service.name}</p>
+                        {service.description && (
+                          <p className="text-sm text-muted-foreground line-clamp-1">
+                            {service.description}
+                          </p>
+                        )}
                       </div>
                     </div>
-                  </div>
-                  
-                  {/* Actions */}
-                  <div className="flex flex-col space-y-2 ml-4">
+                  </TableCell>
+                  <TableCell>
+                    {service.serviceCategory && (
+                      <Badge variant="secondary">
+                        {service.serviceCategory.name}
+                      </Badge>
+                    )}
+                  </TableCell>
+                  <TableCell>
+                    <span className="font-semibold">
+                      {service.currency} {service.price}
+                    </span>
+                  </TableCell>
+                  <TableCell>
+                    <span className="text-sm text-muted-foreground">
+                      {service.durationMinutes} min
+                    </span>
+                  </TableCell>
+                  <TableCell>
+                    <Switch
+                      checked={service.isActive}
+                      onCheckedChange={() => handleToggleActive(service)}
+                    />
+                  </TableCell>
+                  <TableCell>
                     <div className="flex space-x-2">
                       <Button
                         variant="outline"
@@ -202,13 +206,13 @@ export const VendorServicesList = () => {
                       >
                         <Eye className="h-4 w-4" />
                       </Button>
-                      <Button
+                      {/* <Button
                         variant="outline"
                         size="sm"
                         onClick={() => handleViewReviews(service)}
                       >
                         <MessageSquare className="h-4 w-4" />
-                      </Button>
+                      </Button> */}
                       <AlertDialog>
                         <AlertDialogTrigger asChild>
                           <Button variant="outline" size="sm">
@@ -234,22 +238,11 @@ export const VendorServicesList = () => {
                         </AlertDialogContent>
                       </AlertDialog>
                     </div>
-                    
-                    {/* Active/Inactive Toggle */}
-                    <div className="flex items-center space-x-2">
-                      <Switch
-                        checked={service.isActive}
-                        onCheckedChange={() => handleToggleActive(service)}
-                      />
-                      <span className="text-xs text-muted-foreground">
-                        {service.isActive ? 'Active' : 'Inactive'}
-                      </span>
-                    </div>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-          ))}
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
         </div>
       )}
 
@@ -275,6 +268,13 @@ export const VendorServicesList = () => {
             fetchServices(user.id);
           }
         }}
+      />
+
+      {/* View Service Modal */}
+      <ServiceViewModal
+        open={showViewModal}
+        onOpenChange={setShowViewModal}
+        service={selectedService}
       />
     </div>
   );

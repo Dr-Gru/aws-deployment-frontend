@@ -17,6 +17,7 @@ import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Switch } from '@/components/ui/switch';
+import { useAuth } from '@/contexts/AuthContext';
 
 interface ServiceFormModalProps {
   open: boolean;
@@ -50,6 +51,8 @@ export const ServiceFormModal = ({ open, onOpenChange, service, onSuccess }: Ser
   const [isLoading, setIsLoading] = useState(false);
   const [tags, setTags] = useState<string[]>([]);
   const [tagInput, setTagInput] = useState('');
+  const { user } = useAuth();
+  const vendorId = user?.id;
 
   const form = useForm<CreateServiceData>({
     defaultValues: {
@@ -82,12 +85,13 @@ export const ServiceFormModal = ({ open, onOpenChange, service, onSuccess }: Ser
         tags: service.tags || [],
       });
       setImageUrl(service.imageUrl || '');
-      console.log('🔍 EXISTING SERVICE IMAGE:', service.imageUrl);
-      setSelectedStaff(service.metadata?.assigned_staff || []);
       setSelectedDeliveryMethods(service.metadata?.delivery_methods || []);
+      
+      // Set category first, then subcategory and actual service
       setSelectedCategory(service.categoryId || '');
       setSelectedSubcategory(service.subcategoryId || '');
       setSelectedActualService(service.actualServiceId || '');
+      
       setTags(service.tags || []);
       setIsDraft(!service.isActive);
     } else if (!service && open) {
@@ -122,13 +126,20 @@ export const ServiceFormModal = ({ open, onOpenChange, service, onSuccess }: Ser
   // Fetch staff when modal opens and auto-link based on categories
   useEffect(() => {
     if (open) {
-      fetchStaff();
+      fetchStaff(vendorId);
     }
-  }, [open, fetchStaff]);
+  }, [open, fetchStaff, vendorId]);
 
-  // Auto-link staff based on selected categories
+  // Set staff from service metadata when editing
   useEffect(() => {
-    if (selectedCategory || selectedSubcategory) {
+    if (service && service.metadata?.assigned_staff) {
+      setSelectedStaff(service.metadata.assigned_staff);
+    }
+  }, [service]);
+
+  // Auto-link staff based on selected categories (only for new services)
+  useEffect(() => {
+    if (!service && (selectedCategory || selectedSubcategory)) {
       const matchingStaff: string[] = [];
       
       staff.forEach(member => {
@@ -150,7 +161,7 @@ export const ServiceFormModal = ({ open, onOpenChange, service, onSuccess }: Ser
       
       setSelectedStaff(matchingStaff);
     }
-  }, [selectedCategory, selectedSubcategory, staff, categories]);
+  }, [selectedCategory, selectedSubcategory, staff, categories, service]);
 
   // Handle category selection changes
   const handleCategoryChange = (categoryId: string) => {
@@ -207,6 +218,7 @@ export const ServiceFormModal = ({ open, onOpenChange, service, onSuccess }: Ser
         ...data,
         currency,
         imageUrl: imageUrl,
+        price: typeof data.price === 'number' ? data.price : parseFloat(data.price),
         deliveryMethod: selectedDeliveryMethods.join(','),
         categoryId: selectedCategory === 'other' ? null : (selectedCategory || null),
         subcategoryId: selectedSubcategory === 'other' ? null : (selectedSubcategory || null),
@@ -365,7 +377,7 @@ export const ServiceFormModal = ({ open, onOpenChange, service, onSuccess }: Ser
                       field.onChange(value);
                       handleCategoryChange(value);
                     }} 
-                    value={selectedCategory}
+                    value={selectedCategory || field.value}
                   >
                     <FormControl>
                       <SelectTrigger>
@@ -413,7 +425,7 @@ export const ServiceFormModal = ({ open, onOpenChange, service, onSuccess }: Ser
                       field.onChange(value);
                       handleSubcategoryChange(value);
                     }} 
-                    value={selectedSubcategory}
+                    value={selectedSubcategory || field.value}
                     disabled={!selectedCategory}
                   >
                     <FormControl>
@@ -463,7 +475,7 @@ export const ServiceFormModal = ({ open, onOpenChange, service, onSuccess }: Ser
                       field.onChange(value);
                       setSelectedActualService(value);
                     }} 
-                    value={selectedActualService}
+                    value={selectedActualService || field.value}
                     disabled={!selectedSubcategory}
                   >
                     <FormControl>
@@ -533,7 +545,7 @@ export const ServiceFormModal = ({ open, onOpenChange, service, onSuccess }: Ser
                         type="number" 
                         placeholder="0.00" 
                         {...field}
-                        onChange={(e) => field.onChange(parseFloat(e.target.value) || 0)}
+                        // onChange={(e) => field.onChange(parseFloat(e.target.value) || 0)}
                       />
                     </FormControl>
                     <FormMessage />
@@ -675,7 +687,7 @@ export const ServiceFormModal = ({ open, onOpenChange, service, onSuccess }: Ser
             </div>
 
             {/* Team Members (if available) */}
-            {/* {staff.length > 0 && (
+            {staff.length > 0 && (
               <div className="space-y-3">
                 <FormLabel>Assignable Team Members (Optional)</FormLabel>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
@@ -699,7 +711,7 @@ export const ServiceFormModal = ({ open, onOpenChange, service, onSuccess }: Ser
                   ))}
                 </div>
               </div>
-            )} */}
+            )}
 
             {/* Publish/Draft Toggle */}
             {/* <div className="flex items-center justify-between p-4 border rounded-lg">
