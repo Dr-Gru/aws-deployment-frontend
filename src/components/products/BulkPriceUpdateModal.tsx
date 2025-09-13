@@ -3,17 +3,15 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { DollarSign, Percent } from 'lucide-react';
-import { ManufacturerProduct } from '@/hooks/useManufacturerProducts';
+import { Product } from '@/services';
 
 interface BulkPriceUpdateModalProps {
   isOpen: boolean;
   onClose: () => void;
-  products: ManufacturerProduct[];
-  onUpdate: (updates: { product_ids: string[]; update_type: 'percentage' | 'fixed'; value: number }) => Promise<boolean>;
+  products: Product[];
+  onUpdate: (updates: { productId: string; newPrice: number }[]) => Promise<boolean>;
 }
 
 export const BulkPriceUpdateModal = ({
@@ -22,51 +20,36 @@ export const BulkPriceUpdateModal = ({
   products,
   onUpdate,
 }: BulkPriceUpdateModalProps) => {
-  const [selectedProducts, setSelectedProducts] = useState<string[]>([]);
-  const [updateType, setUpdateType] = useState<'percentage' | 'fixed'>('percentage');
-  const [value, setValue] = useState<number>(0);
+  const [priceUpdates, setPriceUpdates] = useState<Record<string, number>>({});
   const [loading, setLoading] = useState(false);
 
-  const handleProductSelect = (productId: string, checked: boolean) => {
-    if (checked) {
-      setSelectedProducts(prev => [...prev, productId]);
-    } else {
-      setSelectedProducts(prev => prev.filter(id => id !== productId));
-    }
-  };
-
-  const handleSelectAll = (checked: boolean) => {
-    if (checked) {
-      setSelectedProducts(products.map(p => p.id));
-    } else {
-      setSelectedProducts([]);
-    }
+  const handlePriceUpdate = (productId: string, price: number) => {
+    setPriceUpdates(prev => ({
+      ...prev,
+      [productId]: price
+    }));
   };
 
   const handleSubmit = async () => {
-    if (selectedProducts.length === 0 || value === 0) return;
+    const updates = Object.entries(priceUpdates)
+      .filter(([_, price]) => price > 0)
+      .map(([productId, newPrice]) => ({
+        productId,
+        newPrice
+      }));
+
+    if (updates.length === 0) {
+      return;
+    }
 
     setLoading(true);
-    const success = await onUpdate({ 
-      product_ids: selectedProducts, 
-      update_type: updateType, 
-      value 
-    });
+    const success = await onUpdate(updates);
     
     if (success) {
-      setSelectedProducts([]);
-      setValue(0);
+      setPriceUpdates({});
       onClose();
     }
     setLoading(false);
-  };
-
-  const calculateNewPrice = (currentPrice: number) => {
-    if (updateType === 'percentage') {
-      return currentPrice * (1 + value / 100);
-    } else {
-      return currentPrice + value;
-    }
   };
 
   return (
@@ -77,91 +60,31 @@ export const BulkPriceUpdateModal = ({
         </DialogHeader>
 
         <div className="space-y-6">
-          {/* Update Type Selection */}
+          {/* Product Price Updates */}
           <Card>
             <CardHeader>
-              <CardTitle className="text-lg">Update Type</CardTitle>
+              <CardTitle className="text-lg">Update Product Prices</CardTitle>
             </CardHeader>
             <CardContent>
-              <RadioGroup
-                value={updateType}
-                onValueChange={(value) => setUpdateType(value as 'percentage' | 'fixed')}
-                className="flex space-x-6"
-              >
-                <div className="flex items-center space-x-2">
-                  <RadioGroupItem value="percentage" id="percentage" />
-                  <Label htmlFor="percentage" className="flex items-center">
-                    <Percent className="mr-2 h-4 w-4" />
-                    Percentage
-                  </Label>
-                </div>
-                <div className="flex items-center space-x-2">
-                  <RadioGroupItem value="fixed" id="fixed" />
-                  <Label htmlFor="fixed" className="flex items-center">
-                    <DollarSign className="mr-2 h-4 w-4" />
-                    Fixed Amount
-                  </Label>
-                </div>
-              </RadioGroup>
-
-              <div className="mt-4">
-                <Label htmlFor="value">
-                  {updateType === 'percentage' ? 'Percentage (%)' : 'Amount ($)'}
-                </Label>
-                <Input
-                  id="value"
-                  type="number"
-                  value={value}
-                  onChange={(e) => setValue(Number(e.target.value))}
-                  placeholder={updateType === 'percentage' ? 'e.g., 10 for 10%' : 'e.g., 5.00'}
-                  className="mt-1"
-                />
-              </div>
-            </CardContent>
-          </Card>
-
-          {/* Product Selection */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-lg flex items-center justify-between">
-                Select Products
-                <div className="flex items-center space-x-2">
-                  <Checkbox
-                    id="selectAll"
-                    checked={selectedProducts.length === products.length}
-                    onCheckedChange={handleSelectAll}
-                  />
-                  <Label htmlFor="selectAll" className="text-sm">
-                    Select All ({products.length})
-                  </Label>
-                </div>
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-3 max-h-60 overflow-y-auto">
+              <div className="space-y-3 max-h-96 overflow-y-auto">
                 {products.map((product) => (
                   <div key={product.id} className="flex items-center justify-between p-3 border rounded-lg">
-                    <div className="flex items-center space-x-3">
-                      <Checkbox
-                        id={product.id}
-                        checked={selectedProducts.includes(product.id)}
-                        onCheckedChange={(checked) => handleProductSelect(product.id, checked as boolean)}
-                      />
-                      <div>
-                        <p className="font-medium">{product.name}</p>
-                        <p className="text-sm text-muted-foreground">
-                          SKU: {product.sku || 'N/A'} • Current: ${product.price}
-                        </p>
-                      </div>
+                    <div className="flex-1">
+                      <p className="font-medium">{product.name}</p>
+                      <p className="text-sm text-muted-foreground">
+                        SKU: {product.sku || 'N/A'} • Current: KES {product.price}
+                      </p>
                     </div>
-                    {selectedProducts.includes(product.id) && value !== 0 && (
-                      <div className="text-right">
-                        <p className="text-sm text-muted-foreground">New Price:</p>
-                        <p className="font-medium text-green-600">
-                          ${calculateNewPrice(product.price).toFixed(2)}
-                        </p>
-                      </div>
-                    )}
+                    <div className="w-32">
+                      <Input
+                        type="number"
+                        step="0.01"
+                        min="0"
+                        placeholder="New price"
+                        value={priceUpdates[product.id] || ''}
+                        onChange={(e) => handlePriceUpdate(product.id, Number(e.target.value) || 0)}
+                      />
+                    </div>
                   </div>
                 ))}
               </div>
@@ -169,15 +92,14 @@ export const BulkPriceUpdateModal = ({
           </Card>
 
           {/* Summary */}
-          {selectedProducts.length > 0 && value !== 0 && (
+          {Object.keys(priceUpdates).length > 0 && (
             <Card>
               <CardHeader>
                 <CardTitle className="text-lg">Update Summary</CardTitle>
               </CardHeader>
               <CardContent>
                 <p className="text-sm text-muted-foreground">
-                  {selectedProducts.length} products selected • 
-                  {updateType === 'percentage' ? ` ${value}% increase` : ` $${value} increase`}
+                  {Object.keys(priceUpdates).length} products will be updated
                 </p>
               </CardContent>
             </Card>
@@ -190,9 +112,9 @@ export const BulkPriceUpdateModal = ({
             </Button>
             <Button
               onClick={handleSubmit}
-              disabled={selectedProducts.length === 0 || value === 0 || loading}
+              disabled={Object.keys(priceUpdates).length === 0 || loading}
             >
-              {loading ? 'Updating...' : `Update ${selectedProducts.length} Products`}
+              {loading ? 'Updating...' : `Update ${Object.keys(priceUpdates).length} Products`}
             </Button>
           </div>
         </div>

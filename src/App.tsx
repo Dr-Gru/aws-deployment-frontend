@@ -23,10 +23,13 @@ import Browse from "./pages/client/Browse";
 import Shop from "./pages/Shop";
 import Checkout from "./pages/Checkout";
 import Products from "./pages/vendor/Products";
+import AdminDashboard from "./pages/admin/AdminDashboard.tsx";
 
 import B2BOrders from "./pages/retailer/B2BOrders";
 import RetailerOrders from "./pages/retailer/RetailerOrders";
 import RetailerPayments from "./pages/retailer/RetailerPayments";
+import RetailerProducts from "./pages/retailer/RetailerProducts";
+import RetailerDashboard from "./pages/retailer/RetailerDashboard.tsx";
 import ManufacturerProducts from "./pages/manufacturer/ManufacturerProducts";
 import ManufacturerOrders from "./pages/manufacturer/ManufacturerOrders";
 import ManufacturerPayments from "./pages/manufacturer/ManufacturerPayments";
@@ -34,7 +37,7 @@ import NotFound from "./pages/NotFound";
 import Services from "./pages/Services";
 import Category from "./pages/Category";
 import Appointments from "./pages/Appointments";
-import Staff from "./pages/Staff";
+import Staff from "./pages/vendor/Staff.tsx";
 import Search from "./pages/Search";
 import LiveShopping from "./pages/LiveShopping";
 import VendorServices from "./pages/vendor/VendorServices";
@@ -47,6 +50,7 @@ import { CheckoutFlowTest } from '@/components/checkout/CheckoutFlowTest';
 import { DynamicPage } from './pages/DynamicPage';
 import { DynamicCategory } from './pages/DynamicCategory';
 import { Footer } from "@/components/layout/Footer";
+import ManufacturerDashboard from "./pages/manufacturer/ManufacturerDashboard.tsx";
 
 const queryClient = new QueryClient();
 
@@ -170,7 +174,9 @@ const AppContent = () => {
                 <Route path="/admin/*" element={
                   <ProtectedRoute requiredRole="admin">
                     <AuthenticatedLayout>
-                      <Dashboard />
+                      <Routes>
+                        <Route index element={<AdminDashboard />} />
+                      </Routes>
                     </AuthenticatedLayout>
                   </ProtectedRoute>
                 } />
@@ -178,14 +184,39 @@ const AppContent = () => {
                 <Route path="/vendor/*" element={
                   <ProtectedRoute requiredRole="vendor">
                     <AuthenticatedLayout>
-                      <Dashboard />
+                      <Routes>
+                        <Route index element={<Dashboard />} />
+                        <Route path="services" element={<VendorServices />} />
+                        <Route path="schedule" element={<VendorSchedule />} />
+                        <Route path="staff" element={<Staff />} />
+                      </Routes>
                     </AuthenticatedLayout>
                   </ProtectedRoute>
                 } />
-                <Route path="/vendor" element={
-                  <ProtectedRoute requiredRole="vendor">
+                
+                <Route path="/retailer/*" element={
+                  <ProtectedRoute requiredRole="retailer">
                     <AuthenticatedLayout>
-                      <Dashboard />
+                      <Routes>
+                        <Route index element={<RetailerDashboard />} />
+                        <Route path="orders" element={<RetailerOrders />} />
+                        <Route path="products" element={<RetailerProducts />} />
+                        <Route path="payments" element={<RetailerPayments />} />
+                        <Route path="b2b-orders" element={<B2BOrders />} />
+                      </Routes>
+                    </AuthenticatedLayout>
+                  </ProtectedRoute>
+                } />
+                
+                <Route path="/manufacturer/*" element={
+                  <ProtectedRoute requiredRole="manufacturer">
+                    <AuthenticatedLayout>
+                      <Routes>
+                        <Route index element={<ManufacturerDashboard />} />
+                        <Route path="products" element={<ManufacturerProducts />} />
+                        <Route path="orders" element={<ManufacturerOrders />} />
+                        <Route path="payments" element={<ManufacturerPayments />} />
+                      </Routes>
                     </AuthenticatedLayout>
                   </ProtectedRoute>
                 } />
@@ -235,103 +266,10 @@ const AppContent = () => {
                     </PublicLayout>
                   )
                 } />
-                <Route path="/staff" element={
-                  <ProtectedRoute requiredRole="vendor">
-                    <AuthenticatedLayout>
-                      <Staff />
-                    </AuthenticatedLayout>
-                  </ProtectedRoute>
-                } />
-                <Route path="/vendor/services" element={
-                  <ProtectedRoute requiredRole="vendor">
-                    <AuthenticatedLayout>
-                      <VendorServices />
-                    </AuthenticatedLayout>
-                  </ProtectedRoute>
-                } />
-                <Route path="/vendor/schedule" element={
-                  <ProtectedRoute requiredRole="vendor">
-                    <AuthenticatedLayout>
-                      <VendorSchedule />
-                    </AuthenticatedLayout>
-                  </ProtectedRoute>
-                } />
-                
-                <Route path="/retailer/*" element={
-                  <ProtectedRoute requiredRole="retailer">
-                    <AuthenticatedLayout>
-                      <Dashboard />
-                    </AuthenticatedLayout>
-                  </ProtectedRoute>
-                } />
-                <Route path="/retailer" element={
-                  <ProtectedRoute requiredRole="retailer">
-                    <AuthenticatedLayout>
-                      <Dashboard />
-                    </AuthenticatedLayout>
-                  </ProtectedRoute>
-                } />
                 <Route path="/products" element={
                   <ProtectedRoute requiredRole="retailer">
                     <AuthenticatedLayout>
-                      <Products />
-                    </AuthenticatedLayout>
-                  </ProtectedRoute>
-                } />
-                <Route path="/b2b-orders" element={
-                  <ProtectedRoute requiredRole="retailer">
-                    <AuthenticatedLayout>
-                      <B2BOrders />
-                    </AuthenticatedLayout>
-                  </ProtectedRoute>
-                } />
-                <Route path="/orders" element={
-                  <ProtectedRoute requiredRole="retailer">
-                    <AuthenticatedLayout>
-                      <RetailerOrders />
-                    </AuthenticatedLayout>
-                  </ProtectedRoute>
-                } />
-                <Route path="/retailer/payments" element={
-                  <ProtectedRoute requiredRole="retailer">
-                    <AuthenticatedLayout>
-                      <RetailerPayments />
-                    </AuthenticatedLayout>
-                  </ProtectedRoute>
-                } />
-                
-                <Route path="/manufacturer/*" element={
-                  <ProtectedRoute requiredRole="manufacturer">
-                    <AuthenticatedLayout>
-                      <Dashboard />
-                    </AuthenticatedLayout>
-                  </ProtectedRoute>
-                } />
-                <Route path="/manufacturer" element={
-                  <ProtectedRoute requiredRole="manufacturer">
-                    <AuthenticatedLayout>
-                      <Dashboard />
-                    </AuthenticatedLayout>
-                  </ProtectedRoute>
-                } />
-                <Route path="/manufacturer/products" element={
-                  <ProtectedRoute requiredRole="manufacturer">
-                    <AuthenticatedLayout>
-                      <ManufacturerProducts />
-                    </AuthenticatedLayout>
-                  </ProtectedRoute>
-                } />
-                <Route path="/manufacturer/orders" element={
-                  <ProtectedRoute requiredRole="manufacturer">
-                    <AuthenticatedLayout>
-                      <ManufacturerOrders />
-                    </AuthenticatedLayout>
-                  </ProtectedRoute>
-                } />
-                <Route path="/manufacturer/payments" element={
-                  <ProtectedRoute requiredRole="manufacturer">
-                    <AuthenticatedLayout>
-                      <ManufacturerPayments />
+                      <RetailerProducts />
                     </AuthenticatedLayout>
                   </ProtectedRoute>
                 } />
@@ -339,13 +277,16 @@ const AppContent = () => {
                 <Route path="/client/*" element={
                   <ProtectedRoute requiredRole="client">
                     <AuthenticatedLayout>
-                      <Dashboard />
+                      <Routes>
+                        <Route index element={<Dashboard />} />
+                        <Route path="browse" element={<Browse />} />
+                      </Routes>
                     </AuthenticatedLayout>
                   </ProtectedRoute>
                 } />
                 
                 {/* Category Routes */}
-                <Route path="/category/:slug" element={
+                <Route path="/category/:type/:id" element={
                   user ? (
                     <AuthenticatedLayout>
                       <DynamicCategory />

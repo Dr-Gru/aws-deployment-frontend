@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useCallback } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Mail, Check } from 'lucide-react';
@@ -9,7 +9,7 @@ export const FooterNewsletter: React.FC = () => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSubscribed, setIsSubscribed] = useState(false);
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = useCallback(async (e: React.FormEvent) => {
     e.preventDefault();
     
     if (!email) {
@@ -43,7 +43,7 @@ export const FooterNewsletter: React.FC = () => {
     } finally {
       setIsSubmitting(false);
     }
-  };
+  }, [email, toast]);
 
   if (isSubscribed) {
     return (

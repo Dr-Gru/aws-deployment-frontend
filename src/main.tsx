@@ -27,7 +27,7 @@ import { DynamicCategory } from "./pages/DynamicCategory.tsx";
 import DynamicPage from "./pages/DynamicPage.tsx";
 import NotFound from "./pages/NotFound.tsx";
 import RestockRequests from "./pages/RestockRequests.tsx";
-import Staff from "./pages/Staff.tsx";
+import Staff from "./pages/vendor/Staff.tsx";
 
 // Import role-specific pages
 import AdminDashboard from "./pages/admin/AdminDashboard.tsx";
@@ -40,6 +40,7 @@ import Products from "./pages/vendor/Products.tsx";
 import RetailerDashboard from "./pages/retailer/RetailerDashboard.tsx";
 import RetailerOrders from "./pages/retailer/RetailerOrders.tsx";
 import RetailerPayments from "./pages/retailer/RetailerPayments.tsx";
+import RetailerProducts from "./pages/retailer/RetailerProducts.tsx";
 import B2BOrders from "./pages/retailer/B2BOrders.tsx";
 import ManufacturerDashboard from "./pages/manufacturer/ManufacturerDashboard.tsx";
 import ManufacturerProducts from "./pages/manufacturer/ManufacturerProducts.tsx";
@@ -172,6 +173,7 @@ createRoot(document.getElementById("root")!).render(
                       <Routes>
                         <Route index element={<RetailerDashboard />} />
                         <Route path="orders" element={<RetailerOrders />} />
+                        <Route path="products" element={<RetailerProducts />} />
                         <Route path="payments" element={<RetailerPayments />} />
                         <Route path="b2b-orders" element={<B2BOrders />} />
                       </Routes>

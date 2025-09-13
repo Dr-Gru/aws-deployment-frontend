@@ -5,11 +5,10 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useAuth } from '@/contexts/AuthContext';
+import { SignUpData } from '@/services';
 import PhoneInput from 'react-phone-number-input';
 import 'react-phone-number-input/style.css';
 import { Eye, EyeOff } from 'lucide-react';
-
-type UserRole = 'client' | 'vendor' | 'retailer' | 'manufacturer' | 'admin';
 import { Loader2 } from 'lucide-react';
 
 export const SignUpForm = () => {
@@ -19,10 +18,10 @@ export const SignUpForm = () => {
   const [formData, setFormData] = useState({
     email: '',
     password: '',
-    full_name: '',
-    business_name: '',
-    business_phone: '',
-    role: 'client' as UserRole
+    fullName: '',
+    businessName: '',
+    businessPhone: '',
+    role: 'client' as const
   });
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -30,7 +29,7 @@ export const SignUpForm = () => {
     
     // Validate business fields for business roles
     if (['vendor', 'retailer', 'manufacturer'].includes(formData.role)) {
-      if (!formData.business_name.trim() || !formData.business_phone.trim()) {
+      if (!formData.businessName.trim() || !formData.businessPhone.trim()) {
         return; // Form validation will show required field error
       }
     }
@@ -38,25 +37,28 @@ export const SignUpForm = () => {
     setLoading(true);
 
     try {
-      const userData: any = {
-        full_name: formData.full_name,
+      const userData: Partial<SignUpData> = {
+        fullName: formData.fullName,
         role: formData.role
       };
       
       // Add business data for business roles
       if (['vendor', 'retailer', 'manufacturer'].includes(formData.role)) {
-        if (formData.business_name) {
-          userData.business_name = formData.business_name;
+        if (formData.businessName) {
+          userData.businessName = formData.businessName;
         }
-        if (formData.business_phone) {
-          userData.business_phone = formData.business_phone;
+        if (formData.businessPhone) {
+          userData.businessPhone = formData.businessPhone;
         }
       }
       
-      const { error } = await signUp(formData.email, formData.password, userData);
+      const response = await signUp(formData.email, formData.password, userData);
+      console.log('response',response);
 
-      if (!error) {
+      if (!response.error) {
         // Success will be handled by auth state change
+      } else {
+        console.log('response',response);
       }
     } finally {
       setLoading(false);
@@ -76,12 +78,12 @@ export const SignUpForm = () => {
       <CardContent>
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="space-y-2">
-            <Label htmlFor="full_name">Full Name</Label>
+            <Label htmlFor="fullName">Full Name</Label>
             <Input
-              id="full_name"
+              id="fullName"
               type="text"
-              value={formData.full_name}
-              onChange={(e) => handleInputChange('full_name', e.target.value)}
+              value={formData.fullName}
+              onChange={(e) => handleInputChange('fullName', e.target.value)}
               required
             />
           </div>
@@ -116,24 +118,24 @@ export const SignUpForm = () => {
           {['vendor', 'retailer', 'manufacturer'].includes(formData.role) && (
             <>
               <div className="space-y-2">
-                <Label htmlFor="business_name">Business Name</Label>
+                <Label htmlFor="businessName">Business Name</Label>
                 <Input
-                  id="business_name"
+                  id="businessName"
                   type="text"
-                  value={formData.business_name}
-                  onChange={(e) => handleInputChange('business_name', e.target.value)}
+                  value={formData.businessName}
+                  onChange={(e) => handleInputChange('businessName', e.target.value)}
                   placeholder="Enter your business name"
                   required
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="business_phone">Business Phone</Label>
+                <Label htmlFor="businessPhone">Business Phone</Label>
                 <PhoneInput
                   international
                   countryCallingCodeEditable={false}
                   defaultCountry="KE"
-                  value={formData.business_phone}
-                  onChange={(value) => handleInputChange('business_phone', value || '')}
+                  value={formData.businessPhone}
+                  onChange={(value) => handleInputChange('businessPhone', value || '')}
                   className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
                   placeholder="Enter business phone number"
                 />
@@ -146,12 +148,12 @@ export const SignUpForm = () => {
               <SelectTrigger>
                 <SelectValue placeholder="Select your role" />
               </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="client">Client</SelectItem>
-                <SelectItem value="vendor">Vendor</SelectItem>
-                <SelectItem value="retailer">Retailer</SelectItem>
-                <SelectItem value="manufacturer">Manufacturer</SelectItem>
-              </SelectContent>
+                <SelectContent>
+                  <SelectItem value="client">Client</SelectItem>
+                  <SelectItem value="vendor">Vendor</SelectItem>
+                  <SelectItem value="retailer">Retailer</SelectItem>
+                  <SelectItem value="manufacturer">Manufacturer</SelectItem>
+                </SelectContent>
             </Select>
           </div>
           <Button type="submit" className="w-full" disabled={loading}>

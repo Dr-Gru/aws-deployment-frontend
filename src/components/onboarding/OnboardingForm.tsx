@@ -9,11 +9,11 @@ import { Progress } from '@/components/ui/progress';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { FileUp, CheckCircle, AlertCircle, Upload, X } from 'lucide-react';
-import { useOnboarding, OnboardingRequirement } from '@/hooks/useOnboarding';
+import { useOnboarding } from '@/hooks/useOnboarding';
+import type { OnboardingRequirement } from '@/types';
 import { useAuth } from '@/contexts/AuthContext';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
-import { supabase } from '@/integrations/supabase/client';
 import { PaymentDetailsForm } from '@/components/admin/cms/PaymentDetailsForm';
 
 interface FormData {
@@ -22,7 +22,7 @@ interface FormData {
 
 export const OnboardingForm = () => {
   const navigate = useNavigate();
-  const { userProfile } = useAuth();
+  const { userProfile, refreshUserProfile } = useAuth();
   const { 
     requirements, 
     loading, 
@@ -38,13 +38,23 @@ export const OnboardingForm = () => {
   
   // Payment details state
   const [paymentAccountType, setPaymentAccountType] = useState('');
-  const [paymentAccountDetails, setPaymentAccountDetails] = useState<any>({});
+  const [paymentAccountDetails, setPaymentAccountDetails] = useState<Record<string, string>>({});
 
   useEffect(() => {
     if (userProfile?.role) {
       fetchRequirements(userProfile.role);
     }
-  }, [userProfile?.role]);
+  }, [userProfile?.role, fetchRequirements]);
+
+  // Debug onboarding status changes
+  useEffect(() => {
+    if (userProfile) {
+      console.log('📄 OnboardingForm: User profile updated:', {
+        role: userProfile.role,
+        onboardingStatus: userProfile.onboardingStatus
+      });
+    }
+  }, [userProfile]);
 
   // REMOVED: Auto-approval logic that was bypassing admin verification
   // Business users should NEVER be auto-approved - they must go through admin verification
@@ -81,12 +91,12 @@ export const OnboardingForm = () => {
     const newErrors: Record<string, string> = {};
     
     requirements.forEach(req => {
-      if (req.is_mandatory && !formData[req.id]) {
+      if (req.isMandatory && !formData[req.id]) {
         newErrors[req.id] = `${req.label} is required`;
       }
       
       // Email validation
-      if (req.field_type === 'email' && formData[req.id]) {
+      if (req.fieldType === 'email' && formData[req.id]) {
         const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
         if (!emailRegex.test(formData[req.id] as string)) {
           newErrors[req.id] = 'Please enter a valid email address';
@@ -94,7 +104,7 @@ export const OnboardingForm = () => {
       }
       
       // URL validation
-      if (req.field_type === 'url' && formData[req.id]) {
+      if (req.fieldType === 'url' && formData[req.id]) {
         try {
           new URL(formData[req.id] as string);
         } catch {
@@ -137,46 +147,21 @@ export const OnboardingForm = () => {
     setSubmitting(true);
     try {
       const submissionData = requirements.map(req => ({
-        user_id: userProfile!.id,
-        requirement_id: req.id,
-        value: req.field_type === 'file' ? null : (formData[req.id] as string || null),
-        file_url: req.field_type === 'file' ? (formData[req.id] as string || null) : null,
-      })).filter(submission => submission.value || submission.file_url);
+        requirementId: req.id,
+        value: req.fieldType === 'file' ? undefined : (formData[req.id] as string || undefined),
+        fileUrl: req.fieldType === 'file' ? (formData[req.id] as string || undefined) : undefined,
+      })).filter(submission => submission.value || submission.fileUrl);
 
       await submitOnboarding(submissionData);
       
-      // Update payment details for business users
-      const businessRoles = ['vendor', 'retailer', 'manufacturer'];
-      if (userProfile?.role && businessRoles.includes(userProfile.role)) {
-        const { error: paymentError } = await supabase
-          .from('profiles')
-          .update({
-            payment_account_type: paymentAccountType,
-            payment_account_details: paymentAccountDetails,
-            payment_details_verified: false,
-          })
-          .eq('id', userProfile.id);
-          
-        if (paymentError) {
-          console.error('Error saving payment details:', paymentError);
-          toast.error('Failed to save payment details');
-          return;
-        }
-      }
+      // TODO: Update payment details for business users via service
+      // This should be handled by the backend when processing the submission
       
       toast.success('Application submitted successfully! Awaiting admin review.');
       
-      // Update status to submitted (which indicates awaiting review)
-      const { error: statusError } = await supabase
-        .from('profiles')
-        .update({ onboarding_status: 'submitted' })
-        .eq('id', userProfile!.id);
-        
-      if (statusError) {
-        console.error('Error updating onboarding status:', statusError);
-      }
-      
-      // No need to reload - real-time subscription will handle the update
+      // Refresh user profile to get updated onboarding status
+      // This will trigger a re-render with the new status
+      await refreshUserProfile();
     } catch (error) {
       console.error('Submission error:', error);
     } finally {
@@ -189,14 +174,14 @@ export const OnboardingForm = () => {
     const error = errors[requirement.id];
     const isUploading = uploading[requirement.id];
 
-    switch (requirement.field_type) {
+    switch (requirement.fieldType) {
       case 'text':
       case 'email':
       case 'phone':
       case 'url':
         return (
           <Input
-            type={requirement.field_type === 'email' ? 'email' : 'text'}
+            type={requirement.fieldType === 'email' ? 'email' : 'text'}
             value={value as string}
             onChange={(e) => handleInputChange(requirement.id, e.target.value)}
             placeholder={requirement.placeholder}
@@ -216,8 +201,8 @@ export const OnboardingForm = () => {
           />
         );
 
-      case 'select':
-        const options = requirement.select_options as string[] || [];
+      case 'select': {
+        const options = requirement.selectOptions as string[] || [];
         return (
           <Select value={value as string} onValueChange={(val) => handleInputChange(requirement.id, val)}>
             <SelectTrigger className={error ? 'border-destructive' : ''}>
@@ -232,6 +217,7 @@ export const OnboardingForm = () => {
             </SelectContent>
           </Select>
         );
+      }
 
       case 'file':
         return (
@@ -322,7 +308,7 @@ export const OnboardingForm = () => {
   }
 
   // Show status-specific messages for different onboarding states
-  if (userProfile?.onboarding_status === 'revision_requested') {
+  if (userProfile?.onboardingStatus === 'revision_requested') {
     return (
       <div className="max-w-2xl mx-auto mt-8">
         <Card>
@@ -352,7 +338,7 @@ export const OnboardingForm = () => {
                     <Label htmlFor={requirement.id} className="font-medium">
                       {requirement.label}
                     </Label>
-                    {requirement.is_mandatory ? (
+                    {requirement.isMandatory ? (
                       <Badge variant="destructive" className="text-xs">
                         Required
                       </Badge>
@@ -401,7 +387,7 @@ export const OnboardingForm = () => {
     );
   }
 
-  if (userProfile?.onboarding_status === 'rejected') {
+  if (userProfile?.onboardingStatus === 'rejected') {
     return (
       <div className="max-w-2xl mx-auto mt-8">
         <Card>
@@ -440,7 +426,7 @@ export const OnboardingForm = () => {
                   <div className="flex items-center gap-2">
                     <Label htmlFor={requirement.id} className="text-base font-medium">
                       {requirement.label}
-                      {requirement.is_mandatory && (
+                      {requirement.isMandatory && (
                         <span className="text-red-500 ml-1">*</span>
                       )}
                     </Label>
@@ -484,7 +470,7 @@ export const OnboardingForm = () => {
     );
   }
 
-  if (userProfile?.onboarding_status === 'submitted') {
+  if (userProfile?.onboardingStatus === 'submitted') {
     return (
       <div className="max-w-2xl mx-auto mt-8">
         <Card>
@@ -515,7 +501,7 @@ export const OnboardingForm = () => {
   }
 
   // For users with 'in_progress' status, show the form normally
-  if (userProfile?.onboarding_status === 'in_progress') {
+  if (userProfile?.onboardingStatus === 'in_progress') {
     // Continue to show the form below
   }
 
@@ -577,7 +563,7 @@ export const OnboardingForm = () => {
                   <Label htmlFor={requirement.id} className="font-medium">
                     {requirement.label}
                   </Label>
-                  {requirement.is_mandatory ? (
+                  {requirement.isMandatory ? (
                     <Badge variant="destructive" className="text-xs">
                       Required
                     </Badge>

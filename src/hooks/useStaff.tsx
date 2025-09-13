@@ -1,26 +1,7 @@
 import { useState, useCallback } from 'react';
-import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { toast } from '@/hooks/use-toast';
-
-export interface Staff {
-  id: string;
-  vendor_id: string;
-  name: string;
-  bio?: string;
-  specialties?: string[];
-  image_url?: string;
-  is_active: boolean;
-  created_at: string;
-  updated_at: string;
-}
-
-export interface CreateStaffData {
-  name: string;
-  bio?: string;
-  specialties?: string[];
-  image_url?: string;
-}
+import { servicesService, Staff, CreateStaffData, UpdateStaffData } from '@/services/servicesService';
 
 export const useStaff = () => {
   const [staff, setStaff] = useState<Staff[]>([]);
@@ -30,29 +11,20 @@ export const useStaff = () => {
   const fetchStaff = useCallback(async (vendorId?: string) => {
     setLoading(true);
     try {
-      let query = supabase
-        .from('staff')
-        .select('*')
-        .eq('is_active', true)
-        .order('created_at', { ascending: false });
+      const response = await servicesService.getStaffByVendorId(vendorId);
+      console.log('🔍 FETCHED STAFF:', response.data);
 
-      if (vendorId) {
-        query = query.eq('vendor_id', vendorId);
-      }
-
-      const { data, error } = await query;
-
-      if (error) {
-        console.error('Error fetching staff:', error);
+      if (!response.success) {
+        console.error('Error fetching staff:', response.error);
         toast({
           title: "Error",
-          description: "Failed to fetch staff",
+          description: response.error || "Failed to fetch staff",
           variant: "destructive",
         });
         return;
       }
 
-      setStaff(data || []);
+      setStaff(response.data || []);
     } catch (error) {
       console.error('Error fetching staff:', error);
       toast({
@@ -76,22 +48,13 @@ export const useStaff = () => {
     }
 
     try {
-      const { data, error } = await supabase
-        .from('staff')
-        .insert([
-          {
-            ...staffData,
-            vendor_id: user.id,
-          },
-        ])
-        .select()
-        .single();
+      const response = await servicesService.createStaff(staffData);
 
-      if (error) {
-        console.error('Error creating staff:', error);
+      if (!response.success) {
+        console.error('Error creating staff:', response.error);
         toast({
           title: "Error",
-          description: "Failed to add staff member",
+          description: response.error || "Failed to add staff member",
           variant: "destructive",
         });
         return null;
@@ -104,7 +67,7 @@ export const useStaff = () => {
 
       // Refresh staff list
       await fetchStaff(user.id);
-      return data;
+      return response.data;
     } catch (error) {
       console.error('Error creating staff:', error);
       toast({
@@ -116,19 +79,15 @@ export const useStaff = () => {
     }
   };
 
-  const updateStaff = async (id: string, updates: Partial<CreateStaffData>): Promise<boolean> => {
+  const updateStaff = async (id: string, updates: UpdateStaffData): Promise<boolean> => {
     try {
-      const { error } = await supabase
-        .from('staff')
-        .update(updates)
-        .eq('id', id)
-        .eq('vendor_id', user?.id);
+      const response = await servicesService.updateStaff(id, updates);
 
-      if (error) {
-        console.error('Error updating staff:', error);
+      if (!response.success) {
+        console.error('Error updating staff:', response.error);
         toast({
           title: "Error",
-          description: "Failed to update staff member",
+          description: response.error || "Failed to update staff member",
           variant: "destructive",
         });
         return false;
@@ -155,17 +114,13 @@ export const useStaff = () => {
 
   const deleteStaff = async (id: string): Promise<boolean> => {
     try {
-      const { error } = await supabase
-        .from('staff')
-        .update({ is_active: false })
-        .eq('id', id)
-        .eq('vendor_id', user?.id);
+      const response = await servicesService.deleteStaff(id);
 
-      if (error) {
-        console.error('Error deleting staff:', error);
+      if (!response.success) {
+        console.error('Error deleting staff:', response.error);
         toast({
           title: "Error",
-          description: "Failed to delete staff member",
+          description: response.error || "Failed to delete staff member",
           variant: "destructive",
         });
         return false;
@@ -190,6 +145,111 @@ export const useStaff = () => {
     }
   };
 
+  // Additional staff management functions
+  const getStaffById = async (id: string): Promise<Staff | null> => {
+    try {
+      const response = await servicesService.getStaffById(id);
+      
+      if (!response.success) {
+        console.error('Error fetching staff by ID:', response.error);
+        toast({
+          title: "Error",
+          description: response.error || "Failed to fetch staff member",
+          variant: "destructive",
+        });
+        return null;
+      }
+      
+      return response.data;
+    } catch (error) {
+      console.error('Error fetching staff by ID:', error);
+      toast({
+        title: "Error",
+        description: "Failed to fetch staff member",
+        variant: "destructive",
+      });
+      return null;
+    }
+  };
+
+  const getStaffByVendorId = async (vendorId: string, isActive?: boolean): Promise<Staff[]> => {
+    try {
+      const response = await servicesService.getStaffByVendorId(vendorId, isActive);
+      
+      if (!response.success) {
+        console.error('Error fetching staff by vendor ID:', response.error);
+        toast({
+          title: "Error",
+          description: response.error || "Failed to fetch staff",
+          variant: "destructive",
+        });
+        return [];
+      }
+      
+      return response.data || [];
+    } catch (error) {
+      console.error('Error fetching staff by vendor ID:', error);
+      toast({
+        title: "Error",
+        description: "Failed to fetch staff",
+        variant: "destructive",
+      });
+      return [];
+    }
+  };
+
+  const searchStaff = async (query: string, vendorId?: string): Promise<Staff[]> => {
+    try {
+      const response = await servicesService.searchStaff(query, vendorId);
+      
+      if (!response.success) {
+        console.error('Error searching staff:', response.error);
+        toast({
+          title: "Error",
+          description: response.error || "Failed to search staff",
+          variant: "destructive",
+        });
+        return [];
+      }
+      
+      return response.data || [];
+    } catch (error) {
+      console.error('Error searching staff:', error);
+      toast({
+        title: "Error",
+        description: "Failed to search staff",
+        variant: "destructive",
+      });
+      return [];
+    }
+  };
+
+  const getStaffBySpecialties = async (specialties: string[], vendorId?: string): Promise<Staff[]> => {
+    try {
+      const response = await servicesService.getStaffBySpecialties(specialties, vendorId);
+      
+      if (!response.success) {
+        console.error('Error fetching staff by specialties:', response.error);
+        toast({
+          title: "Error",
+          description: response.error || "Failed to fetch staff by specialties",
+          variant: "destructive",
+        });
+        return [];
+      }
+      
+      return response.data || [];
+    } catch (error) {
+      console.error('Error fetching staff by specialties:', error);
+      toast({
+        title: "Error",
+        description: "Failed to fetch staff by specialties",
+        variant: "destructive",
+      });
+      return [];
+    }
+  };
+
   return {
     staff,
     loading,
@@ -197,5 +257,9 @@ export const useStaff = () => {
     createStaff,
     updateStaff,
     deleteStaff,
+    getStaffById,
+    getStaffByVendorId,
+    searchStaff,
+    getStaffBySpecialties,
   };
 };

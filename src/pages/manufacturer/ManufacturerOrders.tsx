@@ -1,68 +1,21 @@
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Search, Package, Truck, Clock, CheckCircle, AlertCircle } from 'lucide-react';
+import { useOrders } from '@/hooks/useOrders';
+import { Order } from '@/services';
 
 const ManufacturerOrders = () => {
   const [searchTerm, setSearchTerm] = useState('');
+  const { orders, loading, fetchOrders, confirmOrder, completeOrder } = useOrders();
 
-  const orders = [
-    {
-      id: 'ORD-001',
-      retailer: 'Beauty Boutique',
-      retailerEmail: 'orders@beautyboutique.com',
-      products: [
-        { name: 'Hydrating Face Moisturizer', quantity: 50, price: 18.74 },
-        { name: 'Vitamin C Serum', quantity: 30, price: 26.24 },
-      ],
-      total: 1624.20,
-      status: 'pending',
-      date: '2024-01-15',
-      dueDate: '2024-01-20',
-    },
-    {
-      id: 'ORD-002',
-      retailer: 'Glow Store',
-      retailerEmail: 'procurement@glowstore.com',
-      products: [
-        { name: 'Exfoliating Face Mask', quantity: 100, price: 14.99 },
-        { name: 'Anti-Aging Night Cream', quantity: 25, price: 37.49 },
-      ],
-      total: 2436.25,
-      status: 'processing',
-      date: '2024-01-14',
-      dueDate: '2024-01-19',
-    },
-    {
-      id: 'ORD-003',
-      retailer: 'Skin Care Plus',
-      retailerEmail: 'orders@skincareplus.com',
-      products: [
-        { name: 'Hydrating Face Moisturizer', quantity: 75, price: 18.74 },
-      ],
-      total: 1405.50,
-      status: 'shipped',
-      date: '2024-01-13',
-      dueDate: '2024-01-18',
-    },
-    {
-      id: 'ORD-004',
-      retailer: 'Natural Beauty Co',
-      retailerEmail: 'supply@naturalbeauty.com',
-      products: [
-        { name: 'Vitamin C Serum', quantity: 60, price: 26.24 },
-        { name: 'Exfoliating Face Mask', quantity: 40, price: 14.99 },
-      ],
-      total: 2174.00,
-      status: 'delivered',
-      date: '2024-01-12',
-      dueDate: '2024-01-17',
-    },
-  ];
+  useEffect(() => {
+    fetchOrders();
+  }, [fetchOrders]);
 
   const getStatusBadge = (status: string) => {
     switch (status) {
@@ -96,7 +49,8 @@ const ManufacturerOrders = () => {
 
   const filteredOrders = orders.filter(order =>
     order.id.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    order.retailer.toLowerCase().includes(searchTerm.toLowerCase())
+    order.customerEmail.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    (order.user?.businessName && order.user.businessName.toLowerCase().includes(searchTerm.toLowerCase()))
   );
 
   const ordersByStatus = {
@@ -104,6 +58,7 @@ const ManufacturerOrders = () => {
     processing: orders.filter(o => o.status === 'processing'),
     shipped: orders.filter(o => o.status === 'shipped'),
     delivered: orders.filter(o => o.status === 'delivered'),
+    completed: orders.filter(o => o.status === 'completed'),
   };
 
   return (
@@ -120,7 +75,7 @@ const ManufacturerOrders = () => {
         </Button>
       </div>
 
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-5">
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">Pending Orders</CardTitle>
@@ -161,6 +116,16 @@ const ManufacturerOrders = () => {
             <p className="text-xs text-muted-foreground">Successfully delivered</p>
           </CardContent>
         </Card>
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Completed</CardTitle>
+            <CheckCircle className="h-4 w-4 text-green-800" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">{ordersByStatus.completed.length}</div>
+            <p className="text-xs text-muted-foreground">Fully completed</p>
+          </CardContent>
+        </Card>
       </div>
 
       <Card>
@@ -184,60 +149,84 @@ const ManufacturerOrders = () => {
             <Button variant="outline">Filter</Button>
           </div>
 
-          <div className="space-y-4">
-            {filteredOrders.map((order) => (
-              <Card key={order.id} className="border-l-4 border-l-primary">
-                <CardHeader>
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center space-x-4">
-                      {getStatusIcon(order.status)}
-                      <div>
-                        <CardTitle className="text-lg">{order.id}</CardTitle>
-                        <CardDescription>{order.retailer}</CardDescription>
+          {loading ? (
+            <div className="flex items-center justify-center py-8">
+              <div className="text-muted-foreground">Loading orders...</div>
+            </div>
+          ) : (
+            <div className="space-y-4">
+              {filteredOrders.length === 0 ? (
+                <div className="text-center py-8 text-muted-foreground">
+                  No orders found
+                </div>
+              ) : (
+                filteredOrders.map((order) => (
+                  <Card key={order.id} className="border-l-4 border-l-primary">
+                    <CardHeader>
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center space-x-4">
+                          {getStatusIcon(order.status)}
+                          <div>
+                            <CardTitle className="text-lg">{order.id}</CardTitle>
+                            <CardDescription>
+                              {order.user?.businessName || order.customerEmail}
+                            </CardDescription>
+                          </div>
+                        </div>
+                        <div className="text-right">
+                          {getStatusBadge(order.status)}
+                          <p className="text-sm text-muted-foreground mt-1">
+                            Created: {new Date(order.createdAt).toLocaleDateString()}
+                          </p>
+                        </div>
                       </div>
-                    </div>
-                    <div className="text-right">
-                      {getStatusBadge(order.status)}
-                      <p className="text-sm text-muted-foreground mt-1">
-                        Due: {order.dueDate}
-                      </p>
-                    </div>
-                  </div>
-                </CardHeader>
-                <CardContent>
-                  <div className="space-y-2">
-                    {order.products.map((product, index) => (
-                      <div key={index} className="flex justify-between items-center text-sm">
-                        <span>{product.name}</span>
-                        <span>
-                          {product.quantity} × ${product.price} = ${(product.quantity * product.price).toFixed(2)}
-                        </span>
+                    </CardHeader>
+                    <CardContent>
+                      <div className="space-y-2">
+                        {order.orderItems?.map((item, index) => (
+                          <div key={index} className="flex justify-between items-center text-sm">
+                            <span>{item.product?.name || item.title || `Product ${item.productId}`}</span>
+                            <span>
+                              {item.quantity} × {order.currency} {item.unitPrice} = {order.currency} {item.totalPrice}
+                            </span>
+                          </div>
+                        ))}
                       </div>
-                    ))}
-                  </div>
-                  <div className="flex justify-between items-center mt-4 pt-4 border-t">
-                    <div className="text-sm text-muted-foreground">
-                      Order Date: {order.date}
-                    </div>
-                    <div className="text-lg font-bold">
-                      Total: ${order.total.toFixed(2)}
-                    </div>
-                  </div>
-                  <div className="flex space-x-2 mt-4">
-                    {order.status === 'pending' && (
-                      <Button size="sm">Accept Order</Button>
-                    )}
-                    {order.status === 'processing' && (
-                      <Button size="sm">Mark as Shipped</Button>
-                    )}
-                    <Button variant="outline" size="sm">
-                      View Details
-                    </Button>
-                  </div>
-                </CardContent>
-              </Card>
-            ))}
-          </div>
+                      <div className="flex justify-between items-center mt-4 pt-4 border-t">
+                        <div className="text-sm text-muted-foreground">
+                          Customer: {order.customerEmail}
+                        </div>
+                        <div className="text-lg font-bold">
+                          Total: {order.currency} {order.totalAmount}
+                        </div>
+                      </div>
+                      <div className="flex space-x-2 mt-4">
+                        {order.status === 'pending' && (
+                          <Button 
+                            size="sm" 
+                            onClick={() => confirmOrder(order.id)}
+                          >
+                            Accept Order
+                          </Button>
+                        )}
+                        {order.status === 'processing' && (
+                          <Button 
+                            size="sm" 
+                            onClick={() => completeOrder(order.id)}
+                          >
+                            Mark as Shipped
+                          </Button>
+                        )}
+                        <Button variant="outline" size="sm">
+                          View Details
+                        </Button>
+                      </div>
+                    </CardContent>
+                  </Card>
+                ))
+              )}
+            </div>
+          )}
         </CardContent>
       </Card>
     </div>

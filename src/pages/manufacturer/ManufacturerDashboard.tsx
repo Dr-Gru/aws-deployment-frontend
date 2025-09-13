@@ -1,15 +1,16 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Factory, Package, TrendingUp, Users, ShoppingCart, DollarSign, Clock, AlertTriangle } from 'lucide-react';
-import { useDashboardStats } from '@/hooks/useDashboardStats';
+import { Factory, Package, TrendingUp, Users, ShoppingCart, DollarSign, Clock, AlertTriangle, CheckCircle, XCircle, BarChart3, Target, Star } from 'lucide-react';
+import { useUserDashboardStats } from '@/hooks/useUserDashboardStats';
 import { useNavigate } from 'react-router-dom';
 import { formatCurrency } from '@/data/currencies';
 import { formatPrice } from '@/utils/formatPrice';
 
 const ManufacturerDashboard = () => {
-  const { stats, loading } = useDashboardStats();
+  const { stats, loading: statsLoading } = useUserDashboardStats();
   const navigate = useNavigate();
+  console.log('stats', stats);
 
   return (
     <div className="space-y-8">
@@ -24,63 +25,101 @@ const ManufacturerDashboard = () => {
         </Badge>
       </div>
 
-      {/* Stats Overview */}
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-5 gap-6">
+      {/* Primary Stats Overview */}
+      <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Total Revenue</CardTitle>
+            <DollarSign className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">
+              {statsLoading ? '...' : formatPrice(stats.totalRevenue)}
+            </div>
+            <p className="text-xs text-muted-foreground">{statsLoading ? '...' : formatPrice(stats.todayRevenue)} today</p>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Total Orders</CardTitle>
+            <ShoppingCart className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">{statsLoading ? '...' : stats.totalOrders}</div>
+            <p className="text-xs text-muted-foreground">{statsLoading ? '...' : stats.pendingOrders} pending</p>
+          </CardContent>
+        </Card>
+
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">Total Products</CardTitle>
             <Package className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{loading ? '...' : stats.totalProducts}</div>
-            <p className="text-xs text-muted-foreground">In catalog</p>
+            <div className="text-2xl font-bold">{statsLoading ? '...' : stats.totalProducts}</div>
+            <p className="text-xs text-muted-foreground">{statsLoading ? '...' : stats.activeProducts} Available</p>
           </CardContent>
         </Card>
 
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">B2B Orders</CardTitle>
-            <ShoppingCart className="h-4 w-4 text-muted-foreground" />
+            <CardTitle className="text-sm font-medium">Total Customers</CardTitle>
+            <Users className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{loading ? '...' : stats.totalOrders}</div>
-            <p className="text-xs text-muted-foreground">{stats.pendingOrders} pending</p>
+            <div className="text-2xl font-bold">{statsLoading ? '...' : stats.totalCustomers}</div>
+            <p className="text-xs text-muted-foreground">{statsLoading ? '...' : stats.newCustomers} new this month</p>
           </CardContent>
         </Card>
+      </div>
 
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Revenue</CardTitle>
-            <DollarSign className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{loading ? '...' : formatPrice(stats.totalRevenue)}</div>
-            <p className="text-xs text-muted-foreground">Total sales</p>
-          </CardContent>
-        </Card>
-
+      {/* Secondary Stats Overview */}
+      {/* <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">Restock Requests</CardTitle>
             <Clock className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{loading ? '...' : stats.restockRequests || 0}</div>
-            <p className="text-xs text-muted-foreground">{stats.pendingRestockRequests || 0} pending</p>
+            <div className="text-2xl font-bold">{loading ? '...' : stats.restockRequests}</div>
+            <p className="text-xs text-muted-foreground">{stats.pendingRestockRequests} pending</p>
           </CardContent>
         </Card>
 
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Low Stock</CardTitle>
+            <CardTitle className="text-sm font-medium">Low Stock Alert</CardTitle>
             <AlertTriangle className="h-4 w-4 text-destructive" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold text-destructive">{loading ? '...' : stats.lowStockProducts}</div>
-            <p className="text-xs text-muted-foreground">Need attention</p>
+            <p className="text-xs text-muted-foreground">{stats.outOfStockProducts} out of stock</p>
           </CardContent>
         </Card>
-      </div>
+
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Order Fulfillment</CardTitle>
+            <Target className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">{loading ? '...' : `${Math.round(stats.orderFulfillmentRate)}%`}</div>
+            <p className="text-xs text-muted-foreground">Completion rate</p>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Avg Order Value</CardTitle>
+            <BarChart3 className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">{loading ? '...' : formatPrice(stats.averageOrderValue)}</div>
+            <p className="text-xs text-muted-foreground">Per order</p>
+          </CardContent>
+        </Card>
+      </div> */}
 
       {/* Quick Actions */}
       <div className="grid gap-6 md:grid-cols-2">
@@ -104,72 +143,60 @@ const ManufacturerDashboard = () => {
             </Button>
           </CardContent>
         </Card>
-
         <Card>
           <CardHeader>
-            <CardTitle>Distribution Network</CardTitle>
-            <CardDescription>Manage your retail partnerships</CardDescription>
+            <CardTitle>Performance Overview</CardTitle>
+            <CardDescription>Key performance indicators</CardDescription>
           </CardHeader>
-          <CardContent className="space-y-4">
-            <Button className="w-full" variant="outline" onClick={() => navigate('/restock-requests')}>
-              <Clock className="mr-2 h-4 w-4" />
-              Restock Requests
-            </Button>
-            <Button className="w-full" variant="outline" onClick={() => navigate('/analytics')}>
-              <TrendingUp className="mr-2 h-4 w-4" />
-              Analytics & Reports
-            </Button>
-            <Button className="w-full" variant="outline" onClick={() => navigate('/settings')}>
-              <Factory className="mr-2 h-4 w-4" />
-              Settings
-            </Button>
+          <CardContent>
+            <div className="space-y-4">
+              {/* <div className="flex items-center justify-between">
+                <div className="flex items-center space-x-2">
+                  <Target className="h-5 w-5 text-blue-600" />
+                  <span className="text-sm font-medium">Order Fulfillment Rate</span>
+                </div>
+                <div className="text-right">
+                  <div className="text-lg font-bold">{Math.round(stats.orderFulfillmentRate)}%</div>
+                  <div className="text-xs text-muted-foreground">Completion rate</div>
+                </div>
+              </div> */}
+              
+              <div className="flex items-center justify-between">
+                <div className="flex items-center space-x-2">
+                  <TrendingUp className="h-5 w-5 text-purple-600" />
+                  <span className="text-sm font-medium">Sales This Month</span>
+                </div>
+                <div className="text-right">
+                  <div className="text-lg font-bold">{statsLoading ? '...' : stats.monthSales}</div>
+                  <div className="text-xs text-muted-foreground">This month</div>
+                </div>
+              </div>
+              
+              <div className="flex items-center justify-between">
+                <div className="flex items-center space-x-2">
+                  <TrendingUp className="h-5 w-5 text-purple-600" />
+                  <span className="text-sm font-medium">Monthly Revenue</span>
+                </div>
+                <div className="text-right">
+                  <div className="text-lg font-bold">{statsLoading ? '...' : formatPrice(stats.monthRevenue)}</div>
+                  <div className="text-xs text-muted-foreground">This month</div>
+                </div>
+              </div>
+              
+              <div className="flex items-center justify-between">
+                <div className="flex items-center space-x-2">
+                  <TrendingUp className="h-5 w-5 text-purple-600" />
+                  <span className="text-sm font-medium">Revenue This week</span>
+                </div>
+                <div className="text-right">
+                  <div className="text-lg font-bold">{statsLoading ? '...' : formatPrice(stats.weekRevenue)}</div>
+                  <div className="text-xs text-muted-foreground">This week</div>
+                </div>
+              </div>
+            </div>
           </CardContent>
         </Card>
       </div>
-
-      {/* Recent Activity */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Recent Manufacturing Activity</CardTitle>
-          <CardDescription>Latest updates from your production line</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <div className="space-y-4">
-            <div className="flex items-center justify-between p-4 bg-muted/50 rounded-lg">
-              <div className="flex items-center gap-3">
-                <Package className="h-5 w-5 text-primary" />
-                <div>
-                  <p className="font-medium">Premium Moisturizer Batch #234</p>
-                  <p className="text-sm text-muted-foreground">Production completed - 500 units</p>
-                </div>
-              </div>
-              <Badge variant="secondary">Completed</Badge>
-            </div>
-            
-            <div className="flex items-center justify-between p-4 bg-muted/50 rounded-lg">
-              <div className="flex items-center gap-3">
-                <Factory className="h-5 w-5 text-orange-500" />
-                <div>
-                  <p className="font-medium">Serum Manufacturing Line</p>
-                  <p className="text-sm text-muted-foreground">Quality check in progress</p>
-                </div>
-              </div>
-              <Badge variant="outline">In Progress</Badge>
-            </div>
-            
-            <div className="flex items-center justify-between p-4 bg-muted/50 rounded-lg">
-              <div className="flex items-center gap-3">
-                <Users className="h-5 w-5 text-green-500" />
-                <div>
-                  <p className="font-medium">New Retailer Partnership</p>
-                  <p className="text-sm text-muted-foreground">Beauty Spot Store added to network</p>
-                </div>
-              </div>
-              <Badge variant="secondary">New</Badge>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
     </div>
   );
 };

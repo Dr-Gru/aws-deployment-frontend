@@ -14,14 +14,18 @@ import { toast } from '@/hooks/use-toast';
 import { Upload, X } from 'lucide-react';
 import { useProductCategories } from '@/hooks/useProductCategories';
 import { useGlobalCurrency } from '@/hooks/useGlobalCurrency';
+import { productsService, CreateProductData } from '@/services';
 
 const productSchema = z.object({
   name: z.string().min(1, 'Product name is required'),
   description: z.string().optional(),
   price: z.number().min(0.01, 'Price must be greater than 0'),
-  category_id: z.string().optional(),
-  subcategory_id: z.string().optional(),
-  stock_quantity: z.number().min(0, 'Stock quantity must be 0 or greater'),
+  categoryId: z.string().optional(),
+  subcategoryId: z.string().optional(),
+  stockQuantity: z.number().min(0, 'Stock quantity must be 0 or greater'),
+  sku: z.string().optional(),
+  tags: z.array(z.string()).optional(),
+  qcStatus: z.string().optional(),
 });
 
 type ProductFormData = z.infer<typeof productSchema>;
@@ -36,7 +40,7 @@ export const ProductForm = ({ onSuccess }: ProductFormProps) => {
   const [uploading, setUploading] = useState(false);
   const [imageUrl, setImageUrl] = useState<string>('');
   const [imageFile, setImageFile] = useState<File | null>(null);
-  const { user } = useAuth();
+  const { user, userProfile } = useAuth();
   const { categories, getRootCategories, getChildCategories } = useProductCategories();
   const { currency } = useGlobalCurrency();
 
@@ -46,13 +50,16 @@ export const ProductForm = ({ onSuccess }: ProductFormProps) => {
       name: '',
       description: '',
       price: 0,
-      category_id: '',
-      subcategory_id: '',
-      stock_quantity: 0,
+      categoryId: '',
+      subcategoryId: '',
+      stockQuantity: 0,
+      sku: '',
+      tags: [],
+      qcStatus: 'pending',
     },
   });
 
-  const selectedCategoryId = form.watch('category_id');
+  const selectedCategoryId = form.watch('categoryId');
   const rootCategories = getRootCategories();
   const subcategories = selectedCategoryId ? getChildCategories(selectedCategoryId) : [];
 
@@ -113,30 +120,28 @@ export const ProductForm = ({ onSuccess }: ProductFormProps) => {
     }
 
     try {
-      // Get category name for backward compatibility
-      const selectedCategory = categories.find(cat => cat.id === data.category_id);
-      
-      const productData = {
+      const productData: CreateProductData = {
         name: data.name,
         description: data.description,
         price: data.price,
         currency: currency,
-        category: selectedCategory?.name || null,
-        stock_quantity: data.stock_quantity,
-        retailer_id: user.id,
-        manufacturer_id: user.id, // Set manufacturer_id for manufacturer users
-        image_url: imageUrl || null,
-        // Note: created_by_role is set automatically by database trigger
+        stockQuantity: data.stockQuantity,
+        imageUrl: imageUrl || undefined,
+        categoryId: data.categoryId || undefined,
+        subcategoryId: data.subcategoryId || undefined,
+        sku: data.sku || undefined,
+        tags: data.tags || undefined,
+        qcStatus: data.qcStatus || 'pending',
+        retailerId: user.id,
+        manufacturerId: user.id, // Set manufacturer_id for manufacturer users
       };
 
       console.log('🔧 PRODUCT DATA BEING SAVED:', productData);
 
-      const { error } = await supabase
-        .from('products')
-        .insert(productData as any); // Type assertion to bypass TypeScript until types refresh
+      const response = await productsService.createProduct(productData);
 
-      if (error) {
-        throw error;
+      if (!response.success || !response.data) {
+        throw new Error(response.error || 'Failed to create product');
       }
 
       toast({
@@ -222,14 +227,14 @@ export const ProductForm = ({ onSuccess }: ProductFormProps) => {
 
               <FormField
                 control={form.control}
-                name="category_id"
+                name="categoryId"
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>Category</FormLabel>
                     <Select 
                       onValueChange={(value) => {
                         field.onChange(value);
-                        form.setValue('subcategory_id', ''); // Reset subcategory when category changes
+                        form.setValue('subcategoryId', ''); // Reset subcategory when category changes
                       }} 
                       defaultValue={field.value}
                     >
@@ -253,7 +258,7 @@ export const ProductForm = ({ onSuccess }: ProductFormProps) => {
 
               <FormField
                 control={form.control}
-                name="subcategory_id"
+                name="subcategoryId"
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>Subcategory (Optional)</FormLabel>
@@ -303,6 +308,51 @@ export const ProductForm = ({ onSuccess }: ProductFormProps) => {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <FormField
                 control={form.control}
+                name="sku"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>SKU (Optional)</FormLabel>
+                    <FormControl>
+                      <Input 
+                        placeholder="Enter SKU"
+                        {...field}
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              {/* Only show QC Status for manufacturers */}
+              {userProfile?.role === 'manufacturer' && (
+                <FormField
+                  control={form.control}
+                  name="qcStatus"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>QC Status</FormLabel>
+                      <Select onValueChange={field.onChange} defaultValue={field.value}>
+                        <FormControl>
+                          <SelectTrigger>
+                            <SelectValue placeholder="Select QC status" />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          <SelectItem value="pending">Pending</SelectItem>
+                          <SelectItem value="passed">Passed</SelectItem>
+                          <SelectItem value="rejected">Rejected</SelectItem>
+                        </SelectContent>
+                      </Select>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              )}
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <FormField
+                control={form.control}
                 name="price"
                 render={({ field }) => (
                   <FormItem>
@@ -312,8 +362,18 @@ export const ProductForm = ({ onSuccess }: ProductFormProps) => {
                         type="number"
                         step="0.01"
                         placeholder="0.00"
-                        {...field}
-                        onChange={(e) => field.onChange(parseFloat(e.target.value) || 0)}
+                        value={field.value || ''}
+                        onChange={(e) => {
+                          const value = e.target.value;
+                          if (value === '') {
+                            field.onChange(0);
+                          } else {
+                            const numValue = parseFloat(value);
+                            if (!isNaN(numValue)) {
+                              field.onChange(numValue);
+                            }
+                          }
+                        }}
                       />
                     </FormControl>
                     <FormMessage />
@@ -323,7 +383,7 @@ export const ProductForm = ({ onSuccess }: ProductFormProps) => {
 
               <FormField
                 control={form.control}
-                name="stock_quantity"
+                name="stockQuantity"
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>Stock Quantity</FormLabel>
@@ -331,8 +391,18 @@ export const ProductForm = ({ onSuccess }: ProductFormProps) => {
                       <Input 
                         type="number"
                         placeholder="0"
-                        {...field}
-                        onChange={(e) => field.onChange(parseInt(e.target.value) || 0)}
+                        value={field.value || ''}
+                        onChange={(e) => {
+                          const value = e.target.value;
+                          if (value === '') {
+                            field.onChange(0);
+                          } else {
+                            const numValue = parseInt(value);
+                            if (!isNaN(numValue)) {
+                              field.onChange(numValue);
+                            }
+                          }
+                        }}
                       />
                     </FormControl>
                     <FormMessage />

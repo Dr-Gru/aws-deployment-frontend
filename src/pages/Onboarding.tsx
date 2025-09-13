@@ -1,6 +1,7 @@
 import { useAuth } from '@/contexts/AuthContext';
 import { Navigate } from 'react-router-dom';
 import { OnboardingForm } from '@/components/onboarding/OnboardingForm';
+import { UserProfile } from '@/types';
 
 const Onboarding = () => {
   const { user, userProfile, loading } = useAuth();
@@ -11,8 +12,10 @@ const Onboarding = () => {
     user: !!user,
     userProfile: !!userProfile,
     role: userProfile?.role,
-    onboarding_status: userProfile?.onboarding_status,
-    pathname: window.location.pathname
+    onboardingStatus: userProfile?.onboardingStatus,
+    pathname: window.location.pathname,
+    userProfiler: userProfile,
+    userr: user
   });
 
   // Show loading state while checking auth and profile
@@ -39,12 +42,12 @@ const Onboarding = () => {
   }
 
   // If user is approved, redirect to dashboard
-  if (userProfile?.onboarding_status === 'approved') {
+  if (userProfile && (userProfile as UserProfile).onboardingStatus === 'approved') {
     return <Navigate to="/dashboard" replace />;
   }
 
   // Only show onboarding for business users with non-approved status
-  if (isBusinessUser && userProfile.onboarding_status !== 'approved') {
+  if (isBusinessUser && userProfile && (userProfile as UserProfile).onboardingStatus !== 'approved') {
     return <OnboardingForm />;
   }
 

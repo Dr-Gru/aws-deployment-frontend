@@ -1,138 +1,64 @@
 import { useState, useEffect, useCallback } from 'react';
-import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
+import { 
+  cmsService,
+  CMSBanner,
+  CMSFeaturedItem,
+  CMSFooterContent,
+  CMSPageBanner,
+  CMSPopup,
+  CMSThemeSetting,
+  CMSCategoryBanner,
+  CMSCategory,
+  CMSPromotionalCard,
+  CMSPage,
+  CreateCMSBannerData,
+  UpdateCMSBannerData,
+  CreateCMSFeaturedItemData,
+  UpdateCMSFeaturedItemData,
+  CreateCMSFooterContentData,
+  UpdateCMSFooterContentData,
+  CreateCMSPageBannerData,
+  UpdateCMSPageBannerData,
+  CreateCMSPopupData,
+  UpdateCMSPopupData,
+  CreateCMSThemeSettingData,
+  UpdateCMSThemeSettingData,
+  CreateCMSCategoryBannerData,
+  UpdateCMSCategoryBannerData,
+  CreateCMSCategoryData,
+  UpdateCMSCategoryData,
+  CreateCMSPromotionalCardData,
+  UpdateCMSPromotionalCardData,
+  CreateCMSPageData,
+  UpdateCMSPageData
+} from '@/services/cmsService';
 
-// Types for CMS data structures
-export interface CMSBanner {
-  id: string;
-  title: string;
-  subtitle?: string;
-  image_url: string;
-  mobile_image_url?: string;
-  cta_text?: string;
-  cta_link?: string;
-  cta_text_2?: string;
-  cta_link_2?: string;
-  position: number;
-  is_active: boolean;
-  created_at: string;
-  updated_at: string;
-}
-
-export interface CMSFeaturedItem {
-  id: string;
-  item_type: 'product' | 'service' | 'vendor' | 'retailer' | 'manufacturer';
-  item_id: string;
-  position: number;
-  is_active: boolean;
-  created_at: string;
-  updated_at: string;
-}
-
-export interface CMSFooterContent {
-  id: string;
-  section_key: string;
-  title: string;
-  content: any;
-  position: number;
-  is_active: boolean;
-  created_at: string;
-  updated_at: string;
-}
-
-export interface CMSPageBanner {
-  id: string;
-  page_route: string;
-  title: string;
-  subtitle?: string;
-  image_url: string;
-  mobile_image_url?: string;
-  is_active: boolean;
-  created_at: string;
-  updated_at: string;
-}
-
-export interface CMSPopup {
-  id: string;
-  title: string;
-  content: string;
-  popup_type: 'promotion' | 'alert' | 'discount' | 'maintenance' | 'announcement';
-  target_pages: string[];
-  start_date?: string;
-  end_date?: string;
-  max_displays_per_session: number;
-  is_active: boolean;
-  created_at: string;
-  updated_at: string;
-}
-
-export interface CMSThemeSetting {
-  id: string;
-  setting_key: string;
-  setting_value: string;
-  setting_type: 'color' | 'font_size' | 'spacing' | 'radius' | 'shadow' | 'mode';
-  description?: string;
-  is_active: boolean;
-  created_at: string;
-  updated_at: string;
-}
-
-export interface CMSCategoryBanner {
-  id: string;
-  category_slug: string;
-  title: string;
-  subtitle?: string;
-  image_url: string;
-  mobile_image_url?: string;
-  cta_text?: string;
-  cta_url?: string;
-  position: number;
-  is_active: boolean;
-  created_at: string;
-  updated_at: string;
-}
-
-export interface CMSCategory {
-  id: string;
-  category_type: 'service' | 'product';
-  image_url: string;
-  provider_count: number;
-  position: number;
-  is_active: boolean;
-  category_id?: string;
-  subcategory_id?: string;
-  product_category_id?: string;
-  product_subcategory_id?: string;
-  created_at: string;
-  updated_at: string;
-}
-
-export interface CMSPromotionalCard {
-  id: string;
-  title: string;
-  subtitle?: string;
-  description?: string;
-  image_url: string;
-  cta_text?: string;
-  cta_link?: string;
-  background_color: string;
-  text_color: string;
-  position: number;
-  is_active: boolean;
-  created_at: string;
-  updated_at: string;
-}
+// Re-export types from service for backward compatibility
+export type {
+  CMSBanner,
+  CMSFeaturedItem,
+  CMSFooterContent,
+  CMSPageBanner,
+  CMSPopup,
+  CMSThemeSetting,
+  CMSCategoryBanner,
+  CMSCategory,
+  CMSPromotionalCard,
+  CMSPage
+} from '@/services/cmsService';
 
 export const useCMS = () => {
   const [banners, setBanners] = useState<CMSBanner[]>([]);
-  const [featuredItems, setFeaturedItems] = useState<CMSFeaturedItem[]>([]);
-  const [footerContent, setFooterContent] = useState<CMSFooterContent[]>([]);
-  const [pageBanners, setPageBanners] = useState<CMSPageBanner[]>([]);
-  const [popups, setPopups] = useState<CMSPopup[]>([]);
+  // const [featuredItems, setFeaturedItems] = useState<CMSFeaturedItem[]>([]);
+  // const [footerContent, setFooterContent] = useState<CMSFooterContent[]>([]);
+  // const [pageBanners, setPageBanners] = useState<CMSPageBanner[]>([]);
+  // const [popups, setPopups] = useState<CMSPopup[]>([]);
   const [themeSettings, setThemeSettings] = useState<CMSThemeSetting[]>([]);
-  const [categoryBanners, setCategoryBanners] = useState<CMSCategoryBanner[]>([]);
-  const [categories, setCategories] = useState<CMSCategory[]>([]);
-  const [promotionalCards, setPromotionalCards] = useState<CMSPromotionalCard[]>([]);
+  // const [categoryBanners, setCategoryBanners] = useState<CMSCategoryBanner[]>([]);
+  // const [categories, setCategories] = useState<CMSCategory[]>([]);
+  // const [promotionalCards, setPromotionalCards] = useState<CMSPromotionalCard[]>([]);
+  // const [pages, setPages] = useState<CMSPage[]>([]);
   const [loading, setLoading] = useState(true);
   const { toast } = useToast();
 
@@ -141,37 +67,23 @@ export const useCMS = () => {
     try {
       setLoading(true);
       
-      const [bannersRes, featuredRes, footerRes, pageRes, popupsRes, themeRes, categoriesRes, categoryBannersRes, promotionalCardsRes] = await Promise.all([
-        supabase.from('cms_banners').select('*').order('position'),
-        supabase.from('cms_featured_items').select('*').order('position'),
-        supabase.from('cms_footer_content').select('*').order('position'),
-        supabase.from('cms_page_banners').select('*').order('page_route'),
-        supabase.from('cms_popups').select('*').order('created_at', { ascending: false }),
-        supabase.from('cms_theme_settings').select('*').order('setting_key'),
-        supabase.from('cms_categories').select('*').order('position'),
-        supabase.from('cms_category_banners').select('*').order('position'),
-        supabase.from('cms_promotional_cards').select('*').order('position')
-      ]);
-
-      if (bannersRes.error) throw bannersRes.error;
-      if (featuredRes.error) throw featuredRes.error;
-      if (footerRes.error) throw footerRes.error;
-      if (pageRes.error) throw pageRes.error;
-      if (popupsRes.error) throw popupsRes.error;
-      if (themeRes.error) throw themeRes.error;
-      if (categoriesRes.error) throw categoriesRes.error;
-      if (categoryBannersRes.error) throw categoryBannersRes.error;
-      if (promotionalCardsRes.error) throw promotionalCardsRes.error;
-
-      setBanners(bannersRes.data || []);
-      setFeaturedItems((featuredRes.data as CMSFeaturedItem[]) || []);
-      setFooterContent(footerRes.data || []);
-      setPageBanners(pageRes.data || []);
-      setPopups((popupsRes.data as CMSPopup[]) || []);
-      setThemeSettings((themeRes.data as CMSThemeSetting[]) || []);
-      setCategories((categoriesRes.data as CMSCategory[]) || []);
-      setCategoryBanners((categoryBannersRes.data as CMSCategoryBanner[]) || []);
-      setPromotionalCards((promotionalCardsRes.data as CMSPromotionalCard[]) || []);
+      const response = await cmsService.getAllCmsData();
+      console.log('***response***', response)
+      
+      if (response.success) {
+        setBanners(response.data.banners || []);
+        // setFeaturedItems(response.data.featuredItems || []);
+        // setFooterContent(response.data.footerContent || []);
+        // setPageBanners(response.data.pageBanners || []);
+        // setPopups(response.data.popups || []);
+        setThemeSettings(response.data.themeSettings || []);
+        // setCategories(response.data.categories || []);
+        // setCategoryBanners(response.data.categoryBanners || []);
+        // setPromotionalCards(response.data.promotionalCards || []);
+        // setPages(response.data.pages || []);
+      } else {
+        throw new Error(response.message || 'Failed to fetch CMS data');
+      }
     } catch (error) {
       console.error('Error fetching CMS data:', error);
       toast({
@@ -185,22 +97,20 @@ export const useCMS = () => {
   };
 
   // Banner management
-  const createBanner = async (banner: Omit<CMSBanner, 'id' | 'created_at' | 'updated_at'>) => {
+  const createBanner = async (banner: CreateCMSBannerData) => {
     try {
-      const { data, error } = await supabase
-        .from('cms_banners')
-        .insert(banner)
-        .select()
-        .single();
+      const response = await cmsService.createBanner(banner);
 
-      if (error) throw error;
-
-      setBanners(prev => [...prev, data]);
-      toast({
-        title: "Success",
-        description: "Banner created successfully",
-      });
-      return data;
+      if (response.success) {
+        setBanners(prev => [...prev, response.data]);
+        toast({
+          title: "Success",
+          description: "Banner created successfully",
+        });
+        return response.data;
+      } else {
+        throw new Error(response.message || 'Failed to create banner');
+      }
     } catch (error) {
       console.error('Error creating banner:', error);
       toast({
@@ -212,23 +122,20 @@ export const useCMS = () => {
     }
   };
 
-  const updateBanner = async (id: string, updates: Partial<CMSBanner>) => {
+  const updateBanner = async (id: string, updates: UpdateCMSBannerData) => {
     try {
-      const { data, error } = await supabase
-        .from('cms_banners')
-        .update(updates)
-        .eq('id', id)
-        .select()
-        .single();
+      const response = await cmsService.updateBanner(id, updates);
 
-      if (error) throw error;
-
-      setBanners(prev => prev.map(item => item.id === id ? data : item));
-      toast({
-        title: "Success",
-        description: "Banner updated successfully",
-      });
-      return data;
+      if (response.success) {
+        setBanners(prev => prev.map(item => item.id === id ? response.data : item));
+        toast({
+          title: "Success",
+          description: "Banner updated successfully",
+        });
+        return response.data;
+      } else {
+        throw new Error(response.message || 'Failed to update banner');
+      }
     } catch (error) {
       console.error('Error updating banner:', error);
       toast({
@@ -242,19 +149,18 @@ export const useCMS = () => {
 
   const deleteBanner = async (id: string) => {
     try {
-      const { error } = await supabase
-        .from('cms_banners')
-        .delete()
-        .eq('id', id);
+      const response = await cmsService.deleteBanner(id);
 
-      if (error) throw error;
-
-      setBanners(prev => prev.filter(item => item.id !== id));
-      toast({
-        title: "Success",
-        description: "Banner deleted successfully",
-      });
-      return true;
+      if (response.success) {
+        setBanners(prev => prev.filter(item => item.id !== id));
+        toast({
+          title: "Success",
+          description: "Banner deleted successfully",
+        });
+        return true;
+      } else {
+        throw new Error(response.message || 'Failed to delete banner');
+      }
     } catch (error) {
       console.error('Error deleting banner:', error);
       toast({
@@ -267,492 +173,440 @@ export const useCMS = () => {
   };
 
   // Featured items management
-  const addFeaturedItem = async (item: Omit<CMSFeaturedItem, 'id' | 'created_at' | 'updated_at'>) => {
-    try {
-      const { data, error } = await supabase
-        .from('cms_featured_items')
-        .insert(item)
-        .select()
-        .single();
+  // const addFeaturedItem = async (item: CreateCMSFeaturedItemData) => {
+  //   try {
+  //     const response = await cmsService.createFeaturedItem(item);
 
-      if (error) throw error;
+  //     if (response.success) {
+  //       setFeaturedItems(prev => [...prev, response.data]);
+  //       toast({
+  //         title: "Success",
+  //         description: "Item added to featured list",
+  //       });
+  //       return response.data;
+  //     } else {
+  //       throw new Error(response.message || 'Failed to add featured item');
+  //     }
+  //   } catch (error) {
+  //     console.error('Error adding featured item:', error);
+  //     toast({
+  //       title: "Error",
+  //       description: "Failed to add featured item",
+  //       variant: "destructive",
+  //     });
+  //     return null;
+  //   }
+  // };
 
-      setFeaturedItems(prev => [...prev, data as CMSFeaturedItem]);
-      toast({
-        title: "Success",
-        description: "Item added to featured list",
-      });
-      return data;
-    } catch (error) {
-      console.error('Error adding featured item:', error);
-      toast({
-        title: "Error",
-        description: "Failed to add featured item",
-        variant: "destructive",
-      });
-      return null;
-    }
-  };
+  // const removeFeaturedItem = async (id: string) => {
+  //   try {
+  //     const response = await cmsService.deleteFeaturedItem(id);
 
-  const removeFeaturedItem = async (id: string) => {
-    try {
-      const { error } = await supabase
-        .from('cms_featured_items')
-        .delete()
-        .eq('id', id);
-
-      if (error) throw error;
-
-      setFeaturedItems(prev => prev.filter(item => item.id !== id));
-      toast({
-        title: "Success",
-        description: "Item removed from featured list",
-      });
-      return true;
-    } catch (error) {
-      console.error('Error removing featured item:', error);
-      toast({
-        title: "Error",
-        description: "Failed to remove featured item",
-        variant: "destructive",
-      });
-      return false;
-    }
-  };
+  //     if (response.success) {
+  //       setFeaturedItems(prev => prev.filter(item => item.id !== id));
+  //       toast({
+  //         title: "Success",
+  //         description: "Item removed from featured list",
+  //       });
+  //       return true;
+  //     } else {
+  //       throw new Error(response.message || 'Failed to remove featured item');
+  //     }
+  //   } catch (error) {
+  //     console.error('Error removing featured item:', error);
+  //     toast({
+  //       title: "Error",
+  //       description: "Failed to remove featured item",
+  //       variant: "destructive",
+  //     });
+  //     return false;
+  //   }
+  // };
 
   // Footer content management
-  const updateFooterContent = async (sectionKey: string, updates: Partial<CMSFooterContent>) => {
-    try {
-      const { data, error } = await supabase
-        .from('cms_footer_content')
-        .update(updates)
-        .eq('section_key', sectionKey)
-        .select()
-        .single();
+  // const updateFooterContent = async (sectionKey: string, updates: UpdateCMSFooterContentData) => {
+  //   try {
+  //     const response = await cmsService.updateFooterContent(sectionKey, updates);
 
-      if (error) throw error;
+  //     if (response.success) {
+  //       setFooterContent(prev => prev.map(item => item.sectionKey === sectionKey ? response.data : item));
+  //       toast({
+  //         title: "Success",
+  //         description: "Footer content updated successfully",
+  //       });
+  //       return response.data;
+  //     } else {
+  //       throw new Error(response.message || 'Failed to update footer content');
+  //     }
+  //   } catch (error) {
+  //     console.error('Error updating footer content:', error);
+  //     toast({
+  //       title: "Error",
+  //       description: "Failed to update footer content",
+  //       variant: "destructive",
+  //     });
+  //     return null;
+  //   }
+  // };
 
-      setFooterContent(prev => prev.map(item => item.section_key === sectionKey ? data : item));
-      toast({
-        title: "Success",
-        description: "Footer content updated successfully",
-      });
-      return data;
-    } catch (error) {
-      console.error('Error updating footer content:', error);
-      toast({
-        title: "Error",
-        description: "Failed to update footer content",
-        variant: "destructive",
-      });
-      return null;
-    }
-  };
+  // // Page banner management
+  // const createPageBanner = async (banner: CreateCMSPageBannerData) => {
+  //   try {
+  //     const response = await cmsService.createPageBanner(banner);
 
-  // Page banner management
-  const createPageBanner = async (banner: Omit<CMSPageBanner, 'id' | 'created_at' | 'updated_at'>) => {
-    try {
-      const { data, error } = await supabase
-        .from('cms_page_banners')
-        .upsert(banner)
-        .select()
-        .single();
-
-      if (error) throw error;
-
-      setPageBanners(prev => {
-        const existing = prev.find(p => p.page_route === banner.page_route);
-        if (existing) {
-          return prev.map(p => p.page_route === banner.page_route ? data : p);
-        }
-        return [...prev, data];
-      });
-      
-      toast({
-        title: "Success",
-        description: "Page banner updated successfully",
-      });
-      return data;
-    } catch (error) {
-      console.error('Error creating page banner:', error);
-      toast({
-        title: "Error",
-        description: "Failed to update page banner",
-        variant: "destructive",
-      });
-      return null;
-    }
-  };
+  //     if (response.success) {
+  //       setPageBanners(prev => {
+  //         const existing = prev.find(p => p.pageRoute === banner.pageRoute);
+  //         if (existing) {
+  //           return prev.map(p => p.pageRoute === banner.pageRoute ? response.data : p);
+  //         }
+  //         return [...prev, response.data];
+  //       });
+        
+  //       toast({
+  //         title: "Success",
+  //         description: "Page banner updated successfully",
+  //       });
+  //       return response.data;
+  //     } else {
+  //       throw new Error(response.message || 'Failed to update page banner');
+  //     }
+  //   } catch (error) {
+  //     console.error('Error creating page banner:', error);
+  //     toast({
+  //       title: "Error",
+  //       description: "Failed to update page banner",
+  //       variant: "destructive",
+  //     });
+  //     return null;
+  //   }
+  // };
 
   // Popup management
-  const createPopup = async (popup: Omit<CMSPopup, 'id' | 'created_at' | 'updated_at'>) => {
-    try {
-      const { data, error } = await supabase
-        .from('cms_popups')
-        .insert(popup)
-        .select()
-        .single();
+  // const createPopup = async (popup: CreateCMSPopupData) => {
+  //   try {
+  //     const response = await cmsService.createPopup(popup);
 
-      if (error) throw error;
+  //     if (response.success) {
+  //       setPopups(prev => [response.data, ...prev]);
+  //       toast({
+  //         title: "Success",
+  //         description: "Popup created successfully",
+  //       });
+  //       return response.data;
+  //     } else {
+  //       throw new Error(response.message || 'Failed to create popup');
+  //     }
+  //   } catch (error) {
+  //     console.error('Error creating popup:', error);
+  //     toast({
+  //       title: "Error",
+  //       description: "Failed to create popup",
+  //       variant: "destructive",
+  //     });
+  //     return null;
+  //   }
+  // };
 
-      setPopups(prev => [data as CMSPopup, ...prev]);
-      toast({
-        title: "Success",
-        description: "Popup created successfully",
-      });
-      return data;
-    } catch (error) {
-      console.error('Error creating popup:', error);
-      toast({
-        title: "Error",
-        description: "Failed to create popup",
-        variant: "destructive",
-      });
-      return null;
-    }
-  };
+  // const updatePopup = async (id: string, updates: UpdateCMSPopupData) => {
+  //   try {
+  //     const response = await cmsService.updatePopup(id, updates);
 
-  const updatePopup = async (id: string, updates: Partial<CMSPopup>) => {
-    try {
-      const { data, error } = await supabase
-        .from('cms_popups')
-        .update(updates)
-        .eq('id', id)
-        .select()
-        .single();
+  //     if (response.success) {
+  //       setPopups(prev => prev.map(item => item.id === id ? response.data : item));
+  //       toast({
+  //         title: "Success",
+  //         description: "Popup updated successfully",
+  //       });
+  //       return response.data;
+  //     } else {
+  //       throw new Error(response.message || 'Failed to update popup');
+  //     }
+  //   } catch (error) {
+  //     console.error('Error updating popup:', error);
+  //     toast({
+  //       title: "Error",
+  //       description: "Failed to update popup",
+  //       variant: "destructive",
+  //     });
+  //     return null;
+  //   }
+  // };
 
-      if (error) throw error;
+  // // Theme settings management
+  // const updateThemeSetting = async (settingKey: string, settingValue: string) => {
+  //   try {
+  //     const response = await cmsService.updateThemeSetting(settingKey, settingValue);
 
-      setPopups(prev => prev.map(item => item.id === id ? data as CMSPopup : item));
-      toast({
-        title: "Success",
-        description: "Popup updated successfully",
-      });
-      return data;
-    } catch (error) {
-      console.error('Error updating popup:', error);
-      toast({
-        title: "Error",
-        description: "Failed to update popup",
-        variant: "destructive",
-      });
-      return null;
-    }
-  };
+  //     if (response.success) {
+  //       setThemeSettings(prev => prev.map(item => item.settingKey === settingKey ? response.data : item));
+  //       toast({
+  //         title: "Success",
+  //         description: "Theme setting updated successfully",
+  //       });
+  //       return response.data;
+  //     } else {
+  //       throw new Error(response.message || 'Failed to update theme setting');
+  //     }
+  //   } catch (error) {
+  //     console.error('Error updating theme setting:', error);
+  //     toast({
+  //       title: "Error",
+  //       description: "Failed to update theme setting",
+  //       variant: "destructive",
+  //     });
+  //     return null;
+  //   }
+  // };
 
-  // Theme settings management
-  const updateThemeSetting = async (settingKey: string, settingValue: string) => {
-    try {
-      const { data, error } = await supabase
-        .from('cms_theme_settings')
-        .update({ setting_value: settingValue })
-        .eq('setting_key', settingKey)
-        .select()
-        .single();
-
-      if (error) throw error;
-
-      setThemeSettings(prev => prev.map(item => item.setting_key === settingKey ? data as CMSThemeSetting : item));
-      toast({
-        title: "Success",
-        description: "Theme setting updated successfully",
-      });
-      return data;
-    } catch (error) {
-      console.error('Error updating theme setting:', error);
-      toast({
-        title: "Error",
-        description: "Failed to update theme setting",
-        variant: "destructive",
-      });
-      return null;
-    }
-  };
-
-  // Image upload utility
-  const uploadImage = async (file: File, folder: string = 'banners') => {
-    try {
-      const fileExt = file.name.split('.').pop();
-      const fileName = `${folder}/${Date.now()}.${fileExt}`;
-      
-      const { data, error } = await supabase.storage
-        .from('cms-assets')
-        .upload(fileName, file);
-
-      if (error) throw error;
-
-      const { data: { publicUrl } } = supabase.storage
-        .from('cms-assets')
-        .getPublicUrl(fileName);
-
-      return publicUrl;
-    } catch (error) {
-      console.error('Error uploading image:', error);
-      toast({
-        title: "Error",
-        description: "Failed to upload image",
-        variant: "destructive",
-      });
-      return null;
-    }
-  };
+  // // Image upload utility
+  // const uploadImage = async (file: File, folder: string = 'cms') => {
+  //   try {
+  //     const url = await cmsService.uploadImage(file, folder);
+  //     return url;
+  //   } catch (error) {
+  //     console.error('Error uploading image:', error);
+  //     toast({
+  //       title: "Error",
+  //       description: "Failed to upload image",
+  //       variant: "destructive",
+  //     });
+  //     return null;
+  //   }
+  // };
 
   useEffect(() => {
     fetchCMSData();
   }, []);
 
   // Category management
-  const createCategory = async (category: Omit<CMSCategory, 'id' | 'created_at' | 'updated_at'>) => {
-    try {
-      console.log('🔍 Creating category with data:', category);
-      const { data, error } = await supabase
-        .from('cms_categories')
-        .insert(category)
-        .select()
-        .single();
+  // const createCategory = async (category: CreateCMSCategoryData) => {
+  //   try {
+  //     console.log('🔍 Creating category with data:', category);
+  //     const response = await cmsService.createCategory(category);
 
-      if (error) {
-        console.error('🚨 Database error creating category:', error);
-        throw error;
-      }
+  //     if (response.success) {
+  //       console.log('✅ Category created successfully:', response.data);
+  //       setCategories(prev => [...prev, response.data]);
+  //       toast({
+  //         title: "Success",
+  //         description: "Category created successfully",
+  //       });
+  //       return response.data;
+  //     } else {
+  //       throw new Error(response.message || 'Failed to create category');
+  //     }
+  //   } catch (error) {
+  //     console.error('❌ Error creating category:', error);
+  //     toast({
+  //       title: "Error",
+  //       description: "Failed to create category",
+  //       variant: "destructive",
+  //     });
+  //     return null;
+  //   }
+  // };
 
-      console.log('✅ Category created successfully:', data);
-      setCategories(prev => [...prev, data as CMSCategory]);
-      toast({
-        title: "Success",
-        description: "Category created successfully",
-      });
-      return data;
-    } catch (error) {
-      console.error('❌ Error creating category:', error);
-      toast({
-        title: "Error",
-        description: "Failed to create category",
-        variant: "destructive",
-      });
-      return null;
-    }
-  };
+  // const updateCategory = async (id: string, updates: UpdateCMSCategoryData) => {
+  //   try {
+  //     console.log('🔍 Updating category', id, 'with data:', updates);
+  //     const response = await cmsService.updateCategory(id, updates);
 
-  const updateCategory = async (id: string, updates: Partial<CMSCategory>) => {
-    try {
-      console.log('🔍 Updating category', id, 'with data:', updates);
-      const { data, error } = await supabase
-        .from('cms_categories')
-        .update(updates)
-        .eq('id', id)
-        .select()
-        .single();
+  //     if (response.success) {
+  //       console.log('✅ Category updated successfully:', response.data);
+  //       setCategories(prev => prev.map(item => item.id === id ? response.data : item));
+  //       toast({
+  //         title: "Success",
+  //         description: "Category updated successfully",
+  //       });
+  //       return response.data;
+  //     } else {
+  //       throw new Error(response.message || 'Failed to update category');
+  //     }
+  //   } catch (error) {
+  //     console.error('❌ Error updating category:', error);
+  //     toast({
+  //       title: "Error",
+  //       description: "Failed to update category",
+  //       variant: "destructive",
+  //     });
+  //     return null;
+  //   }
+  // };
 
-      if (error) {
-        console.error('🚨 Database error updating category:', error);
-        throw error;
-      }
+  // const deleteCategory = async (id: string) => {
+  //   try {
+  //     const response = await cmsService.deleteCategory(id);
 
-      console.log('✅ Category updated successfully:', data);
-      setCategories(prev => prev.map(item => item.id === id ? data as CMSCategory : item));
-      toast({
-        title: "Success",
-        description: "Category updated successfully",
-      });
-      return data;
-    } catch (error) {
-      console.error('❌ Error updating category:', error);
-      toast({
-        title: "Error",
-        description: "Failed to update category",
-        variant: "destructive",
-      });
-      return null;
-    }
-  };
+  //     if (response.success) {
+  //       setCategories(prev => prev.filter(item => item.id !== id));
+  //       toast({
+  //         title: "Success",
+  //         description: "Category deleted successfully",
+  //       });
+  //       return true;
+  //     } else {
+  //       throw new Error(response.message || 'Failed to delete category');
+  //     }
+  //   } catch (error) {
+  //     console.error('Error deleting category:', error);
+  //     toast({
+  //       title: "Error",
+  //       description: "Failed to delete category",
+  //       variant: "destructive",
+  //     });
+  //     return false;
+  //   }
+  // };
 
-  const deleteCategory = async (id: string) => {
-    try {
-      const { error } = await supabase
-        .from('cms_categories')
-        .delete()
-        .eq('id', id);
+  // const fetchCategoryBanners = useCallback(async (categorySlug: string) => {
+  //   try {
+  //     const response = await cmsService.getCategoryBannersBySlug(categorySlug, true);
 
-      if (error) throw error;
+  //     if (response.success) {
+  //       return response.data || [];
+  //     } else {
+  //       console.error('Error fetching category banners:', response.message);
+  //       return [];
+  //     }
+  //   } catch (error) {
+  //     console.error('Error fetching category banners:', error);
+  //     return [];
+  //   }
+  // }, []);
 
-      setCategories(prev => prev.filter(item => item.id !== id));
-      toast({
-        title: "Success",
-        description: "Category deleted successfully",
-      });
-      return true;
-    } catch (error) {
-      console.error('Error deleting category:', error);
-      toast({
-        title: "Error",
-        description: "Failed to delete category",
-        variant: "destructive",
-      });
-      return false;
-    }
-  };
+  // // Category Banner management
+  // const createCategoryBanner = async (bannerData: CreateCMSCategoryBannerData) => {
+  //   try {
+  //     const response = await cmsService.createCategoryBanner(bannerData);
 
-  const fetchCategoryBanners = useCallback(async (categorySlug: string) => {
-    try {
-      const { data, error } = await supabase
-        .from('cms_category_banners')
-        .select('*')
-        .eq('is_active', true)
-        .eq('category_slug', categorySlug)
-        .order('position');
+  //     if (response.success) {
+  //       setCategoryBanners(prev => [...prev, response.data]);
+  //       toast({
+  //         title: "Success",
+  //         description: "Category banner created successfully",
+  //       });
+  //       return response.data;
+  //     } else {
+  //       throw new Error(response.message || 'Failed to create category banner');
+  //     }
+  //   } catch (error) {
+  //     console.error('Error creating category banner:', error);
+  //     toast({
+  //       title: "Error",
+  //       description: "Failed to create category banner",
+  //       variant: "destructive",
+  //     });
+  //     return null;
+  //   }
+  // };
 
-      if (error) {
-        console.error('Error fetching category banners:', error);
-        return [];
-      }
+  // const updateCategoryBanner = async (id: string, updates: UpdateCMSCategoryBannerData) => {
+  //   try {
+  //     const response = await cmsService.updateCategoryBanner(id, updates);
 
-      return data || [];
-    } catch (error) {
-      console.error('Error fetching category banners:', error);
-      return [];
-    }
-  }, []);
+  //     if (response.success) {
+  //       setCategoryBanners(prev => prev.map(item => item.id === id ? response.data : item));
+  //       toast({
+  //         title: "Success",
+  //         description: "Category banner updated successfully",
+  //       });
+  //       return response.data;
+  //     } else {
+  //       throw new Error(response.message || 'Failed to update category banner');
+  //     }
+  //   } catch (error) {
+  //     console.error('Error updating category banner:', error);
+  //     toast({
+  //       title: "Error",
+  //       description: "Failed to update category banner",
+  //       variant: "destructive",
+  //     });
+  //     return null;
+  //   }
+  // };
 
-  // Category Banner management
-  const createCategoryBanner = async (bannerData: Omit<CMSCategoryBanner, 'id' | 'created_at' | 'updated_at'>) => {
-    try {
-      const { data, error } = await supabase
-        .from('cms_category_banners')
-        .insert(bannerData)
-        .select()
-        .single();
+  // const deleteCategoryBanner = async (id: string) => {
+  //   try {
+  //     const response = await cmsService.deleteCategoryBanner(id);
 
-      if (error) throw error;
+  //     if (response.success) {
+  //       setCategoryBanners(prev => prev.filter(item => item.id !== id));
+  //       toast({
+  //         title: "Success",
+  //         description: "Category banner deleted successfully",
+  //       });
+  //       return true;
+  //     } else {
+  //       throw new Error(response.message || 'Failed to delete category banner');
+  //     }
+  //   } catch (error) {
+  //     console.error('Error deleting category banner:', error);
+  //     toast({
+  //       title: "Error",
+  //       description: "Failed to delete category banner",
+  //       variant: "destructive",
+  //     });
+  //     return false;
+  //   }
+  // };
 
-      setCategoryBanners(prev => [...prev, data]);
-      toast({
-        title: "Success",
-        description: "Category banner created successfully",
-      });
-      return data;
-    } catch (error) {
-      console.error('Error creating category banner:', error);
-      toast({
-        title: "Error",
-        description: "Failed to create category banner",
-        variant: "destructive",
-      });
-      return null;
-    }
-  };
+  // // Fetch all category banners for admin management
+  // const fetchAllCategoryBanners = async () => {
+  //   try {
+  //     const response = await cmsService.getAllCategoryBanners();
 
-  const updateCategoryBanner = async (id: string, updates: Partial<CMSCategoryBanner>) => {
-    try {
-      const { data, error } = await supabase
-        .from('cms_category_banners')
-        .update(updates)
-        .eq('id', id)
-        .select()
-        .single();
-
-      if (error) throw error;
-
-      setCategoryBanners(prev => prev.map(item => item.id === id ? data : item));
-      toast({
-        title: "Success",
-        description: "Category banner updated successfully",
-      });
-      return data;
-    } catch (error) {
-      console.error('Error updating category banner:', error);
-      toast({
-        title: "Error",
-        description: "Failed to update category banner",
-        variant: "destructive",
-      });
-      return null;
-    }
-  };
-
-  const deleteCategoryBanner = async (id: string) => {
-    try {
-      const { error } = await supabase
-        .from('cms_category_banners')
-        .delete()
-        .eq('id', id);
-
-      if (error) throw error;
-
-      setCategoryBanners(prev => prev.filter(item => item.id !== id));
-      toast({
-        title: "Success",
-        description: "Category banner deleted successfully",
-      });
-      return true;
-    } catch (error) {
-      console.error('Error deleting category banner:', error);
-      toast({
-        title: "Error",
-        description: "Failed to delete category banner",
-        variant: "destructive",
-      });
-      return false;
-    }
-  };
-
-  // Fetch all category banners for admin management
-  const fetchAllCategoryBanners = async () => {
-    try {
-      const { data, error } = await supabase
-        .from('cms_category_banners')
-        .select('*')
-        .order('category_slug', { ascending: true })
-        .order('position', { ascending: true });
-
-      if (error) throw error;
-
-      setCategoryBanners(data || []);
-      return data || [];
-    } catch (error) {
-      console.error('Error fetching all category banners:', error);
-      toast({
-        title: "Error",
-        description: "Failed to fetch category banners",
-        variant: "destructive",
-      });
-      return [];
-    }
-  };
+  //     if (response.success) {
+  //       setCategoryBanners(response.data || []);
+  //       return response.data || [];
+  //     } else {
+  //       throw new Error(response.message || 'Failed to fetch category banners');
+  //     }
+  //   } catch (error) {
+  //     console.error('Error fetching all category banners:', error);
+  //     toast({
+  //       title: "Error",
+  //       description: "Failed to fetch category banners",
+  //       variant: "destructive",
+  //     });
+  //     return [];
+  //   }
+  // };
 
   return {
     // Data
     banners,
-    featuredItems,
-    footerContent,
-    pageBanners,
-    popups,
+    // featuredItems,
+    // footerContent,
+    // pageBanners,
+    // popups,
     themeSettings,
-    categoryBanners,
-    categories,
-    promotionalCards,
+    // categoryBanners,
+    // categories,
+    // promotionalCards,
+    // pages,
     loading,
     
     // Methods
     fetchCMSData,
-    fetchAllCategoryBanners,
+    // fetchAllCategoryBanners,
     createBanner,
     updateBanner,
     deleteBanner,
-    addFeaturedItem,
-    removeFeaturedItem,
-    updateFooterContent,
-    createPageBanner,
-    createPopup,
-    updatePopup,
-    updateThemeSetting,
-    uploadImage,
-    fetchCategoryBanners,
-    createCategoryBanner,
-    updateCategoryBanner,
-    deleteCategoryBanner,
-    createCategory,
-    updateCategory,
-    deleteCategory,
+    // addFeaturedItem,
+    // removeFeaturedItem,
+    // updateFooterContent,
+    // createPageBanner,
+    // createPopup,
+    // updatePopup,
+    // updateThemeSetting,
+    // uploadImage,
+    // fetchCategoryBanners,
+    // createCategoryBanner,
+    // updateCategoryBanner,
+    // deleteCategoryBanner,
+    // createCategory,
+    // updateCategory,
+    // deleteCategory,
   };
 };

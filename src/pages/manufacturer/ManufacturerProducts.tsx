@@ -8,6 +8,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Checkbox } from '@/components/ui/checkbox';
+import { Switch } from '@/components/ui/switch';
+import { toast } from '@/hooks/use-toast';
 import { 
   Plus, 
   Search, 
@@ -21,15 +23,18 @@ import {
   Filter,
   CheckCircle,
   XCircle,
-  Clock
+  Clock,
+  Eye
 } from 'lucide-react';
-import { useManufacturerProducts } from '@/hooks/useManufacturerProducts';
+import { useProducts } from '@/hooks/useProducts';
+import { Product } from '@/services';
 import { BulkPriceUpdateModal } from '@/components/products/BulkPriceUpdateModal';
 import { InventorySyncModal } from '@/components/products/InventorySyncModal';
 import { CategoryManagementModal } from '@/components/products/CategoryManagementModal';
 import { BulkUploadModal } from '@/components/products/BulkUploadModal';
 import { ProductFormModal } from '@/components/products/ProductFormModal';
 import { ManufacturerProductEditModal } from '@/components/products/ManufacturerProductEditModal';
+import { ProductViewModal } from '@/components/products/ProductViewModal';
 import { ProductDeletionManager } from '@/components/manufacturer/ProductDeletionManager';
 
 const ManufacturerProducts = () => {
@@ -45,14 +50,17 @@ const ManufacturerProducts = () => {
   const [bulkUploadModalOpen, setBulkUploadModalOpen] = useState(false);
   const [addProductModalOpen, setAddProductModalOpen] = useState(false);
   const [editProductModalOpen, setEditProductModalOpen] = useState(false);
-  const [selectedProduct, setSelectedProduct] = useState<any>(null);
+  const [viewProductModalOpen, setViewProductModalOpen] = useState(false);
+  const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
 
   const {
     products,
     categories,
     loading,
     bulkUpdatePrices,
+    bulkUpdateIndividualPrices,
     bulkUpdateStock,
+    bulkUpdateIndividualStock,
     updateQCStatus,
     updateProduct,
     deleteProduct,
@@ -61,13 +69,13 @@ const ManufacturerProducts = () => {
     updateCategory,
     deleteCategory,
     fetchProducts,
-  } = useManufacturerProducts();
+  } = useProducts();
 
   const handleProductsRefresh = () => {
     fetchProducts();
   };
 
-  const handleEditProduct = (product: any) => {
+  const handleEditProduct = (product: Product) => {
     console.log('Editing product:', product);
     setSelectedProduct({ ...product }); // Create a copy to avoid reference issues
     setEditProductModalOpen(true);
@@ -78,25 +86,47 @@ const ManufacturerProducts = () => {
     setSelectedProduct(null);
   };
 
+  const handleViewProduct = (product: Product) => {
+    setSelectedProduct(product);
+    setViewProductModalOpen(true);
+  };
+
   const handleDeleteProduct = async (productId: string) => {
     if (window.confirm('Are you sure you want to delete this product?')) {
       await deleteProduct(productId);
     }
   };
 
-  const getStatusBadge = (product: any) => {
-    if (product.stock_quantity === 0) {
+  const handleToggleActive = async (product: Product, isActive: boolean) => {
+    try {
+      await updateProduct(product.id, { isActive });
+      toast({
+        title: "Success",
+        description: `Product ${isActive ? 'activated' : 'deactivated'} successfully`,
+      });
+    } catch (error) {
+      console.error('Error toggling product status:', error);
+      toast({
+        title: "Error",
+        description: "Failed to update product status",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const getStatusBadge = (product: Product) => {
+    if (product.stockQuantity === 0) {
       return <Badge variant="destructive">Out of Stock</Badge>;
-    } else if (product.stock_quantity < 50) {
+    } else if (product.stockQuantity < 50) {
       return <Badge variant="outline" className="text-yellow-600">Low Stock</Badge>;
-    } else if (product.is_active) {
+    } else if (product.isActive) {
       return <Badge variant="default" className="bg-green-100 text-green-800">Active</Badge>;
     } else {
       return <Badge variant="outline">Inactive</Badge>;
     }
   };
 
-  const getQCBadge = (qc_status: string) => {
+  const getQCBadge = (qc_status: 'passed' | 'rejected' | 'pending') => {
     switch (qc_status) {
       case 'passed':
         return <Badge variant="default" className="bg-green-100 text-green-800">
@@ -138,11 +168,11 @@ const ManufacturerProducts = () => {
       (product.sku && product.sku.toLowerCase().includes(searchTerm.toLowerCase()));
     
     const matchesStatus = statusFilter === 'all' || 
-      (statusFilter === 'active' && product.is_active && product.stock_quantity > 0) ||
-      (statusFilter === 'low_stock' && product.stock_quantity > 0 && product.stock_quantity < 50) ||
-      (statusFilter === 'out_of_stock' && product.stock_quantity === 0);
+      (statusFilter === 'active' && product.isActive && product.stockQuantity > 0) ||
+      (statusFilter === 'low_stock' && product.stockQuantity > 0 && product.stockQuantity < 50) ||
+      (statusFilter === 'out_of_stock' && product.stockQuantity === 0);
     
-    const matchesQC = qcFilter === 'all' || product.qc_status === qcFilter;
+    const matchesQC = qcFilter === 'all' || product.qcStatus === qcFilter;
     
     return matchesSearch && matchesStatus && matchesQC;
   });
@@ -176,7 +206,7 @@ const ManufacturerProducts = () => {
         <TabsList>
           <TabsTrigger value="products">Products</TabsTrigger>
           <TabsTrigger value="bulk">Bulk Operations</TabsTrigger>
-          <TabsTrigger value="manage">Manage Products</TabsTrigger>
+          {/* <TabsTrigger value="manage">Manage Products</TabsTrigger> */}
         </TabsList>
 
         <TabsContent value="products" className="space-y-4">
@@ -256,19 +286,20 @@ const ManufacturerProducts = () => {
                       <TableHead>Price</TableHead>
                       <TableHead>QC Status</TableHead>
                       <TableHead>Status</TableHead>
+                      <TableHead>Active</TableHead>
                       <TableHead>Actions</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
                     {loading ? (
                       <TableRow>
-                        <TableCell colSpan={8} className="text-center py-8">
+                        <TableCell colSpan={9} className="text-center py-8">
                           Loading products...
                         </TableCell>
                       </TableRow>
                     ) : filteredProducts.length === 0 ? (
                       <TableRow>
-                        <TableCell colSpan={8} className="text-center py-8 text-muted-foreground">
+                        <TableCell colSpan={9} className="text-center py-8 text-muted-foreground">
                           No products found
                         </TableCell>
                       </TableRow>
@@ -284,16 +315,29 @@ const ManufacturerProducts = () => {
                           <TableCell>
                             <div>
                               <p className="font-medium">{product.name}</p>
-                              <p className="text-sm text-muted-foreground">{product.category}</p>
+                              <p className="text-sm text-muted-foreground">{product.category?.name}</p>
                             </div>
                           </TableCell>
                           <TableCell className="font-mono text-sm">{product.sku || 'N/A'}</TableCell>
-                          <TableCell>{product.stock_quantity} units</TableCell>
+                          <TableCell>{product.stockQuantity} units</TableCell>
                           <TableCell>${product.price}</TableCell>
-                          <TableCell>{getQCBadge(product.qc_status)}</TableCell>
+                          <TableCell>{getQCBadge(product.qcStatus as 'passed' | 'rejected' | 'pending')}</TableCell>
                           <TableCell>{getStatusBadge(product)}</TableCell>
                           <TableCell>
+                            <Switch
+                              checked={product.isActive}
+                              onCheckedChange={(checked) => handleToggleActive(product, checked)}
+                            />
+                          </TableCell>
+                          <TableCell>
                             <div className="flex space-x-2">
+                              <Button 
+                                variant="outline" 
+                                size="sm"
+                                onClick={() => handleViewProduct(product)}
+                              >
+                                <Eye className="h-4 w-4" />
+                              </Button>
                               <Button 
                                 variant="outline" 
                                 size="sm"
@@ -350,9 +394,9 @@ const ManufacturerProducts = () => {
                 </Card>
                 <Card>
                   <CardHeader>
-                    <CardTitle className="text-lg">Inventory Sync</CardTitle>
+                    <CardTitle className="text-lg">Bulk Stock Update</CardTitle>
                     <CardDescription>
-                      Sync stock levels across distribution points
+                      Update stock levels for multiple products at once
                     </CardDescription>
                   </CardHeader>
                   <CardContent>
@@ -362,7 +406,7 @@ const ManufacturerProducts = () => {
                       onClick={() => setInventorySyncModalOpen(true)}
                     >
                       <BarChart3 className="mr-2 h-4 w-4" />
-                      Sync Stock
+                      Update Stock
                     </Button>
                   </CardContent>
                 </Card>
@@ -371,9 +415,9 @@ const ManufacturerProducts = () => {
           </Card>
         </TabsContent>
 
-        <TabsContent value="manage">
+        {/* <TabsContent value="manage">
           <ProductDeletionManager />
-        </TabsContent>
+        </TabsContent> */}
 
       </Tabs>
 
@@ -382,14 +426,14 @@ const ManufacturerProducts = () => {
         isOpen={bulkPriceModalOpen}
         onClose={() => setBulkPriceModalOpen(false)}
         products={products}
-        onUpdate={bulkUpdatePrices}
+        onUpdate={bulkUpdateIndividualPrices}
       />
 
       <InventorySyncModal
         isOpen={inventorySyncModalOpen}
         onClose={() => setInventorySyncModalOpen(false)}
         products={products}
-        onUpdate={bulkUpdateStock}
+        onUpdate={bulkUpdateIndividualStock}
       />
 
 
@@ -411,6 +455,12 @@ const ManufacturerProducts = () => {
         onOpenChange={handleCloseEditModal}
         onUpdate={updateProduct}
         onProductUpdated={handleProductsRefresh}
+      />
+
+      <ProductViewModal
+        open={viewProductModalOpen}
+        onOpenChange={setViewProductModalOpen}
+        product={selectedProduct}
       />
     </div>
   );

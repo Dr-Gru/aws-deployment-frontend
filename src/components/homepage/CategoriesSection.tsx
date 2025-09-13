@@ -16,11 +16,14 @@ import { useServices } from '@/hooks/useServices';
 import { useProducts } from '@/hooks/useProducts';
 
 export const CategoriesSection = () => {
-  const { categories, loading } = useCMS();
-  const { categories: serviceCategories } = useServiceCategories();
-  const { categories: productCategories } = useProductCategories();
+  // const { categories, loading } = useCMS();
+  const { categories: serviceCategoriesToShow, loading } = useServiceCategories();
+  const { categories: productCategoriesToShow } = useProductCategories();
   const { services } = useServices();
   const { products } = useProducts();
+
+  console.log('serviceCategories', serviceCategoriesToShow);
+  console.log('productCategories', productCategoriesToShow);
 
   // Helper function to get category info and provider count
   const getCategoryInfo = (category: any) => {
@@ -43,31 +46,31 @@ export const CategoriesSection = () => {
     }
   };
   
-  const serviceCategoriesToShow = categories
-    .filter(cat => cat.category_type === 'service' && cat.is_active)
-    .sort((a, b) => a.position - b.position)
-    .map(cat => {
-      const { categoryName, providerCount, slug } = getCategoryInfo(cat);
-      return {
-        name: categoryName,
-        image: cat.image_url,
-        href: `/category/${slug}`,
-        count: `${providerCount}+ provider${providerCount !== 1 ? 's' : ''}`
-      };
-    });
+  // const serviceCategoriesToShow = categories
+  //   .filter(cat => cat.category_type === 'service' && cat.is_active)
+  //   .sort((a, b) => a.position - b.position)
+  //   .map(cat => {
+  //     const { categoryName, providerCount, slug } = getCategoryInfo(cat);
+  //     return {
+  //       name: categoryName,
+  //       image: cat.image_url,
+  //       href: `/category/${slug}`,
+  //       count: `${providerCount}+ provider${providerCount !== 1 ? 's' : ''}`
+  //     };
+  //   });
 
-  const productCategoriesToShow = categories
-    .filter(cat => cat.category_type === 'product' && cat.is_active)
-    .sort((a, b) => a.position - b.position)
-    .map(cat => {
-      const { categoryName, providerCount, slug } = getCategoryInfo(cat);
-      return {
-        name: categoryName,
-        image: cat.image_url,
-        href: `/category/${slug}`,
-        count: `${providerCount}+ product${providerCount !== 1 ? 's' : ''}`
-      };
-    });
+  // const productCategoriesToShow = categories
+  //   .filter(cat => cat.category_type === 'product' && cat.is_active)
+  //   .sort((a, b) => a.position - b.position)
+  //   .map(cat => {
+  //     const { categoryName, providerCount, slug } = getCategoryInfo(cat);
+  //     return {
+  //       name: categoryName,
+  //       image: cat.image_url,
+  //       href: `/category/${slug}`,
+  //       count: `${providerCount}+ product${providerCount !== 1 ? 's' : ''}`
+  //     };
+  //   });
 
   const CategoryCard = ({ category }: { category: any }) => (
     <Link to={category.href}>
@@ -75,7 +78,7 @@ export const CategoriesSection = () => {
         <CardContent className="p-0">
           <div className="relative h-40 overflow-hidden">
             <img 
-              src={category.image} 
+              src={category.imageUrl} 
               alt={category.name}
               className="w-full h-full object-cover transition-transform group-hover:scale-110"
             />

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useCallback } from 'react';
 import { DynamicLogo } from '@/components/branding/DynamicLogo';
 import { SearchBar } from './SearchBar';
 import { Button } from '@/components/ui/button';
@@ -20,18 +20,18 @@ export const MainHeader: React.FC = () => {
   const { user, signOut } = useAuth();
   const { totalItems } = useCart();
 
-  const getInitials = (name: string) => {
+  const getInitials = useCallback((name: string) => {
     return name
       .split(' ')
       .map(word => word[0])
       .join('')
       .toUpperCase()
       .slice(0, 2);
-  };
+  }, []);
 
-  const handleLogout = () => {
+  const handleLogout = useCallback(() => {
     signOut();
-  };
+  }, [signOut]);
 
   return (
     <header className="sticky top-0 z-50 w-full bg-background border-b border-border">
@@ -78,7 +78,7 @@ export const MainHeader: React.FC = () => {
                     <Avatar className="h-8 w-8">
                       <AvatarImage src={user.user_metadata?.avatar_url} />
                       <AvatarFallback className="text-xs">
-                        {getInitials(user.user_metadata?.full_name || user.email || 'U')}
+                        {getInitials(user.fullName || user.email || 'U')}
                       </AvatarFallback>
                     </Avatar>
                   </Button>
@@ -87,7 +87,7 @@ export const MainHeader: React.FC = () => {
                   <div className="flex items-center justify-start gap-2 p-2">
                     <div className="flex flex-col space-y-1 leading-none">
                       <p className="font-medium text-sm">
-                        {user.user_metadata?.full_name || 'User'}
+                        {user.fullName || 'User'}
                       </p>
                       <p className="w-[200px] truncate text-xs text-muted-foreground">
                         {user.email}

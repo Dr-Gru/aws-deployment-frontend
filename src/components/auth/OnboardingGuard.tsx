@@ -34,7 +34,7 @@ export const OnboardingGuard = ({ children }: OnboardingGuardProps) => {
     loading,
     userProfile: !!userProfile,
     role: userProfile?.role,
-    onboarding_status: userProfile?.onboarding_status,
+    onboardingStatus: userProfile?.onboardingStatus,
     isBusinessUser,
     isOnboardingPage
   });
@@ -74,7 +74,7 @@ export const OnboardingGuard = ({ children }: OnboardingGuardProps) => {
   );
 
   // If business user is on onboarding page but already approved, redirect to dashboard
-  if (isBusinessUser && userProfile.onboarding_status === 'approved' && isOnboardingPage) {
+  if (isBusinessUser && userProfile.onboardingStatus === 'approved' && isOnboardingPage) {
     return <Navigate to="/dashboard" replace />;
   }
 
@@ -82,10 +82,10 @@ export const OnboardingGuard = ({ children }: OnboardingGuardProps) => {
   // Business users MUST have EXPLICITLY approved status for protected routes
   if (isBusinessUser && isOnProtectedRoute) {
     // STRICT CHECK: Only allow if status is EXACTLY 'approved'
-    if (userProfile.onboarding_status !== 'approved') {
+    if (userProfile.onboardingStatus !== 'approved') {
       console.log('🚫 BLOCKING ACCESS: Business user without approved status', {
         role: userProfile.role,
-        status: userProfile.onboarding_status,
+        status: userProfile.onboardingStatus,
         route: location.pathname
       });
       return <Navigate to="/onboarding" replace />;
@@ -94,7 +94,7 @@ export const OnboardingGuard = ({ children }: OnboardingGuardProps) => {
     // Additional verification log for approved access
     console.log('✅ ALLOWING ACCESS: Business user with approved status', {
       role: userProfile.role,
-      status: userProfile.onboarding_status,
+      status: userProfile.onboardingStatus,
       route: location.pathname
     });
   }

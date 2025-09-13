@@ -8,7 +8,8 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { StaffCard } from "./StaffCard";
 import { StaffForm } from "./StaffForm";
-import { useStaff, Staff } from "@/hooks/useStaff";
+import { useStaff } from "@/hooks/useStaff";
+import { Staff } from "@/services/servicesService";
 import { useAuth } from "@/contexts/AuthContext";
 import { Search, Plus, Users } from "lucide-react";
 
@@ -81,6 +82,7 @@ export const StaffList = ({ showTitle = true, vendorId }: StaffListProps) => {
   const handleStaffSuccess = () => {
     setShowStaffDialog(false);
     setSelectedStaff(null);
+    fetchStaff(vendorId || user?.id);
   };
 
   if (loading) {
@@ -189,7 +191,7 @@ export const StaffList = ({ showTitle = true, vendorId }: StaffListProps) => {
 
       {/* Staff Form Dialog */}
       <Dialog open={showStaffDialog} onOpenChange={setShowStaffDialog}>
-        <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
+        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>
               {selectedStaff ? 'Edit Staff Member' : 'Add Staff Member'}
