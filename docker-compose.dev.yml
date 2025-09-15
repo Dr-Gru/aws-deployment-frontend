@@ -1,0 +1,72 @@
+version: '3.8'
+
+services:
+  # PostgreSQL Database
+  postgres:
+    image: postgres:15-alpine
+    container_name: urembo-hub-postgres-dev
+    environment:
+      POSTGRES_DB: urembo_hub_dev
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_dev_data:/var/lib/postgresql/data
+    networks:
+      - urembo-hub-dev-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Backend API (Development)
+  backend:
+    build:
+      context: ./urembo-hub-api
+      dockerfile: Dockerfile.dev
+    container_name: urembo-hub-backend-dev
+    environment:
+      NODE_ENV: development
+      PORT: 3000
+      DATABASE_URL: postgresql://postgres:postgres@postgres:5432/urembo_hub_dev
+      JWT_SECRET: dev_jwt_secret_key
+    ports:
+      - "3000:3000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - urembo-hub-dev-network
+    volumes:
+      - ./urembo-hub-api:/app
+      - /app/node_modules
+    restart: unless-stopped
+    command: npm run start:dev
+
+  # Frontend (Development)
+  frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile.dev
+    container_name: urembo-hub-frontend-dev
+    ports:
+      - "8080:8080"
+    depends_on:
+      - backend
+    networks:
+      - urembo-hub-dev-network
+    volumes:
+      - .:/app
+      - /app/node_modules
+    restart: unless-stopped
+    command: npm run dev
+
+volumes:
+  postgres_dev_data:
+
+networks:
+  urembo-hub-dev-network:
+    driver: bridge
+

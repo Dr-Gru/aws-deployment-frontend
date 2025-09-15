@@ -1,0 +1,45 @@
+name: Docker and Server Deploys
+
+on:
+  push:
+    branches:
+      - main  
+  pull_request:
+    branches:
+      - main  
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v3
+
+      - name: Log in to Docker Hub
+        uses: docker/login-action@v2
+        with:
+          username: levyvyle
+          password: ${{ secrets.DOCKER_HUB_TOKEN }}
+
+      - name: Build and Push Docker image
+        uses: docker/build-push-action@v4
+        with:
+          context: .
+          push: true
+          tags: |
+            levyvyle/urembo-front:latest
+
+      - name: Deploy to Server
+        if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+        uses: appleboy/ssh-action@v0.1.6
+        with:
+          host: ${{ secrets.SERVER_HOST }}
+          username: ${{ secrets.SERVER_USER }}
+          password: ${{ secrets.SERVER_PASSWORD }}
+          script: |
+            docker stop urembo-front || true
+            docker rm urembo-front || true
+            docker rmi -f levyvyle/urembo-front:latest || true
+            docker pull levyvyle/urembo-front:latest
+            docker run -d --name urembo-front --restart unless-stopped -p 3001:80 levyvyle/urembo-front:latest
