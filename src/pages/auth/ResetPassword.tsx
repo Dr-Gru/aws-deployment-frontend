@@ -6,7 +6,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Loader2, ArrowLeft, CheckCircle } from 'lucide-react';
-import { apiClient } from '@/services/apiClient';
+import { apiClient } from '@/lib/api';
 
 interface ResetPasswordFormData {
   email: string;
