@@ -22,6 +22,8 @@ export const BannerManager = () => {
     mobileImageUrl: '',
     ctaText: '',
     ctaLink: '',
+    secondaryCtaText: '',
+    secondaryCtaLink: '',
     position: 0,
     isActive: true
   });
@@ -34,6 +36,8 @@ export const BannerManager = () => {
       mobileImageUrl: '',
       ctaText: '',
       ctaLink: '',
+      secondaryCtaText: '',
+      secondaryCtaLink: '',
       position: 0,
       isActive: true
     });
@@ -48,6 +52,8 @@ export const BannerManager = () => {
       mobileImageUrl: banner.mobileImageUrl || '',
       ctaText: banner.ctaText || '',
       ctaLink: banner.ctaLink || '',
+      secondaryCtaText: (banner as any).secondaryCtaText || '',
+      secondaryCtaLink: (banner as any).secondaryCtaLink || '',
       position: banner.position,
       isActive: banner.isActive
     });
@@ -203,6 +209,24 @@ export const BannerManager = () => {
                     placeholder="/products"
                   />
                 </div>
+                <div className="space-y-2">
+                  <Label htmlFor="secondary-cta-text">Secondary CTA Text</Label>
+                  <Input
+                    id="secondary-cta-text"
+                    value={formData.secondaryCtaText}
+                    onChange={(e) => setFormData(prev => ({ ...prev, secondaryCtaText: e.target.value }))}
+                    placeholder="Book A Service"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="secondary-cta-link">Secondary CTA Link</Label>
+                  <Input
+                    id="secondary-cta-link"
+                    value={formData.secondaryCtaLink}
+                    onChange={(e) => setFormData(prev => ({ ...prev, secondaryCtaLink: e.target.value }))}
+                    placeholder="/services"
+                  />
+                </div>
               </div>
 
               <div className="flex items-center space-x-2">
@@ -272,9 +296,18 @@ export const BannerManager = () => {
                       {banner.ctaText && (
                         <div className="flex items-center gap-2 text-sm">
                           <ExternalLink className="h-3 w-3" />
-                          <span>{banner.ctaText}</span>
+                          <span className="font-medium">{banner.ctaText}</span>
                           {banner.ctaLink && (
                             <span className="text-muted-foreground">→ {banner.ctaLink}</span>
+                          )}
+                        </div>
+                      )}
+                      {(banner as any).secondaryCtaText && (
+                        <div className="flex items-center gap-2 text-sm">
+                          <ExternalLink className="h-3 w-3" />
+                          <span className="font-medium">{(banner as any).secondaryCtaText}</span>
+                          {(banner as any).secondaryCtaLink && (
+                            <span className="text-muted-foreground">→ {(banner as any).secondaryCtaLink}</span>
                           )}
                         </div>
                       )}

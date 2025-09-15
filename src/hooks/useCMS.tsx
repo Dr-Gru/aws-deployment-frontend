@@ -50,10 +50,10 @@ export type {
 
 export const useCMS = () => {
   const [banners, setBanners] = useState<CMSBanner[]>([]);
-  // const [featuredItems, setFeaturedItems] = useState<CMSFeaturedItem[]>([]);
+  const [featuredItems, setFeaturedItems] = useState<CMSFeaturedItem[]>([]);
   const [footerContent, setFooterContent] = useState<CMSFooterContent[]>([]);
-  // const [pageBanners, setPageBanners] = useState<CMSPageBanner[]>([]);
-  // const [popups, setPopups] = useState<CMSPopup[]>([]);
+  const [pageBanners, setPageBanners] = useState<CMSPageBanner[]>([]);
+  const [popups, setPopups] = useState<CMSPopup[]>([]);
   const [themeSettings, setThemeSettings] = useState<CMSThemeSetting[]>([]);
   const [categoryBanners, setCategoryBanners] = useState<CMSCategoryBanner[]>([]);
   const [categories, setCategories] = useState<CMSCategory[]>([]);
@@ -72,10 +72,10 @@ export const useCMS = () => {
       
       if (response.success) {
         setBanners(response.data.banners || []);
-        // setFeaturedItems(response.data.featuredItems || []);
+        setFeaturedItems(response.data.featuredItems || []);
         setFooterContent(response.data.footerContent || []);
-        // setPageBanners(response.data.pageBanners || []);
-        // setPopups(response.data.popups || []);
+        setPageBanners(response.data.pageBanners || []);
+        setPopups(response.data.popups || []);
         setThemeSettings(response.data.themeSettings || []);
         setCategories(response.data.categories || []);
         setCategoryBanners(response.data.categoryBanners || []);
@@ -576,10 +576,10 @@ export const useCMS = () => {
   return {
     // Data
     banners,
-    // featuredItems,
+    featuredItems,
     footerContent,
-    // pageBanners,
-    // popups,
+    pageBanners,
+    popups,
     themeSettings,
     categoryBanners,
     categories,

@@ -60,7 +60,7 @@ const BORDER_RADIUS_PRESETS = [
 ];
 
 export const EnhancedThemeManager = () => {
-  const { themeSettings, updateThemeSetting } = useCMS();
+  const { themeSettings, updateThemeSetting, loading } = useCMS();
   const { currencies, loading: currenciesLoading } = useCurrencies();
   const { updateSetting: updateCMSSetting, getSetting } = useCMSSettings();
   const { refreshCurrency } = useCurrency();
@@ -80,6 +80,7 @@ export const EnhancedThemeManager = () => {
     
     // Handle other settings from cms_theme_settings
     if (changes[key]) return changes[key];
+    if (!themeSettings || !Array.isArray(themeSettings)) return '';
     const setting = themeSettings.find(s => s.setting_key === key);
     return setting?.setting_value || '';
   };
@@ -250,6 +251,14 @@ export const EnhancedThemeManager = () => {
   };
 
   const hasUnsavedChanges = Object.keys(changes).length > 0;
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center h-64">
+        <div className="animate-pulse text-muted-foreground">Loading theme settings...</div>
+      </div>
+    );
+  }
 
   const renderColorPicker = (key: string, label: string, description?: string) => (
     <div className="space-y-2">
@@ -480,7 +489,7 @@ export const EnhancedThemeManager = () => {
             </CardHeader>
             <CardContent>
               <div className="grid gap-3 md:grid-cols-3">
-                {themeSettings.map((setting) => (
+                {themeSettings && themeSettings.length > 0 ? themeSettings.map((setting) => (
                   <div key={setting.id} className="flex items-center justify-between p-3 border rounded-lg">
                     <div className="flex-1">
                       <h4 className="font-medium text-sm">{setting.setting_key.replace(/_/g, ' ')}</h4>
@@ -497,7 +506,11 @@ export const EnhancedThemeManager = () => {
                       </Badge>
                     )}
                   </div>
-                ))}
+                )) : (
+                  <div className="col-span-3 text-center py-8">
+                    <p className="text-muted-foreground">No theme settings found</p>
+                  </div>
+                )}
               </div>
             </CardContent>
           </Card>

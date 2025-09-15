@@ -17,7 +17,7 @@ interface ItemOption {
 }
 
 export const FeaturedItemsManager = () => {
-  const { featuredItems, addFeaturedItem, removeFeaturedItem } = useCMS();
+  const { featuredItems, addFeaturedItem, removeFeaturedItem, loading } = useCMS();
   const { products } = useProducts();
   const { services } = useServices();
   const [isDialogOpen, setIsDialogOpen] = useState(false);
@@ -128,6 +128,14 @@ export const FeaturedItemsManager = () => {
     acc[item.item_type].push(item);
     return acc;
   }, {} as Record<string, CMSFeaturedItem[]>);
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center h-64">
+        <div className="animate-pulse text-muted-foreground">Loading featured items...</div>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">

@@ -29,7 +29,7 @@ const TARGET_PAGES = [
 ];
 
 export const PopupManager = () => {
-  const { popups, createPopup, updatePopup } = useCMS();
+  const { popups, createPopup, updatePopup, loading } = useCMS();
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [editingPopup, setEditingPopup] = useState<CMSPopup | null>(null);
   const [formData, setFormData] = useState({
@@ -133,6 +133,14 @@ export const PopupManager = () => {
     
     return { label: 'Active', variant: 'default' as const };
   };
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center h-64">
+        <div className="animate-pulse text-muted-foreground">Loading popups...</div>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">
