@@ -3,10 +3,10 @@ name: Docker and Server Deploys
 on:
   push:
     branches:
-      - main  
+      - nest=client  
   pull_request:
     branches:
-      - main  
+      - nest=client  
 
 jobs:
   build-and-deploy:
@@ -31,7 +31,7 @@ jobs:
             levyvyle/urembo-front:latest
 
       - name: Deploy to Server
-        if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+        if: github.ref == 'refs/heads/nest=client' && github.event_name == 'push'
         uses: appleboy/ssh-action@v0.1.6
         with:
           host: ${{ secrets.SERVER_HOST }}
