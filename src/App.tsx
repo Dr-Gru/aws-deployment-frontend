@@ -18,6 +18,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import Index from "./pages/Index";
 import Auth from "./pages/Auth";
 import Onboarding from "./pages/Onboarding";
+import ResetPassword from "./pages/auth/ResetPassword";
 import Dashboard from "./pages/Dashboard";
 import Browse from "./pages/client/Browse";
 import Shop from "./pages/Shop";
@@ -105,6 +106,7 @@ const AppContent = () => {
                     <Onboarding />
                   </AuthenticatedLayout>
                 } />
+                <Route path="/reset-password" element={<ResetPassword />} />
                 
                 <Route path="/shop" element={
                   user ? (
