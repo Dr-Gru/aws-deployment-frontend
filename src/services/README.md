@@ -156,7 +156,7 @@ Most endpoints support pagination parameters:
 
 Ensure the following environment variable is set:
 ```env
-VITE_API_BASE_URL=https://stg.urembohub.com/api
+VITE_API_BASE_URL=https://urembo.miniroot.co.ke/api
 ```
 
 ## Testing
