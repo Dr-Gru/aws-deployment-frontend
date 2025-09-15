@@ -17,6 +17,7 @@ import {
   Truck
 } from 'lucide-react';
 import { useEnhancedOrders } from '@/hooks/useEnhancedOrders';
+import { ordersService } from '@/services/ordersService';
 import {
   Dialog,
   DialogContent,

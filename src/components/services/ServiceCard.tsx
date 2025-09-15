@@ -5,6 +5,7 @@ import { Service } from "@/hooks/useServices";
 import { ReviewSummary } from "@/components/reviews/ReviewSummary";
 import { useGlobalCurrency } from "@/hooks/useGlobalCurrency";
 import { useNavigate } from "react-router-dom";
+import { LikeButton } from "@/components/ui/LikeButton";
 
 interface ServiceCardProps {
   service: Service;
@@ -21,7 +22,7 @@ export const ServiceCard = ({ service }: ServiceCardProps) => {
     <Card className="transition-shadow cursor-pointer" onClick={handleClick}>
       <CardHeader className="pb-4">
         {service.image_url && (
-          <div className="w-full h-32 bg-muted rounded-md mb-4 overflow-hidden">
+          <div className="w-full h-32 bg-muted rounded-md mb-4 overflow-hidden relative">
             <img 
               src={service.image_url} 
               alt={service.name}
@@ -30,6 +31,13 @@ export const ServiceCard = ({ service }: ServiceCardProps) => {
                 e.currentTarget.style.display = 'none';
               }}
             />
+            <div className="absolute top-2 right-2">
+              <LikeButton 
+                itemId={service.id} 
+                itemType="service" 
+                size="sm"
+              />
+            </div>
           </div>
         )}
         <div className="flex items-start justify-between">

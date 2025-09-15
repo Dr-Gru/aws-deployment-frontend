@@ -21,20 +21,18 @@ import { useCMS } from '@/hooks/useCMS';
 // import { useFlashSales } from '@/hooks/useFlashSales';
 // import { useFlashSaleRequests } from '@/hooks/useFlashSaleRequests';
 import { BannerManager } from './cms/BannerManager';
+import { CategoryBannerManager } from './cms/CategoryBannerManager';
 import { FeaturedItemsManager } from './cms/FeaturedItemsManager';
+import { PartnerSectionManager } from './cms/PartnerSectionManager';
+import { PromotionalCardsManager } from './cms/PromotionalCardsManager';
+import { ProductsServicesManager } from './cms/ProductsServicesManager';
 import { FooterManager } from './cms/FooterManager';
 import { PageBannerManager } from './cms/PageBannerManager';
 import { PagesManager } from './cms/PagesManager';
 import { PopupManager } from './cms/PopupManager';
+import { CheckoutSettingsManager } from './cms/CheckoutSettingsManager';
 import { EnhancedThemeManager } from './cms/EnhancedThemeManager';
 import { OnboardingManager } from './cms/OnboardingManager';
-import { ProductsServicesManager } from './cms/ProductsServicesManager';
-import { CheckoutSettingsManager } from './cms/CheckoutSettingsManager';
-import { PartnerSectionManager } from './cms/PartnerSectionManager';
-import { CategoryBannerManager } from './cms/CategoryBannerManager';
-import { PromotionalCardsManager } from './cms/PromotionalCardsManager';
-import { CurrencyManagement } from './CurrencyManagement';
-import { FlashSaleManager } from './FlashSaleManager';
 
 export const CMSDashboard = () => {
   const cmsData = useCMS();
@@ -62,7 +60,7 @@ export const CMSDashboard = () => {
   }, []);
 
   const stats = useMemo(() => ({
-    activeBanners: banners.filter(b => b.is_active).length,
+    activeBanners: banners.filter(b => b.isActive).length,
     // totalFeatured: featuredItems.filter(f => f.is_active).length,
     // footerSections: footerContent.filter(f => f.is_active).length,
     // activePopups: popups.filter(p => p.is_active).length,
@@ -394,7 +392,7 @@ export const CMSDashboard = () => {
           </Tabs>
         </TabsContent>
 
-        {/* <TabsContent value="featured" className="space-y-6">
+        <TabsContent value="featured" className="space-y-6">
           <FeaturedItemsManager />
           <PartnerSectionManager />
         </TabsContent>
@@ -443,7 +441,9 @@ export const CMSDashboard = () => {
         </TabsContent>
 
         <TabsContent value="currency" className="space-y-6">
-          <CurrencyManagement />
+          <div className="text-center py-8">
+            <p className="text-muted-foreground">Currency Management - Coming Soon</p>
+          </div>
         </TabsContent>
 
         <TabsContent value="onboarding" className="space-y-6">
@@ -451,12 +451,14 @@ export const CMSDashboard = () => {
         </TabsContent>
 
         <TabsContent value="flash-sales" className="space-y-6">
-          <FlashSaleManager />
+          <div className="text-center py-8">
+            <p className="text-muted-foreground">Flash Sales Management - Coming Soon</p>
+          </div>
         </TabsContent>
 
         <TabsContent value="theme" className="space-y-6">
           <EnhancedThemeManager />
-        </TabsContent> */}
+        </TabsContent>
       </Tabs>
     </div>
   );

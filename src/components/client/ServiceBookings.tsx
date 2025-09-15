@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { supabase } from '@/integrations/supabase/client';
+import { appointmentsService } from '@/services/appointmentsService';
 import { useAuth } from '@/contexts/AuthContext';
 import { format, isToday, isTomorrow, isThisWeek } from 'date-fns';
 import { Calendar, Clock, User, DollarSign, Star } from 'lucide-react';
@@ -48,41 +48,42 @@ export const ServiceBookings = () => {
     if (!user) return;
 
     try {
-      // First get orders for this user
-      const { data: ordersData, error: ordersError } = await supabase
-        .from('orders')
-        .select('id')
-        .eq('user_id', user.id);
+      // Use backend API to fetch appointments
+      const response = await appointmentsService.getUserAppointments();
 
-      if (ordersError) throw ordersError;
-
-      const orderIds = ordersData?.map(order => order.id) || [];
-
-      if (orderIds.length > 0) {
-        const { data: appointmentsData, error: appointmentsError } = await supabase
-          .from('service_appointments')
-          .select(`
-            *,
-            services (
-              name,
-              description
-            ),
-            staff:staff (
-              name
-            ),
-            profiles:vendor_id (
-              business_name,
-              full_name
-            )
-          `)
-          .in('order_id', orderIds)
-          .order('appointment_date', { ascending: true });
-
-        if (appointmentsError) throw appointmentsError;
-        setBookings((appointmentsData || []) as any);
-      } else {
-        setBookings([]);
+      if (!response.success) {
+        throw new Error(response.error || 'Failed to fetch appointments');
       }
+
+      // Transform data to match frontend interface
+      const transformedData = (response.data || []).map((appointment: any) => ({
+        id: appointment.id,
+        order_id: appointment.orderId || '',
+        service_id: appointment.serviceId,
+        vendor_id: appointment.vendorId,
+        staff_id: appointment.staffId,
+        appointment_date: appointment.appointmentDate,
+        duration_minutes: appointment.durationMinutes,
+        service_price: appointment.price || appointment.totalAmount,
+        currency: appointment.currency,
+        status: appointment.status,
+        notes: appointment.notes,
+        created_at: appointment.createdAt,
+        updated_at: appointment.updatedAt,
+        services: appointment.service ? {
+          name: appointment.service.name,
+          description: appointment.service.description,
+        } : null,
+        staff: appointment.staff ? {
+          name: appointment.staff.name,
+        } : null,
+        profiles: appointment.vendor ? {
+          business_name: appointment.vendor.businessName,
+          full_name: appointment.vendor.fullName,
+        } : null,
+      }));
+
+      setBookings(transformedData);
     } catch (error) {
       console.error('Error fetching service bookings:', error);
       toast({

@@ -7,6 +7,7 @@ import { Switch } from '@/components/ui/switch';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { useAuth } from '@/contexts/AuthContext';
+import { userService } from '@/services/userService';
 import { supabase } from '@/integrations/supabase/client';
 import { User, Camera, Mail, Phone, Key, Bell } from 'lucide-react';
 import { toast } from '@/hooks/use-toast';
@@ -43,17 +44,14 @@ export const ProfileSettings = () => {
 
     setLoading(true);
     try {
-      const { error } = await supabase
-        .from('profiles')
-        .update({
-          full_name: fullName,
-          phone: phone,
-          avatar_url: avatarUrl,
-        })
-        .eq('id', user.id);
+      const response = await userService.updateProfile({
+        fullName: fullName,
+        phone: phone,
+        avatarUrl: avatarUrl,
+      });
 
-      if (error) {
-        throw new Error(error.message);
+      if (!response.success) {
+        throw new Error(response.error || 'Failed to update profile');
       }
 
       toast({
@@ -93,6 +91,8 @@ export const ProfileSettings = () => {
 
     setLoading(true);
     try {
+      // For now, we'll use Supabase auth for password changes
+      // This should be replaced with backend API when password change endpoint is implemented
       const { error } = await supabase.auth.updateUser({
         password: newPassword
       });
@@ -128,6 +128,8 @@ export const ProfileSettings = () => {
 
     setLoading(true);
     try {
+      // For now, we'll use Supabase storage for avatar uploads
+      // This should be replaced with backend file upload when implemented
       const fileExt = file.name.split('.').pop();
       const fileName = `${user.id}-${Date.now()}.${fileExt}`;
       
