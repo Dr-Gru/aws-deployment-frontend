@@ -65,7 +65,8 @@ export class UserService {
 
   constructor() {
    // this.baseUrl = import.meta.env.VITE_API_BASE_URL || 'https://stg.urembohub.com/api';
-   this.baseUrl = import.meta.env.VITE_API_BASE_URL || 'http://localhost:3000/api';
+  //this.baseUrl = import.meta.env.VITE_API_BASE_URL || 'http://localhost:3000/api';
+  this.baseUrl = import.meta.env.VITE_API_BASE_URL || 'https://urembo.miniroot.co.ke/api';
   }
 
   // Get current user profile

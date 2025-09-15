@@ -42,4 +42,4 @@ jobs:
             docker rm urembo-front || true
             docker rmi -f levyvyle/urembo-front:latest || true
             docker pull levyvyle/urembo-front:latest
-            docker run -d --name urembo-front --restart unless-stopped -p 3001:80 levyvyle/urembo-front:latest
+            docker run -d --name urembo-front --restart unless-stopped -p 3001:8080 levyvyle/urembo-front:latest

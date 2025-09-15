@@ -19,10 +19,14 @@ class ApiClient {
   private baseUrl: string;
 
   constructor() {
+<<<<<<< HEAD
     //this.baseUrl = import.meta.env.VITE_API_BASE_URL || 'https://stg.urembohub.com/api';
     
     this.baseUrl = import.meta.env.VITE_API_BASE_URL || 'http://localhost:3000/api';
 
+=======
+    this.baseUrl = import.meta.env.VITE_API_BASE_URL || 'https://urembo.miniroot.co.ke/api';
+>>>>>>> a264f935d74b761a7d4ebe9cb6da3e1c2fce0d08
     
     this.axiosInstance = axios.create({
       baseURL: this.baseUrl,

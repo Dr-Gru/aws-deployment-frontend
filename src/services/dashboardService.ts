@@ -21,7 +21,9 @@ export class DashboardService {
 
   constructor() {
     //this.baseUrl = import.meta.env.VITE_API_BASE_URL || 'https://stg.urembohub.com/api';
-    this.baseUrl = import.meta.env.VITE_API_BASE_URL || 'http://localhost:3000/api';
+    //this.baseUrl = import.meta.env.VITE_API_BASE_URL || 'http://localhost:3000/api';
+    this.baseUrl = import.meta.env.VITE_API_BASE_URL || 'https://urembo.miniroot.co.ke/api';
+
   }
 
   // Admin Dashboard Methods
