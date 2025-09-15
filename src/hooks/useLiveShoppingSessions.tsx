@@ -1,31 +1,10 @@
 import { useState, useCallback } from 'react';
-import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { toast } from '@/hooks/use-toast';
+import { liveShoppingService, LiveShoppingSession, CreateLiveSessionData, UpdateLiveSessionData } from '@/services/liveShoppingService';
 
-export interface LiveShoppingSession {
-  id: string;
-  retailer_id: string;
-  title: string;
-  description?: string;
-  scheduled_start: string;
-  actual_start?: string;
-  actual_end?: string;
-  stream_url?: string;
-  product_ids?: string[];
-  max_viewers?: number;
-  status: 'scheduled' | 'live' | 'ended' | 'cancelled';
-  created_at: string;
-  updated_at: string;
-}
-
-export interface CreateLiveSessionData {
-  title: string;
-  description?: string;
-  scheduled_start: string;
-  product_ids?: string[];
-  max_viewers?: number;
-}
+// Re-export types from service for consistency
+export type { LiveShoppingSession, CreateLiveSessionData, UpdateLiveSessionData } from '@/services/liveShoppingService';
 
 export const useLiveShoppingSessions = () => {
   const [sessions, setSessions] = useState<LiveShoppingSession[]>([]);
@@ -35,32 +14,13 @@ export const useLiveShoppingSessions = () => {
   const fetchSessions = useCallback(async (retailerId?: string, status?: string) => {
     setLoading(true);
     try {
-      let query = supabase
-        .from('live_shopping_sessions')
-        .select('*')
-        .order('scheduled_start', { ascending: false });
-
-      if (retailerId) {
-        query = query.eq('retailer_id', retailerId);
+      const response = await liveShoppingService.getAllSessions(1, 100, status, retailerId);
+      
+      if (response.success) {
+        setSessions(response.data.sessions);
+      } else {
+        throw new Error(response.message || 'Failed to fetch sessions');
       }
-
-      if (status) {
-        query = query.eq('status', status);
-      }
-
-      const { data, error } = await query;
-
-      if (error) {
-        console.error('Error fetching live sessions:', error);
-        toast({
-          title: "Error",
-          description: "Failed to fetch live sessions",
-          variant: "destructive",
-        });
-        return;
-      }
-
-      setSessions((data || []) as LiveShoppingSession[]);
     } catch (error) {
       console.error('Error fetching live sessions:', error);
       toast({
@@ -84,36 +44,24 @@ export const useLiveShoppingSessions = () => {
     }
 
     try {
-      const { data, error } = await supabase
-        .from('live_shopping_sessions')
-        .insert([
-          {
-            ...sessionData,
-            retailer_id: user.id,
-            status: 'scheduled',
-          },
-        ])
-        .select()
-        .single();
-
-      if (error) {
-        console.error('Error creating live session:', error);
-        toast({
-          title: "Error",
-          description: "Failed to create live session",
-          variant: "destructive",
-        });
-        return null;
-      }
-
-      toast({
-        title: "Success",
-        description: "Live session created successfully",
+      const response = await liveShoppingService.createSession({
+        ...sessionData,
+        retailerId: user.id,
+        status: 'scheduled',
       });
 
-      // Refresh sessions list
-      await fetchSessions(user.id);
-      return data as LiveShoppingSession;
+      if (response.success) {
+        toast({
+          title: "Success",
+          description: "Live session created successfully",
+        });
+
+        // Refresh sessions list
+        await fetchSessions(user.id);
+        return response.data;
+      } else {
+        throw new Error(response.message || 'Failed to create session');
+      }
     } catch (error) {
       console.error('Error creating live session:', error);
       toast({
@@ -138,30 +86,20 @@ export const useLiveShoppingSessions = () => {
         updateData.actual_end = new Date().toISOString();
       }
 
-      const { error } = await supabase
-        .from('live_shopping_sessions')
-        .update(updateData)
-        .eq('id', sessionId)
-        .eq('retailer_id', user?.id);
+      const response = await liveShoppingService.updateSession(sessionId, updateData);
 
-      if (error) {
-        console.error('Error updating session status:', error);
+      if (response.success) {
         toast({
-          title: "Error",
-          description: "Failed to update session status",
-          variant: "destructive",
+          title: "Success",
+          description: `Session ${status === 'live' ? 'started' : status} successfully`,
         });
-        return false;
+
+        // Refresh sessions list
+        await fetchSessions(user?.id);
+        return true;
+      } else {
+        throw new Error(response.message || 'Failed to update session');
       }
-
-      toast({
-        title: "Success",
-        description: `Session ${status === 'live' ? 'started' : status} successfully`,
-      });
-
-      // Refresh sessions list
-      await fetchSessions(user?.id);
-      return true;
     } catch (error) {
       console.error('Error updating session status:', error);
       toast({
@@ -212,30 +150,20 @@ export const useLiveShoppingSessions = () => {
 
   const deleteSession = async (sessionId: string): Promise<boolean> => {
     try {
-      const { error } = await supabase
-        .from('live_shopping_sessions')
-        .delete()
-        .eq('id', sessionId)
-        .eq('retailer_id', user?.id);
+      const response = await liveShoppingService.deleteSession(sessionId);
 
-      if (error) {
-        console.error('Error deleting session:', error);
+      if (response.success) {
         toast({
-          title: "Error",
-          description: "Failed to delete session",
-          variant: "destructive",
+          title: "Success",
+          description: "Session deleted successfully",
         });
-        return false;
+
+        // Refresh sessions list
+        await fetchSessions(user?.id);
+        return true;
+      } else {
+        throw new Error(response.message || 'Failed to delete session');
       }
-
-      toast({
-        title: "Success",
-        description: "Session deleted successfully",
-      });
-
-      // Refresh sessions list
-      await fetchSessions(user?.id);
-      return true;
     } catch (error) {
       console.error('Error deleting session:', error);
       toast({
@@ -249,18 +177,14 @@ export const useLiveShoppingSessions = () => {
 
   const getLiveSessions = async (): Promise<LiveShoppingSession[]> => {
     try {
-      const { data, error } = await supabase
-        .from('live_shopping_sessions')
-        .select('*')
-        .eq('status', 'live')
-        .order('actual_start', { ascending: false });
-
-      if (error) {
-        console.error('Error fetching live sessions:', error);
+      const response = await liveShoppingService.getAllSessions(1, 100, 'live');
+      
+      if (response.success) {
+        return response.data.sessions;
+      } else {
+        console.error('Error fetching live sessions:', response.message);
         return [];
       }
-
-      return (data || []) as LiveShoppingSession[];
     } catch (error) {
       console.error('Error fetching live sessions:', error);
       return [];

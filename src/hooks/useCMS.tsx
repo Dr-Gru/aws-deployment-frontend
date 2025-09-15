@@ -51,7 +51,7 @@ export type {
 export const useCMS = () => {
   const [banners, setBanners] = useState<CMSBanner[]>([]);
   // const [featuredItems, setFeaturedItems] = useState<CMSFeaturedItem[]>([]);
-  // const [footerContent, setFooterContent] = useState<CMSFooterContent[]>([]);
+  const [footerContent, setFooterContent] = useState<CMSFooterContent[]>([]);
   // const [pageBanners, setPageBanners] = useState<CMSPageBanner[]>([]);
   // const [popups, setPopups] = useState<CMSPopup[]>([]);
   const [themeSettings, setThemeSettings] = useState<CMSThemeSetting[]>([]);
@@ -73,7 +73,7 @@ export const useCMS = () => {
       if (response.success) {
         setBanners(response.data.banners || []);
         // setFeaturedItems(response.data.featuredItems || []);
-        // setFooterContent(response.data.footerContent || []);
+        setFooterContent(response.data.footerContent || []);
         // setPageBanners(response.data.pageBanners || []);
         // setPopups(response.data.popups || []);
         setThemeSettings(response.data.themeSettings || []);
@@ -577,7 +577,7 @@ export const useCMS = () => {
     // Data
     banners,
     // featuredItems,
-    // footerContent,
+    footerContent,
     // pageBanners,
     // popups,
     themeSettings,

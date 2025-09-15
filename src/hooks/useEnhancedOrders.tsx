@@ -1,5 +1,5 @@
 import { useState, useCallback, useEffect } from 'react';
-import { supabase } from '@/integrations/supabase/client';
+import { ordersService } from '@/services/ordersService';
 import { useAuth } from '@/contexts/AuthContext';
 import { toast } from '@/hooks/use-toast';
 
@@ -49,63 +49,66 @@ export const useEnhancedOrders = () => {
 
     setLoading(true);
     try {
-      let query = supabase
-        .from('orders')
-        .select(`
-          *,
-          order_items (
-            *,
-            products (
-              name,
-              image_url,
-              retailer_id
-            )
-          )
-        `)
-        .order('created_at', { ascending: false });
+      // Use backend API to fetch orders
+      const response = await ordersService.getUserOrders();
 
-      // No filtering at the query level - we'll filter after fetching
-      // to handle complex joins properly
-
-      const { data, error } = await query;
-
-      if (error) {
-        throw new Error(error.message);
+      if (!response.success) {
+        throw new Error(response.error || 'Failed to fetch orders');
       }
 
-      // Transform and filter data based on user role
-      let filteredData = data || [];
-
-      if (userProfile?.role === 'retailer') {
-        // Show orders containing products from this retailer
-        filteredData = filteredData.filter(order => 
-          order.order_items?.some((item: any) => 
-            item.products?.retailer_id === user.id
-          )
-        );
-      } else if (userProfile?.role === 'vendor') {
-        // For vendors, get orders that have service appointments for this vendor
-        const { data: vendorAppointments } = await supabase
-          .from('service_appointments')
-          .select('order_id')
-          .eq('vendor_id', user.id);
-        
-        const orderIds = vendorAppointments?.map(va => va.order_id) || [];
-        
-        if (orderIds.length > 0) {
-          filteredData = filteredData.filter(order => orderIds.includes(order.id));
-        } else {
-          filteredData = [];
-        }
-      } else if (userProfile?.role === 'client') {
-        // Show orders made by this client
-        filteredData = filteredData.filter(order => order.user_id === user.id);
-      }
-      // Admin sees all orders (no filtering needed)
-
-      const transformedData = filteredData.map((order: any) => ({
-        ...order,
-        client_profile: null, // We'll fetch this separately if needed
+      // Transform data to match frontend interface
+      const transformedData = (response.data || []).map((order: any) => ({
+        id: order.id,
+        user_id: order.userId,
+        client_id: order.clientId,
+        retailer_id: order.retailerId,
+        vendor_id: order.vendorId,
+        manufacturer_id: order.manufacturerId,
+        service_id: order.serviceId,
+        service_type: order.serviceType,
+        status: order.status,
+        status_enhanced: order.statusEnhanced,
+        total_amount: order.totalAmount,
+        currency: order.currency,
+        customer_email: order.customerEmail,
+        customer_phone: order.customerPhone,
+        shipping_address: order.shippingAddress,
+        notes: order.notes,
+        escrow_amount: order.escrowAmount,
+        escrow_status: order.escrowStatus,
+        commission_amount: order.commissionAmount,
+        commission_rate: order.commissionRate,
+        confirmed_at: order.confirmedAt,
+        completed_at: order.completedAt,
+        completion_confirmed_at: order.completionConfirmedAt,
+        disputed_at: order.disputedAt,
+        auto_release_at: order.autoReleaseAt,
+        created_at: order.createdAt,
+        updated_at: order.updatedAt,
+        order_items: order.orderItems?.map((item: any) => ({
+          id: item.id,
+          product_id: item.productId,
+          quantity: item.quantity,
+          unit_price: item.unitPrice,
+          total_price: item.totalPrice,
+          currency: item.currency,
+          title: item.title,
+          type: item.type,
+          ref_id: item.refId,
+          subtotal: item.subtotal,
+          created_at: item.createdAt,
+          updated_at: item.updatedAt,
+          product: item.product ? {
+            name: item.product.name,
+            image_url: item.product.imageUrl,
+            retailer_id: item.product.retailerId,
+          } : null,
+        })) || [],
+        client_profile: order.user ? {
+          full_name: order.user.fullName,
+          email: order.user.email,
+          phone: order.user.phone,
+        } : null,
       }));
 
       setOrders(transformedData);
@@ -123,17 +126,13 @@ export const useEnhancedOrders = () => {
 
   const updateOrderStatus = async (orderId: string, newStatus: string, notes?: string) => {
     try {
-        const { error } = await supabase
-          .from('orders')
-          .update({ 
-            status: newStatus as any, 
-            updated_at: new Date().toISOString(),
-            ...(notes && { notes })
-          })
-          .eq('id', orderId);
+      const response = await ordersService.updateOrder(orderId, {
+        status: newStatus as any,
+        notes: notes,
+      });
 
-      if (error) {
-        throw new Error(error.message);
+      if (!response.success) {
+        throw new Error(response.error || 'Failed to update order');
       }
 
       toast({
@@ -155,29 +154,67 @@ export const useEnhancedOrders = () => {
 
   const getOrderById = async (orderId: string): Promise<EnhancedOrder | null> => {
     try {
-      const { data, error } = await supabase
-        .from('orders')
-        .select(`
-          *,
-          order_items (
-            *,
-            products (
-              name,
-              image_url,
-              retailer_id
-            )
-          )
-        `)
-        .eq('id', orderId)
-        .single();
+      const response = await ordersService.getOrderById(orderId);
 
-      if (error) {
-        throw new Error(error.message);
+      if (!response.success || !response.data) {
+        throw new Error(response.error || 'Failed to fetch order');
       }
 
+      const order = response.data;
+
+      // Transform data to match frontend interface
       return {
-        ...data,
-        client_profile: null, // We'll fetch this separately if needed
+        id: order.id,
+        user_id: order.userId,
+        client_id: order.clientId,
+        retailer_id: order.retailerId,
+        vendor_id: order.vendorId,
+        manufacturer_id: order.manufacturerId,
+        service_id: order.serviceId,
+        service_type: order.serviceType,
+        status: order.status,
+        status_enhanced: order.statusEnhanced,
+        total_amount: order.totalAmount,
+        currency: order.currency,
+        customer_email: order.customerEmail,
+        customer_phone: order.customerPhone,
+        shipping_address: order.shippingAddress,
+        notes: order.notes,
+        escrow_amount: order.escrowAmount,
+        escrow_status: order.escrowStatus,
+        commission_amount: order.commissionAmount,
+        commission_rate: order.commissionRate,
+        confirmed_at: order.confirmedAt,
+        completed_at: order.completedAt,
+        completion_confirmed_at: order.completionConfirmedAt,
+        disputed_at: order.disputedAt,
+        auto_release_at: order.autoReleaseAt,
+        created_at: order.createdAt,
+        updated_at: order.updatedAt,
+        order_items: order.orderItems?.map((item: any) => ({
+          id: item.id,
+          product_id: item.productId,
+          quantity: item.quantity,
+          unit_price: item.unitPrice,
+          total_price: item.totalPrice,
+          currency: item.currency,
+          title: item.title,
+          type: item.type,
+          ref_id: item.refId,
+          subtotal: item.subtotal,
+          created_at: item.createdAt,
+          updated_at: item.updatedAt,
+          product: item.product ? {
+            name: item.product.name,
+            image_url: item.product.imageUrl,
+            retailer_id: item.product.retailerId,
+          } : null,
+        })) || [],
+        client_profile: order.user ? {
+          full_name: order.user.fullName,
+          email: order.user.email,
+          phone: order.user.phone,
+        } : null,
       };
     } catch (error) {
       console.error('Error fetching order:', error);

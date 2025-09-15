@@ -11,7 +11,7 @@ export const Footer: React.FC = () => {
   const { footerContent, loading } = useCMS();
 
   const renderSection = useCallback((sectionKey: string) => {
-    const section = footerContent.find(item => item.section_key === sectionKey);
+    const section = footerContent?.find(item => item.section_key === sectionKey);
     if (!section || !section.is_active) return null;
 
     const content = section.content;
