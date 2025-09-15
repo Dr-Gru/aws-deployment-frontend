@@ -1,5 +1,4 @@
 # Frontend Development Dockerfile
-# Frontend Development Dockerfile
 FROM node:22-alpine
 
 WORKDIR /app
@@ -11,7 +10,7 @@ RUN apk add --no-cache libc6-compat python3 make g++
 COPY package*.json ./
 
 # Install dependencies
-RUN npm ci
+RUN npm install
 
 # Copy app source
 COPY . .
