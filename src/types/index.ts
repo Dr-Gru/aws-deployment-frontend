@@ -256,16 +256,6 @@ export interface ApiResponse<T = unknown> {
   success: boolean;
 }
 
-export interface User {
-  id: string;
-  email: string;
-  fullName: string;
-  role: 'admin' | 'vendor' | 'retailer' | 'manufacturer' | 'client';
-  onboardingStatus: 'pending' | 'approved' | 'rejected';
-  isVerified: boolean;
-  createdAt: string;
-  updatedAt: string;
-}
 
 export interface Product {
   id: string;

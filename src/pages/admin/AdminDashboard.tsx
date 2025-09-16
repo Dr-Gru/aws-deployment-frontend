@@ -17,7 +17,7 @@ import { useAdminStats } from '@/hooks/useAdminStats';
 import { useGlobalCurrency } from '@/hooks/useGlobalCurrency';
 import { useAdminTabData } from '@/hooks/useAdminTabData';
 import { useSearchParams, useNavigate } from 'react-router-dom';
-import { User } from '@/services/dashboardService';
+import { User } from '@/services/userService';
 
 const AdminDashboard = () => {
   const { userProfile } = useAuth();

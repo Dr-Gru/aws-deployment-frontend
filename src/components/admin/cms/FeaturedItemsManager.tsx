@@ -17,7 +17,7 @@ interface ItemOption {
 }
 
 export const FeaturedItemsManager = () => {
-  const { featuredItems, addFeaturedItem, removeFeaturedItem, loading } = useCMS();
+  const { featuredItems, addFeaturedItem, removeFeaturedItem, loading: cmsLoading } = useCMS();
   const { products } = useProducts();
   const { services } = useServices();
   const [isDialogOpen, setIsDialogOpen] = useState(false);
@@ -79,10 +79,10 @@ export const FeaturedItemsManager = () => {
     const maxPosition = Math.max(...featuredItems.map(f => f.position), -1);
     
     await addFeaturedItem({
-      item_type: selectedType as any,
-      item_id: selectedItem,
+      itemType: selectedType as any,
+      itemId: selectedItem,
       position: maxPosition + 1,
-      is_active: true
+      isActive: true
     });
     
     setLoading(false);
@@ -109,23 +109,23 @@ export const FeaturedItemsManager = () => {
   };
 
   const getItemName = (item: CMSFeaturedItem) => {
-    switch (item.item_type) {
+    switch (item.itemType) {
       case 'product':
-        return products.find(p => p.id === item.item_id)?.name || 'Unknown Product';
+        return products.find(p => p.id === item.itemId)?.name || 'Unknown Product';
       case 'service':
-        return services.find(s => s.id === item.item_id)?.name || 'Unknown Service';
+        return services.find(s => s.id === item.itemId)?.name || 'Unknown Service';
       default:
-        return vendors.find(v => v.id === item.item_id)?.business_name || 
-               vendors.find(v => v.id === item.item_id)?.full_name || 
+        return vendors.find(v => v.id === item.itemId)?.business_name || 
+               vendors.find(v => v.id === item.itemId)?.full_name || 
                'Unknown Business';
     }
   };
 
   const groupedItems = featuredItems.reduce((acc, item) => {
-    if (!acc[item.item_type]) {
-      acc[item.item_type] = [];
+    if (!acc[item.itemType]) {
+      acc[item.itemType] = [];
     }
-    acc[item.item_type].push(item);
+    acc[item.itemType].push(item);
     return acc;
   }, {} as Record<string, CMSFeaturedItem[]>);
 
@@ -240,13 +240,13 @@ export const FeaturedItemsManager = () => {
                     .map((item) => (
                       <div key={item.id} className="flex items-center justify-between p-3 border rounded-lg">
                         <div className="flex items-center gap-3">
-                          {getItemTypeIcon(item.item_type)}
+                          {getItemTypeIcon(item.itemType)}
                           <div>
                             <h4 className="font-medium">{getItemName(item)}</h4>
                             <div className="flex items-center gap-2 text-sm text-muted-foreground">
                               <Badge variant="outline">Position {item.position}</Badge>
-                              <Badge variant={item.is_active ? "default" : "secondary"}>
-                                {item.is_active ? 'Active' : 'Inactive'}
+                              <Badge variant={item.isActive ? "default" : "secondary"}>
+                                {item.isActive ? 'Active' : 'Inactive'}
                               </Badge>
                             </div>
                           </div>

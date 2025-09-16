@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
-import { dashboardService, User } from '@/services/dashboardService';
+import { dashboardService } from '@/services/dashboardService';
+import { User } from '@/services/userService';
 
 export const usePendingVerifications = () => {
   const [pendingVerifications, setPendingVerifications] = useState<User[]>([]);
