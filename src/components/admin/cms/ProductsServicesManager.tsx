@@ -202,15 +202,15 @@ export const ProductsServicesManager = () => {
   // Helper functions to get provider counts
   const getServiceProviderCount = (category: ServiceCategory) => {
     return services.filter(s => 
-      s.category_id === category.id || 
-      (category.level === 1 && s.category_id === category.id)
+      s.categoryId === category.id || 
+      (category.level === 1 && s.categoryId === category.id)
     ).length;
   };
 
   const getProductProviderCount = (category: ProductCategory) => {
     return products.filter(p => 
-      p.category === category.name || 
-      (category.level === 1 && p.category === category.name)
+      p.categoryId === category.id || 
+      (category.level === 1 && p.categoryId === category.id)
     ).length;
   };
 
@@ -379,20 +379,42 @@ export const ProductsServicesManager = () => {
             <DialogTrigger asChild>
               <Button onClick={() => handleOpenServiceDialog()}>
                 <Plus className="h-4 w-4 mr-2" />
-                Add Service Category
+                Add Category
               </Button>
             </DialogTrigger>
             <DialogContent className="sm:max-w-[500px]">
               <DialogHeader>
                 <DialogTitle>
-                  {editingServiceCategory ? 'Edit Service Category' : 'Add New Service Category'}
+                  {categoryType === 'service' 
+                    ? (editingServiceCategory ? 'Edit Service Category' : 'Add New Service Category')
+                    : (editingProductCategory ? 'Edit Product Category' : 'Add New Product Category')
+                  }
                 </DialogTitle>
                 <DialogDescription>
-                  Configure a service category for beauty services
+                  {categoryType === 'service' 
+                    ? 'Configure a service category for beauty services'
+                    : 'Configure a product category for beauty products'
+                  }
                 </DialogDescription>
               </DialogHeader>
             
             <div className="space-y-4">
+              <div className="space-y-2">
+                <Label htmlFor="categoryType">Category Type</Label>
+                <Select 
+                  value={categoryType} 
+                  onValueChange={(value: 'service' | 'product') => setCategoryType(value)}
+                >
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="service">Service Category</SelectItem>
+                    <SelectItem value="product">Product Category</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+
               {categoryType === 'service' ? (
                 <>
                   <div className="space-y-2">
@@ -618,175 +640,82 @@ export const ProductsServicesManager = () => {
           </DialogContent>
         </Dialog>
 
-        <Dialog open={showDialog && categoryType === 'product'} onOpenChange={setShowDialog}>
-          <DialogTrigger asChild>
-            <Button onClick={() => handleOpenProductDialog()}>
-              <Plus className="h-4 w-4 mr-2" />
-              Add Product Category
-            </Button>
-          </DialogTrigger>
-          <DialogContent className="sm:max-w-[500px]">
-            <DialogHeader>
-              <DialogTitle>
-                {editingProductCategory ? 'Edit Product Category' : 'Add New Product Category'}
-              </DialogTitle>
-              <DialogDescription>
-                Configure a product category for beauty products
-              </DialogDescription>
-            </DialogHeader>
-            
-            <div className="space-y-4">
-              <div className="space-y-2">
-                <Label htmlFor="name">Category Name</Label>
-                <Input
-                  id="name"
-                  value={productFormData.name}
-                  onChange={(e) => setProductFormData(prev => ({ ...prev, name: e.target.value }))}
-                  placeholder="Enter category name"
-                />
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="description">Description</Label>
-                <Input
-                  id="description"
-                  value={productFormData.description || ''}
-                  onChange={(e) => setProductFormData(prev => ({ ...prev, description: e.target.value }))}
-                  placeholder="Enter category description"
-                />
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="level">Category Level</Label>
-                <Select 
-                  value={productFormData.level.toString()} 
-                  onValueChange={(value) => 
-                    setProductFormData(prev => ({ 
-                      ...prev, 
-                      level: parseInt(value) as 1 | 2,
-                      parentId: parseInt(value) === 1 ? null : prev.parentId
-                    }))
-                  }
-                >
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="1">Level 1 - Main Category</SelectItem>
-                    <SelectItem value="2">Level 2 - Subcategory</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-
-              {productFormData.level > 1 && (
-                <div className="space-y-2">
-                  <Label htmlFor="parent">Parent Category</Label>
-                  <Select 
-                    value={productFormData.parentId || ''} 
-                    onValueChange={(value) => 
-                      setProductFormData(prev => ({ ...prev, parentId: value || null }))
-                    }
-                  >
-                    <SelectTrigger>
-                      <SelectValue placeholder="Select parent category" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {productCategories
-                        .filter(cat => cat.level === productFormData.level - 1)
-                        .map((category) => (
-                        <SelectItem key={category.id} value={category.id}>
-                          {category.name}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-              )}
-
-              <div className="space-y-2">
-                <Label htmlFor="position">Display Position</Label>
-                <Input
-                  id="position"
-                  type="number"
-                  min="0"
-                  value={productFormData.position}
-                  onChange={(e) => setProductFormData(prev => ({ ...prev, position: parseInt(e.target.value) || 0 }))}
-                />
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="isActive">Status</Label>
-                <Select 
-                  value={productFormData.isActive ? 'active' : 'inactive'} 
-                  onValueChange={(value) => setProductFormData(prev => ({ ...prev, isActive: value === 'active' }))}
-                >
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="active">Active</SelectItem>
-                    <SelectItem value="inactive">Inactive</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="image">Category Image (Optional)</Label>
-                <div className="flex gap-2">
-                  <Input
-                    id="image"
-                    type="file"
-                    accept="image/*"
-                    onChange={handleImageUpload}
-                    disabled={uploading}
-                  />
-                  {uploading && <div className="text-sm text-muted-foreground">Uploading...</div>}
-                </div>
-                {productFormData.imageUrl && (
-                  <div className="w-full h-32 rounded-lg overflow-hidden bg-gray-100">
-                    <img 
-                      src={productFormData.imageUrl} 
-                      alt="Preview"
-                      className="w-full h-full object-cover"
-                    />
-                  </div>
-                )}
-              </div>
-            </div>
-
-            <div className="flex justify-end gap-2">
-              <Button variant="outline" onClick={() => setShowDialog(false)}>
-                Cancel
-              </Button>
-              <Button 
-                onClick={handleSubmit} 
-                disabled={!productFormData.name}
-              >
-                {editingProductCategory ? 'Update Product Category' : 'Create Product Category'}
-              </Button>
-            </div>
-          </DialogContent>
-        </Dialog>
         </div>
       </div>
 
-      <Tabs defaultValue="service-categories" className="space-y-6">
-        <TabsList className="grid w-full grid-cols-2">
-          <TabsTrigger value="service-categories" className="flex items-center gap-2">
+      <Tabs defaultValue="homepage-services" className="space-y-6">
+        <TabsList className="grid w-full grid-cols-4">
+          <TabsTrigger value="homepage-services" className="flex items-center gap-2">
             <Briefcase className="h-4 w-4" />
-            Service Categories ({serviceCategories.length})
+            Homepage Services ({serviceCategories.filter(c => c.level === 1).length})
           </TabsTrigger>
-          <TabsTrigger value="product-categories" className="flex items-center gap-2">
+          <TabsTrigger value="homepage-products" className="flex items-center gap-2">
             <ShoppingBag className="h-4 w-4" />
-            Product Categories ({productCategories.length})
+            Homepage Products ({productCategories.filter(c => c.level === 1).length})
+          </TabsTrigger>
+          <TabsTrigger value="actual-services" className="flex items-center gap-2">
+            <Settings className="h-4 w-4" />
+            Actual Services Categories ({serviceCategories.length})
+          </TabsTrigger>
+          <TabsTrigger value="products-categories" className="flex items-center gap-2">
+            <Folder className="h-4 w-4" />
+            Products Categories ({productCategories.length})
           </TabsTrigger>
         </TabsList>
 
-        <TabsContent value="service-categories" className="space-y-4">
-          {serviceCategories.length === 0 ? (
+        <TabsContent value="homepage-services" className="space-y-4">
+          {serviceCategories.filter(c => c.level === 1).length === 0 ? (
             <Card>
               <CardContent className="text-center py-8">
                 <Briefcase className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
+                <h3 className="text-lg font-semibold mb-2">No Homepage Service Categories</h3>
+                <p className="text-muted-foreground mb-4">
+                  Create main service categories to display on the homepage.
+                </p>
+                <Button onClick={() => handleOpenServiceDialog()}>
+                  <Plus className="h-4 w-4 mr-2" />
+                  Add Service Category
+                </Button>
+              </CardContent>
+            </Card>
+          ) : (
+            <div className="space-y-3">
+              {serviceCategories.filter(c => c.level === 1).map((category) => (
+                <ServiceCategoryCard key={category.id} category={category} />
+              ))}
+            </div>
+          )}
+        </TabsContent>
+
+        <TabsContent value="homepage-products" className="space-y-4">
+          {productCategories.filter(c => c.level === 1).length === 0 ? (
+            <Card>
+              <CardContent className="text-center py-8">
+                <ShoppingBag className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
+                <h3 className="text-lg font-semibold mb-2">No Homepage Product Categories</h3>
+                <p className="text-muted-foreground mb-4">
+                  Create main product categories to display on the homepage.
+                </p>
+                <Button onClick={() => handleOpenProductDialog()}>
+                  <Plus className="h-4 w-4 mr-2" />
+                  Add Product Category
+                </Button>
+              </CardContent>
+            </Card>
+          ) : (
+            <div className="space-y-3">
+              {productCategories.filter(c => c.level === 1).map((category) => (
+                <ProductCategoryCard key={category.id} category={category} />
+              ))}
+            </div>
+          )}
+        </TabsContent>
+
+        <TabsContent value="actual-services" className="space-y-4">
+          {serviceCategories.length === 0 ? (
+            <Card>
+              <CardContent className="text-center py-8">
+                <Settings className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
                 <h3 className="text-lg font-semibold mb-2">No Service Categories</h3>
                 <p className="text-muted-foreground mb-4">
                   Create service categories to organize beauty services.
@@ -806,11 +735,11 @@ export const ProductsServicesManager = () => {
           )}
         </TabsContent>
 
-        <TabsContent value="product-categories" className="space-y-4">
+        <TabsContent value="products-categories" className="space-y-4">
           {productCategories.length === 0 ? (
             <Card>
               <CardContent className="text-center py-8">
-                <ShoppingBag className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
+                <Folder className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
                 <h3 className="text-lg font-semibold mb-2">No Product Categories</h3>
                 <p className="text-muted-foreground mb-4">
                   Create product categories to organize beauty products.
