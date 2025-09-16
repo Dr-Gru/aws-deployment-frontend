@@ -12,41 +12,41 @@ export const useThemeApplication = () => {
       const root = document.documentElement;
       
       themeSettings.forEach(setting => {
-        if (!setting.is_active) return;
+        if (!setting.isActive) return;
 
-        switch (setting.setting_key) {
+        switch (setting.settingKey) {
           case 'primary_color':
-            const primaryHsl = convertToHsl(setting.setting_value);
+            const primaryHsl = convertToHsl(setting.settingValue);
             if (primaryHsl) {
               root.style.setProperty('--primary', primaryHsl);
             }
             break;
           
           case 'secondary_color':
-            const secondaryHsl = convertToHsl(setting.setting_value);
+            const secondaryHsl = convertToHsl(setting.settingValue);
             if (secondaryHsl) {
               root.style.setProperty('--secondary', secondaryHsl);
             }
             break;
           
           case 'accent_color':
-            const accentHsl = convertToHsl(setting.setting_value);
+            const accentHsl = convertToHsl(setting.settingValue);
             if (accentHsl) {
               root.style.setProperty('--accent', accentHsl);
             }
             break;
           
           case 'font_size_base':
-            root.style.setProperty('--font-size-base', setting.setting_value);
-            document.body.style.fontSize = setting.setting_value;
+            root.style.setProperty('--font-size-base', setting.settingValue);
+            document.body.style.fontSize = setting.settingValue;
             break;
           
           case 'border_radius':
-            root.style.setProperty('--radius', setting.setting_value);
+            root.style.setProperty('--radius', setting.settingValue);
             break;
           
           case 'theme_mode':
-            if (setting.setting_value === 'dark') {
+            if (setting.settingValue === 'dark') {
               document.documentElement.classList.add('dark');
             } else {
               document.documentElement.classList.remove('dark');

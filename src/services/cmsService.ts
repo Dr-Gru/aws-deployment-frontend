@@ -1,4 +1,4 @@
-import { apiClient } from '@/lib/api';
+import { apiClient, ApiResponse } from '@/lib/api';
 
 // Types for CMS data structures (converted to camelCase)
 export interface CMSBanner {
@@ -256,12 +256,6 @@ export interface CreateCMSPageData {
 
 export interface UpdateCMSPageData extends Partial<CreateCMSPageData> {}
 
-// API Response type
-interface ApiResponse<T> {
-  success: boolean;
-  data: T;
-  message?: string;
-}
 
 class CMSService {
   // Banner Management

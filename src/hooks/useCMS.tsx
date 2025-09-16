@@ -82,7 +82,7 @@ export const useCMS = () => {
         setPromotionalCards(response.data.promotionalCards || []);
         setPages(response.data.pages || []);
       } else {
-        throw new Error(response.message || 'Failed to fetch CMS data');
+        throw new Error(response.error || 'Failed to fetch CMS data');
       }
     } catch (error) {
       console.error('Error fetching CMS data:', error);
@@ -109,7 +109,7 @@ export const useCMS = () => {
         });
         return response.data;
       } else {
-        throw new Error(response.message || 'Failed to create banner');
+        throw new Error(response.error || 'Failed to create banner');
       }
     } catch (error) {
       console.error('Error creating banner:', error);
@@ -134,7 +134,7 @@ export const useCMS = () => {
         });
         return response.data;
       } else {
-        throw new Error(response.message || 'Failed to update banner');
+        throw new Error(response.error || 'Failed to update banner');
       }
     } catch (error) {
       console.error('Error updating banner:', error);
@@ -159,7 +159,7 @@ export const useCMS = () => {
         });
         return true;
       } else {
-        throw new Error(response.message || 'Failed to delete banner');
+        throw new Error(response.error || 'Failed to delete banner');
       }
     } catch (error) {
       console.error('Error deleting banner:', error);
@@ -185,7 +185,7 @@ export const useCMS = () => {
         });
         return response.data;
       } else {
-        throw new Error(response.message || 'Failed to add featured item');
+        throw new Error(response.error || 'Failed to add featured item');
       }
     } catch (error) {
       console.error('Error adding featured item:', error);
@@ -210,7 +210,7 @@ export const useCMS = () => {
         });
         return true;
       } else {
-        throw new Error(response.message || 'Failed to remove featured item');
+        throw new Error(response.error || 'Failed to remove featured item');
       }
     } catch (error) {
       console.error('Error removing featured item:', error);
@@ -236,7 +236,7 @@ export const useCMS = () => {
         });
         return response.data;
       } else {
-        throw new Error(response.message || 'Failed to update footer content');
+        throw new Error(response.error || 'Failed to update footer content');
       }
     } catch (error) {
       console.error('Error updating footer content:', error);
@@ -269,7 +269,7 @@ export const useCMS = () => {
         });
         return response.data;
       } else {
-        throw new Error(response.message || 'Failed to update page banner');
+        throw new Error(response.error || 'Failed to update page banner');
       }
     } catch (error) {
       console.error('Error creating page banner:', error);
@@ -295,7 +295,7 @@ export const useCMS = () => {
         });
         return response.data;
       } else {
-        throw new Error(response.message || 'Failed to create popup');
+        throw new Error(response.error || 'Failed to create popup');
       }
     } catch (error) {
       console.error('Error creating popup:', error);
@@ -320,7 +320,7 @@ export const useCMS = () => {
         });
         return response.data;
       } else {
-        throw new Error(response.message || 'Failed to update popup');
+        throw new Error(response.error || 'Failed to update popup');
       }
     } catch (error) {
       console.error('Error updating popup:', error);
@@ -336,17 +336,50 @@ export const useCMS = () => {
   // // Theme settings management
   const updateThemeSetting = async (settingKey: string, settingValue: string) => {
     try {
-      const response = await cmsService.updateThemeSetting(settingKey, settingValue);
+      // Check if setting exists locally first
+      const existingSetting = themeSettings.find(s => s.settingKey === settingKey);
+      
+      let response;
+      if (existingSetting) {
+        // Update existing setting
+        response = await cmsService.updateThemeSetting(settingKey, settingValue);
+      } else {
+        // Create new setting with smart defaults
+        const getSettingType = (key: string): 'color' | 'font_size' | 'spacing' | 'radius' | 'shadow' | 'mode' => {
+          if (key.includes('color')) return 'color';
+          if (key.includes('font') || key.includes('size')) return 'font_size';
+          if (key.includes('radius')) return 'radius';
+          if (key.includes('mode')) return 'mode';
+          return 'color';
+        };
+
+        const createData: CreateCMSThemeSettingData = {
+          settingKey,
+          settingValue,
+          settingType: getSettingType(settingKey),
+          description: `Theme setting for ${settingKey}`,
+          isActive: true
+        };
+        
+        response = await cmsService.createThemeSetting(createData);
+      }
 
       if (response.success) {
-        setThemeSettings(prev => prev.map(item => item.settingKey === settingKey ? response.data : item));
+        setThemeSettings(prev => {
+          const existing = prev.find(item => item.settingKey === settingKey);
+          if (existing) {
+            return prev.map(item => item.settingKey === settingKey ? response.data : item);
+          } else {
+            return [...prev, response.data];
+          }
+        });
         toast({
           title: "Success",
           description: "Theme setting updated successfully",
         });
         return response.data;
       } else {
-        throw new Error(response.message || 'Failed to update theme setting');
+        throw new Error(response.error || 'Failed to update theme setting');
       }
     } catch (error) {
       console.error('Error updating theme setting:', error);
@@ -394,7 +427,7 @@ export const useCMS = () => {
         });
         return response.data;
       } else {
-        throw new Error(response.message || 'Failed to create category');
+        throw new Error(response.error || 'Failed to create category');
       }
     } catch (error) {
       console.error('❌ Error creating category:', error);
@@ -421,7 +454,7 @@ export const useCMS = () => {
         });
         return response.data;
       } else {
-        throw new Error(response.message || 'Failed to update category');
+        throw new Error(response.error || 'Failed to update category');
       }
     } catch (error) {
       console.error('❌ Error updating category:', error);
@@ -446,7 +479,7 @@ export const useCMS = () => {
         });
         return true;
       } else {
-        throw new Error(response.message || 'Failed to delete category');
+        throw new Error(response.error || 'Failed to delete category');
       }
     } catch (error) {
       console.error('Error deleting category:', error);
@@ -466,7 +499,7 @@ export const useCMS = () => {
       if (response.success) {
         return response.data || [];
       } else {
-        console.error('Error fetching category banners:', response.message);
+        console.error('Error fetching category banners:', response.error);
         return [];
       }
     } catch (error) {
@@ -488,7 +521,7 @@ export const useCMS = () => {
         });
         return response.data;
       } else {
-        throw new Error(response.message || 'Failed to create category banner');
+        throw new Error(response.error || 'Failed to create category banner');
       }
     } catch (error) {
       console.error('Error creating category banner:', error);
@@ -513,7 +546,7 @@ export const useCMS = () => {
         });
         return response.data;
       } else {
-        throw new Error(response.message || 'Failed to update category banner');
+        throw new Error(response.error || 'Failed to update category banner');
       }
     } catch (error) {
       console.error('Error updating category banner:', error);
@@ -538,7 +571,7 @@ export const useCMS = () => {
         });
         return true;
       } else {
-        throw new Error(response.message || 'Failed to delete category banner');
+        throw new Error(response.error || 'Failed to delete category banner');
       }
     } catch (error) {
       console.error('Error deleting category banner:', error);
@@ -560,7 +593,7 @@ export const useCMS = () => {
         setCategoryBanners(response.data || []);
         return response.data || [];
       } else {
-        throw new Error(response.message || 'Failed to fetch category banners');
+        throw new Error(response.error || 'Failed to fetch category banners');
       }
     } catch (error) {
       console.error('Error fetching all category banners:', error);
