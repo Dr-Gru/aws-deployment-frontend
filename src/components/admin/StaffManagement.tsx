@@ -3,19 +3,42 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
-import { Plus, Shield, Users, Settings } from 'lucide-react';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { Plus, Shield, Users, Settings, MoreVertical, Edit, Trash2 } from 'lucide-react';
 import { useStaffAssignments } from '@/hooks/useStaffAssignments';
 import { StaffForm } from '@/components/admin/StaffForm';
+import { EditStaffModal } from '@/components/admin/EditStaffModal';
+import { DeleteStaffDialog } from '@/components/admin/DeleteStaffDialog';
+import { StaffAssignment } from '@/services/staffAssignmentsService';
 
 export const StaffManagement = () => {
-  const { assignments, loading, fetchAssignments } = useStaffAssignments();
+  const { staffAssignments, loading, fetchStaffAssignments } = useStaffAssignments();
+  const [editModalOpen, setEditModalOpen] = useState(false);
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [selectedStaff, setSelectedStaff] = useState<StaffAssignment | null>(null);
 
-  const activeAssignments = assignments.filter(a => a.is_active);
+  const activeAssignments = staffAssignments.filter(a => a.isActive);
   const supportStaff = activeAssignments.filter(a => a.role === 'support');
   const businessDevStaff = activeAssignments.filter(a => a.role === 'business_dev');
 
   const getRoleBadgeColor = (role: string) => {
     return role === 'support' ? 'bg-blue-100 text-blue-800' : 'bg-green-100 text-green-800';
+  };
+
+  const handleEditStaff = (staff: StaffAssignment) => {
+    setSelectedStaff(staff);
+    setEditModalOpen(true);
+  };
+
+  const handleDeleteStaff = (staff: StaffAssignment) => {
+    setSelectedStaff(staff);
+    setDeleteDialogOpen(true);
+  };
+
+  const handleModalClose = () => {
+    setEditModalOpen(false);
+    setDeleteDialogOpen(false);
+    setSelectedStaff(null);
   };
 
   return (
@@ -25,7 +48,7 @@ export const StaffManagement = () => {
           <h2 className="text-2xl font-bold">Staff Management</h2>
           <p className="text-muted-foreground">Manage staff roles and permissions</p>
         </div>
-        <StaffForm onSuccess={() => fetchAssignments()} />
+        <StaffForm onSuccess={() => fetchStaffAssignments()} />
       </div>
 
       {/* Stats Cards */}
@@ -71,7 +94,7 @@ export const StaffManagement = () => {
           <Card>
             <CardContent className="text-center py-8">
               <p className="text-muted-foreground mb-4">No staff members assigned yet</p>
-              <StaffForm onSuccess={() => fetchAssignments()} />
+              <StaffForm onSuccess={() => fetchStaffAssignments()} />
             </CardContent>
           </Card>
         ) : (
@@ -83,15 +106,15 @@ export const StaffManagement = () => {
                     <div className="flex items-center gap-3">
                       <Avatar>
                         <AvatarFallback>
-                          {assignment.user_profile?.full_name?.charAt(0) || 'S'}
+                          {assignment.user?.fullName?.charAt(0) || 'S'}
                         </AvatarFallback>
                       </Avatar>
                       <div>
                         <div className="font-medium">
-                          {assignment.user_profile?.full_name || 'Unknown User'}
+                          {assignment.user?.fullName || 'Unknown User'}
                         </div>
                         <div className="text-sm text-muted-foreground">
-                          {assignment.user_profile?.email}
+                          {assignment.user?.email}
                         </div>
                       </div>
                     </div>
@@ -106,6 +129,27 @@ export const StaffManagement = () => {
                           .filter(([_, value]) => value)
                           .length} permissions
                       </div>
+
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button variant="ghost" size="sm">
+                            <MoreVertical className="h-4 w-4" />
+                          </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end">
+                          <DropdownMenuItem onClick={() => handleEditStaff(assignment)}>
+                            <Edit className="h-4 w-4 mr-2" />
+                            Edit
+                          </DropdownMenuItem>
+                          <DropdownMenuItem 
+                            onClick={() => handleDeleteStaff(assignment)}
+                            className="text-destructive focus:text-destructive"
+                          >
+                            <Trash2 className="h-4 w-4 mr-2" />
+                            Delete
+                          </DropdownMenuItem>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
                     </div>
                   </div>
                   
@@ -125,6 +169,27 @@ export const StaffManagement = () => {
           </div>
         )}
       </div>
+
+      {/* Modals */}
+      <EditStaffModal
+        open={editModalOpen}
+        onOpenChange={setEditModalOpen}
+        staffAssignment={selectedStaff}
+        onSuccess={() => {
+          handleModalClose();
+          fetchStaffAssignments();
+        }}
+      />
+
+      <DeleteStaffDialog
+        open={deleteDialogOpen}
+        onOpenChange={setDeleteDialogOpen}
+        staffAssignment={selectedStaff}
+        onSuccess={() => {
+          handleModalClose();
+          fetchStaffAssignments();
+        }}
+      />
     </div>
   );
 };

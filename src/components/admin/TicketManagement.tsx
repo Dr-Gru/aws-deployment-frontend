@@ -14,7 +14,7 @@ import { useToast } from '@/components/ui/use-toast';
 
 export const TicketManagement = () => {
   const { tickets, categories, loading, getTicketStats } = useTickets();
-  const { assignments } = useStaffAssignments();
+  const { staffAssignments } = useStaffAssignments();
   const { toast } = useToast();
   const [searchTerm, setSearchTerm] = useState('');
   const [showCreateModal, setShowCreateModal] = useState(false);
@@ -61,7 +61,7 @@ export const TicketManagement = () => {
     });
   };
 
-  const activeStaff = assignments.filter(a => a.is_active && (a.role === 'support' || a.role === 'business_dev'));
+  const activeStaff = staffAssignments.filter(a => a.isActive && (a.role === 'support' || a.role === 'business_dev'));
 
   return (
     <div className="space-y-6">
@@ -180,7 +180,7 @@ export const TicketManagement = () => {
                   {activeStaff.map((staff) => (
                     <SelectItem key={staff.id} value={staff.user_id}>
                       <div className="flex items-center gap-2">
-                        <span>{staff.user_profile?.full_name || staff.user_profile?.email}</span>
+                        <span>{staff.user?.fullName || staff.user?.email}</span>
                         <span className="text-xs text-muted-foreground">
                           ({staff.role})
                         </span>
