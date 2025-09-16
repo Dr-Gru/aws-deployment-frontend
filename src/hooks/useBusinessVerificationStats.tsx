@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { supabase } from '@/integrations/supabase/client';
+import { userService } from '@/services';
 
 interface BusinessVerificationStats {
   pendingVerification: number;
@@ -25,24 +25,42 @@ export const useBusinessVerificationStats = () => {
     try {
       setLoading(true);
       
-      // Fetch all business profiles (vendor, retailer, manufacturer)
-      const { data: businesses, error: businessError } = await supabase
-        .from('profiles')
-        .select('onboarding_status, role')
-        .in('role', ['vendor', 'retailer', 'manufacturer']);
-
-      if (businessError) throw businessError;
-
-      // Calculate metrics based on onboarding_status
-      const totalApplications = businesses?.length || 0;
+      // Fetch both unverified users and all users for complete statistics
+      const [unverifiedResponse, allUsersResponse] = await Promise.all([
+        userService.getUnverifiedUsers(),
+        userService.getAllUsers()
+      ]);
       
-      const pendingVerification = businesses?.filter(b => 
-        b.onboarding_status === 'submitted' || b.onboarding_status === 'pending'
-      ).length || 0;
+      if (!unverifiedResponse.success || !unverifiedResponse.data) {
+        throw new Error(unverifiedResponse.error || 'Failed to fetch unverified users');
+      }
       
-      const verifiedBusinesses = businesses?.filter(b => 
-        b.onboarding_status === 'approved'
-      ).length || 0;
+      if (!allUsersResponse.success || !allUsersResponse.data) {
+        throw new Error(allUsersResponse.error || 'Failed to fetch all users');
+      }
+
+      // Filter to only include business roles (vendor, retailer, manufacturer)
+      const unverifiedBusinesses = unverifiedResponse.data.filter(user => 
+        ['vendor', 'retailer', 'manufacturer'].includes(user.role)
+      );
+      
+      const allBusinesses = allUsersResponse.data.filter(user => 
+        ['vendor', 'retailer', 'manufacturer'].includes(user.role)
+      );
+
+      // Calculate metrics based on onboardingStatus
+      const totalApplications = allBusinesses.length;
+      
+      const pendingVerification = unverifiedBusinesses.filter(b => 
+        b.onboardingStatus === 'submitted' || 
+        b.onboardingStatus === 'pending' ||
+        b.onboardingStatus === 'revision_requested' ||
+        b.onboardingStatus === 'rejected'
+      ).length;
+      
+      const verifiedBusinesses = allBusinesses.filter(b => 
+        b.onboardingStatus === 'approved' && b.isVerified
+      ).length;
       
       const approvalRate = totalApplications > 0 
         ? Math.round((verifiedBusinesses / totalApplications) * 100)

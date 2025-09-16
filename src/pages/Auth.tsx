@@ -14,23 +14,23 @@ const Auth = () => {
       user: !!user,
       userProfile: !!userProfile,
       role: userProfile?.role,
-      onboarding_status: userProfile?.onboarding_status
+      onboardingStatus: userProfile?.onboardingStatus
     });
 
     if (user && userProfile) {
       const businessRoles = ['vendor', 'retailer', 'manufacturer'];
       const isBusinessUser = businessRoles.includes(userProfile.role);
       
-      if (isBusinessUser && userProfile.onboarding_status !== 'approved') {
+      if (isBusinessUser && userProfile.onboardingStatus !== 'approved') {
         console.log('🚀 REDIRECTING business user to onboarding:', {
           role: userProfile.role,
-          status: userProfile.onboarding_status
+          status: userProfile.onboardingStatus
         });
         navigate('/onboarding');
       } else {
         console.log('🚀 REDIRECTING to dashboard:', {
           role: userProfile.role,
-          status: userProfile.onboarding_status,
+          status: userProfile.onboardingStatus,
           isBusinessUser
         });
         navigate('/dashboard');

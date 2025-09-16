@@ -13,6 +13,8 @@ dist-ssr
 *.local
 .env    
 
+urembo-hub-api
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json

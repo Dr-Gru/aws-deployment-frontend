@@ -5,9 +5,9 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Progress } from '@/components/ui/progress';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { Upload, Download, AlertCircle, CheckCircle, X } from 'lucide-react';
+import { Upload, AlertCircle, CheckCircle, X } from 'lucide-react';
 import { toast } from '@/hooks/use-toast';
-import { supabase } from '@/integrations/supabase/client';
+import { productsService, CreateProductData } from '@/services';
 import { useAuth } from '@/contexts/AuthContext';
 
 interface BulkUploadModalProps {
@@ -23,6 +23,16 @@ interface ValidationError {
   value: string;
 }
 
+interface CsvProduct {
+  name?: string;
+  sku?: string;
+  price?: string;
+  stockQuantity?: string;
+  description?: string;
+  qcStatus?: string;
+  tags?: string[];
+}
+
 export const BulkUploadModal = ({ isOpen, onClose, onSuccess }: BulkUploadModalProps) => {
   const [csvFile, setCsvFile] = useState<File | null>(null);
   const [uploading, setUploading] = useState(false);
@@ -30,26 +40,10 @@ export const BulkUploadModal = ({ isOpen, onClose, onSuccess }: BulkUploadModalP
   const [validationErrors, setValidationErrors] = useState<ValidationError[]>([]);
   const [successCount, setSuccessCount] = useState(0);
   const [errorCount, setErrorCount] = useState(0);
-  const { user } = useAuth();
+  const { user, userProfile } = useAuth();
 
-  const downloadTemplate = () => {
-    const headers = ['name', 'description', 'price', 'currency', 'category', 'stock_quantity', 'sku'];
-    const sampleData = [
-      'Sample Product,A sample product description,29.99,USD,Electronics,100,SPL-001',
-      'Another Product,Another product description,19.99,USD,Fashion,50,APR-002'
-    ];
-    
-    const csvContent = [headers.join(','), ...sampleData].join('\n');
-    const blob = new Blob([csvContent], { type: 'text/csv' });
-    const url = window.URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = 'bulk_upload_template.csv';
-    link.click();
-    window.URL.revokeObjectURL(url);
-  };
 
-  const validateProduct = (product: any, rowIndex: number): ValidationError[] => {
+  const validateProduct = (product: CsvProduct, rowIndex: number): ValidationError[] => {
     const errors: ValidationError[] = [];
     
     if (!product.name?.trim()) {
@@ -70,21 +64,22 @@ export const BulkUploadModal = ({ isOpen, onClose, onSuccess }: BulkUploadModalP
       });
     }
     
-    if (!product.currency?.trim()) {
+    if (!product.stockQuantity || isNaN(parseInt(product.stockQuantity)) || parseInt(product.stockQuantity) < 0) {
       errors.push({
         row: rowIndex,
-        field: 'currency',
-        message: 'Currency is required',
-        value: product.currency || ''
+        field: 'stockQuantity',
+        message: 'Stock quantity must be a valid number greater than or equal to 0',
+        value: product.stockQuantity || ''
       });
     }
     
-    if (!product.stock_quantity || isNaN(parseInt(product.stock_quantity)) || parseInt(product.stock_quantity) < 0) {
+    // Only validate QC Status for manufacturers
+    if (userProfile?.role === 'manufacturer' && product.qcStatus && !['pending', 'passed', 'rejected'].includes(product.qcStatus)) {
       errors.push({
         row: rowIndex,
-        field: 'stock_quantity',
-        message: 'Stock quantity must be a valid number greater than or equal to 0',
-        value: product.stock_quantity || ''
+        field: 'qcStatus',
+        message: 'QC status must be pending, passed, or rejected',
+        value: product.qcStatus || ''
       });
     }
     
@@ -92,7 +87,7 @@ export const BulkUploadModal = ({ isOpen, onClose, onSuccess }: BulkUploadModalP
   };
 
   const processCsvFile = async (file: File) => {
-    return new Promise<any[]>((resolve, reject) => {
+    return new Promise<CsvProduct[]>((resolve, reject) => {
       const reader = new FileReader();
       reader.onload = (e) => {
         try {
@@ -104,15 +99,39 @@ export const BulkUploadModal = ({ isOpen, onClose, onSuccess }: BulkUploadModalP
             return;
           }
           
-          const headers = lines[0].toLowerCase().split(',').map(h => h.trim());
+          const headers = lines[0].split(',').map(h => h.trim());
           const products = [];
           
-          for (let i = 1; i < lines.length; i++) {
-            const values = lines[i].split(',').map(v => v.trim());
-            const product: any = {};
+          // Column mapping from CSV headers to product properties
+          const columnMapping: { [key: string]: string } = {
+            'Product Name': 'name',
+            'SKU': 'sku',
+            'Price': 'price',
+            'Stock': 'stockQuantity',
+            'Description': 'description',
+            'Tags (comma-separated)': 'tags'
+          };
+
+          // Only include QC Status mapping for manufacturers
+          if (userProfile?.role === 'manufacturer') {
+            columnMapping['QC Status (pending/passed)'] = 'qcStatus';
+          }
+          
+          // Skip the first row after header (index 1) since it contains sample data
+          for (let i = 2; i < lines.length; i++) {
+            const values = lines[i].split(',').map(v => v.trim().replace(/^"|"$/g, '')); // Remove quotes
+            const product: CsvProduct = {};
             
             headers.forEach((header, index) => {
-              product[header] = values[index] || '';
+              const mappedField = columnMapping[header];
+              if (mappedField && values[index]) {
+                if (mappedField === 'tags') {
+                  // Handle tags as array
+                  product[mappedField] = values[index].split(',').map(tag => tag.trim()).filter(tag => tag);
+                } else {
+                  product[mappedField] = values[index];
+                }
+              }
             });
             
             if (Object.values(product).some(value => value)) {
@@ -165,7 +184,7 @@ export const BulkUploadModal = ({ isOpen, onClose, onSuccess }: BulkUploadModalP
       // Validate all products first
       const allErrors: ValidationError[] = [];
       products.forEach((product, index) => {
-        const errors = validateProduct(product, index + 2); // +2 because row 1 is headers, rows are 1-indexed
+        const errors = validateProduct(product, index + 3); // +3 because row 1 is headers, row 2 is sample data, rows are 1-indexed
         allErrors.push(...errors);
       });
 
@@ -180,7 +199,7 @@ export const BulkUploadModal = ({ isOpen, onClose, onSuccess }: BulkUploadModalP
         return;
       }
 
-      // Upload products
+      // Upload products using productsService
       let successCount = 0;
       let errorCount = 0;
 
@@ -189,24 +208,27 @@ export const BulkUploadModal = ({ isOpen, onClose, onSuccess }: BulkUploadModalP
         setProgress(((i + 1) / products.length) * 100);
 
         try {
-          const { error } = await supabase
-            .from('products')
-            .insert({
-              name: product.name.trim(),
-              description: product.description?.trim() || null,
-              price: parseFloat(product.price),
-              currency: product.currency.trim().toUpperCase(),
-              category: product.category?.trim() || null,
-              stock_quantity: parseInt(product.stock_quantity),
-              sku: product.sku?.trim() || null,
-              retailer_id: user.id,
-              manufacturer_id: user.id, // For manufacturers creating products
-              is_active: true,
-              qc_status: 'pending'
-              // Note: created_by_role is set automatically by database trigger
-            } as any); // Type assertion to bypass TypeScript until types refresh
+          const productData: CreateProductData = {
+            name: product.name.trim(),
+            description: product.description?.trim() || '',
+            price: parseFloat(product.price),
+            currency: 'KES', // Default currency
+            stockQuantity: parseInt(product.stockQuantity),
+            sku: product.sku?.trim() || '',
+            tags: product.tags || []
+          };
 
-          if (error) throw error;
+          // Only include QC Status for manufacturers
+          if (userProfile?.role === 'manufacturer') {
+            productData.qcStatus = product.qcStatus || 'pending';
+          }
+
+          const response = await productsService.createProduct(productData);
+
+          if (!response.success) {
+            throw new Error(response.error || 'Failed to create product');
+          }
+
           successCount++;
         } catch (error) {
           console.error(`Error uploading product ${i + 1}:`, error);
@@ -274,15 +296,11 @@ export const BulkUploadModal = ({ isOpen, onClose, onSuccess }: BulkUploadModalP
                 disabled={uploading}
               />
               <p className="text-sm text-muted-foreground mt-1">
-                Upload a CSV file with your product data. Required columns: name, price, currency, stock_quantity
+                Upload a CSV file with your product data. Required columns: Product Name, Price, Stock. Optional: SKU, Description{userProfile?.role === 'manufacturer' ? ', QC Status' : ''}, Tags
               </p>
             </div>
 
             <div className="flex space-x-2">
-              <Button variant="outline" onClick={downloadTemplate} disabled={uploading}>
-                <Download className="mr-2 h-4 w-4" />
-                Download Template
-              </Button>
               <Button onClick={handleUpload} disabled={!csvFile || uploading}>
                 <Upload className="mr-2 h-4 w-4" />
                 {uploading ? 'Uploading...' : 'Upload Products'}
@@ -352,12 +370,15 @@ export const BulkUploadModal = ({ isOpen, onClose, onSuccess }: BulkUploadModalP
           <div className="text-sm text-muted-foreground space-y-2">
             <h4 className="font-medium text-foreground">CSV Format Requirements:</h4>
             <ul className="list-disc list-inside space-y-1">
-              <li><strong>Required columns:</strong> name, price, currency, stock_quantity</li>
-              <li><strong>Optional columns:</strong> description, category, sku</li>
+              <li><strong>Required columns:</strong> Product Name, Price, Stock</li>
+              <li><strong>Optional columns:</strong> SKU, Description{userProfile?.role === 'manufacturer' ? ', QC Status (pending/passed)' : ''}, Tags (comma-separated)</li>
               <li><strong>Price:</strong> Must be a valid decimal number greater than 0</li>
-              <li><strong>Currency:</strong> 3-letter currency code (e.g., USD, EUR, GBP)</li>
-              <li><strong>Stock quantity:</strong> Must be a whole number 0 or greater</li>
-              <li><strong>Name:</strong> Cannot be empty</li>
+              <li><strong>Stock:</strong> Must be a whole number 0 or greater</li>
+              <li><strong>Product Name:</strong> Cannot be empty</li>
+              {userProfile?.role === 'manufacturer' && (
+                <li><strong>QC Status:</strong> Must be pending, passed, or rejected (defaults to pending if not specified)</li>
+              )}
+              <li><strong>Tags:</strong> Comma-separated list of tags</li>
             </ul>
           </div>
         </div>

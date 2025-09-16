@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo, useCallback } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Badge } from '@/components/ui/badge';
@@ -18,40 +18,68 @@ import {
   DollarSign
 } from 'lucide-react';
 import { useCMS } from '@/hooks/useCMS';
-import { useFlashSales } from '@/hooks/useFlashSales';
-import { useFlashSaleRequests } from '@/hooks/useFlashSaleRequests';
+// import { useFlashSales } from '@/hooks/useFlashSales';
+// import { useFlashSaleRequests } from '@/hooks/useFlashSaleRequests';
 import { BannerManager } from './cms/BannerManager';
+import { CategoryBannerManager } from './cms/CategoryBannerManager';
 import { FeaturedItemsManager } from './cms/FeaturedItemsManager';
+import { PartnerSectionManager } from './cms/PartnerSectionManager';
+import { PromotionalCardsManager } from './cms/PromotionalCardsManager';
+import { ProductsServicesManager } from './cms/ProductsServicesManager';
 import { FooterManager } from './cms/FooterManager';
 import { PageBannerManager } from './cms/PageBannerManager';
 import { PagesManager } from './cms/PagesManager';
 import { PopupManager } from './cms/PopupManager';
+import { CheckoutSettingsManager } from './cms/CheckoutSettingsManager';
 import { EnhancedThemeManager } from './cms/EnhancedThemeManager';
 import { OnboardingManager } from './cms/OnboardingManager';
-import { ProductsServicesManager } from './cms/ProductsServicesManager';
-import { CheckoutSettingsManager } from './cms/CheckoutSettingsManager';
-import { PartnerSectionManager } from './cms/PartnerSectionManager';
-import { CategoryBannerManager } from './cms/CategoryBannerManager';
-import { PromotionalCardsManager } from './cms/PromotionalCardsManager';
-import { CurrencyManagement } from './CurrencyManagement';
-import { FlashSaleManager } from './FlashSaleManager';
 
 export const CMSDashboard = () => {
+  const cmsData = useCMS();
   const { 
     banners, 
-    featuredItems, 
-    footerContent, 
-    pageBanners, 
-    popups, 
+    // featuredItems, 
+    // footerContent, 
+    // pageBanners, 
+    // popups, 
     themeSettings, 
-    promotionalCards,
+    // promotionalCards,
     loading 
-  } = useCMS();
+  } = cmsData;
 
-  const { flashSales, getActiveFlashSales } = useFlashSales();
-  const { requests, getPendingRequests } = useFlashSaleRequests();
+  // const flashSaleData = useFlashSales();
+  // const { flashSales, getActiveFlashSales } = flashSaleData;
+  
+  // const flashSaleRequestData = useFlashSaleRequests();
+  // const { requests, getPendingRequests } = flashSaleRequestData;
 
   const [activeTab, setActiveTab] = useState('overview');
+
+  const handleTabChange = useCallback((tab: string) => {
+    setActiveTab(tab);
+  }, []);
+
+  const stats = useMemo(() => ({
+    activeBanners: banners.filter(b => b.isActive).length,
+    // totalFeatured: featuredItems.filter(f => f.is_active).length,
+    // footerSections: footerContent.filter(f => f.is_active).length,
+    // activePopups: popups.filter(p => p.is_active).length,
+    // pageBanners: pageBanners.filter(p => p.is_active).length,
+    // themeSettings: themeSettings.filter(t => t.is_active).length,
+    // promotionalCards: promotionalCards.filter(p => p.is_active).length,
+    // activeFlashSales: getActiveFlashSales().length,
+    // pendingFlashSaleRequests: getPendingRequests().length
+  }), [
+    banners, 
+    // featuredItems, 
+    // footerContent, 
+    // popups, 
+    // pageBanners, 
+    // themeSettings, 
+    // promotionalCards, 
+    // getActiveFlashSales, 
+    // getPendingRequests
+  ]);
 
   if (loading) {
     return (
@@ -60,18 +88,6 @@ export const CMSDashboard = () => {
       </div>
     );
   }
-
-  const stats = {
-    activeBanners: banners.filter(b => b.is_active).length,
-    totalFeatured: featuredItems.filter(f => f.is_active).length,
-    footerSections: footerContent.filter(f => f.is_active).length,
-    activePopups: popups.filter(p => p.is_active).length,
-    pageBanners: pageBanners.filter(p => p.is_active).length,
-    themeSettings: themeSettings.filter(t => t.is_active).length,
-    promotionalCards: promotionalCards.filter(p => p.is_active).length,
-    activeFlashSales: getActiveFlashSales().length,
-    pendingFlashSaleRequests: getPendingRequests().length
-  };
 
   return (
     <div className="space-y-6">
@@ -87,7 +103,7 @@ export const CMSDashboard = () => {
         </Badge>
       </div>
 
-      <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
+      <Tabs value={activeTab} onValueChange={handleTabChange} className="space-y-6">
         <div className="space-y-2">
           {/* First Row - Main Content Management */}
           <TabsList className="grid w-full grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-2 h-auto p-2">
@@ -152,7 +168,7 @@ export const CMSDashboard = () => {
 
         <TabsContent value="overview" className="space-y-6">
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-            <Card>
+            {/* <Card>
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                 <CardTitle className="text-sm font-medium">Home Banners</CardTitle>
                 <Image className="h-4 w-4 text-muted-foreground" />
@@ -215,9 +231,9 @@ export const CMSDashboard = () => {
                   Footer content blocks
                 </p>
               </CardContent>
-            </Card>
+            </Card> */}
 
-            <Card>
+            {/* <Card>
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                 <CardTitle className="text-sm font-medium">Flash Sales</CardTitle>
                 <Zap className="h-4 w-4 text-muted-foreground" />
@@ -241,9 +257,9 @@ export const CMSDashboard = () => {
                   Flash sale requests to review
                 </p>
               </CardContent>
-            </Card>
+            </Card> */}
 
-            <Card>
+            {/* <Card>
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                 <CardTitle className="text-sm font-medium">Theme Settings</CardTitle>
                 <Palette className="h-4 w-4 text-muted-foreground" />
@@ -267,7 +283,7 @@ export const CMSDashboard = () => {
                   Active promotional cards
                 </p>
               </CardContent>
-            </Card>
+            </Card> */}
           </div>
 
           <div className="grid gap-6 md:grid-cols-2">
@@ -313,35 +329,35 @@ export const CMSDashboard = () => {
               <CardContent className="space-y-3">
                 <div className="grid gap-2">
                   <button 
-                    onClick={() => setActiveTab('banners')}
+                    onClick={() => handleTabChange('banners')}
                     className="flex items-center gap-2 p-3 text-left rounded-lg border border-border hover:bg-accent transition-colors"
                   >
                     <Plus className="h-4 w-4" />
                     <span className="text-sm font-medium">Add New Banner</span>
                   </button>
                   <button 
-                    onClick={() => setActiveTab('featured')}
+                    onClick={() => handleTabChange('featured')}
                     className="flex items-center gap-2 p-3 text-left rounded-lg border border-border hover:bg-accent transition-colors"
                   >
                     <Star className="h-4 w-4" />
                     <span className="text-sm font-medium">Manage Featured Items</span>
                   </button>
                   <button 
-                    onClick={() => setActiveTab('popups')}
+                    onClick={() => handleTabChange('popups')}
                     className="flex items-center gap-2 p-3 text-left rounded-lg border border-border hover:bg-accent transition-colors"
                   >
                     <MessageSquare className="h-4 w-4" />
                     <span className="text-sm font-medium">Create Announcement</span>
                   </button>
                   <button 
-                    onClick={() => setActiveTab('flash-sales')}
+                    onClick={() => handleTabChange('flash-sales')}
                     className="flex items-center gap-2 p-3 text-left rounded-lg border border-border hover:bg-accent transition-colors"
                   >
                     <Zap className="h-4 w-4" />
                     <span className="text-sm font-medium">Manage Flash Sales</span>
                   </button>
                   <button 
-                    onClick={() => setActiveTab('theme')}
+                    onClick={() => handleTabChange('theme')}
                     className="flex items-center gap-2 p-3 text-left rounded-lg border border-border hover:bg-accent transition-colors"
                   >
                     <Settings2 className="h-4 w-4" />
@@ -425,7 +441,9 @@ export const CMSDashboard = () => {
         </TabsContent>
 
         <TabsContent value="currency" className="space-y-6">
-          <CurrencyManagement />
+          <div className="text-center py-8">
+            <p className="text-muted-foreground">Currency Management - Coming Soon</p>
+          </div>
         </TabsContent>
 
         <TabsContent value="onboarding" className="space-y-6">
@@ -433,7 +451,9 @@ export const CMSDashboard = () => {
         </TabsContent>
 
         <TabsContent value="flash-sales" className="space-y-6">
-          <FlashSaleManager />
+          <div className="text-center py-8">
+            <p className="text-muted-foreground">Flash Sales Management - Coming Soon</p>
+          </div>
         </TabsContent>
 
         <TabsContent value="theme" className="space-y-6">

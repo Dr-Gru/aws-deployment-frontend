@@ -1,53 +1,11 @@
 import { useState, useCallback, useEffect } from 'react';
-import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { toast } from '@/hooks/use-toast';
 import { useGlobalCurrency } from '@/hooks/useGlobalCurrency';
+import { manufacturerOrdersService, ManufacturerOrder, CreateManufacturerOrderData, UpdateManufacturerOrderData } from '@/services/manufacturerOrdersService';
 
-export interface ManufacturerOrderItem {
-  product_id: string;
-  product_name: string;
-  sku?: string;
-  quantity: number;
-  unit_price: number;
-  total_price: number;
-}
-
-export interface ManufacturerOrder {
-  id: string;
-  retailer_id: string;
-  manufacturer_id: string;
-  items: ManufacturerOrderItem[];
-  status: 'pending' | 'paid' | 'processing' | 'fulfilled' | 'cancelled';
-  total_amount: number;
-  currency: string;
-  notes?: string;
-  created_at: string;
-  updated_at: string;
-  retailer?: {
-    full_name?: string;
-    business_name?: string;
-    business_phone?: string;
-  };
-  manufacturer?: {
-    full_name?: string;
-    business_name?: string;
-    business_phone?: string;
-  };
-}
-
-export interface CreateManufacturerOrderPayload {
-  manufacturer_id: string;
-  items: {
-    product_id: string;
-    product_name: string;
-    sku?: string;
-    quantity: number;
-    unit_price: number;
-  }[];
-  notes?: string;
-  currency?: string;
-}
+// Re-export types from service for consistency
+export type { ManufacturerOrder, CreateManufacturerOrderData, UpdateManufacturerOrderData } from '@/services/manufacturerOrdersService';
 
 export const useManufacturerOrders = () => {
   const [orders, setOrders] = useState<ManufacturerOrder[]>([]);
@@ -66,47 +24,13 @@ export const useManufacturerOrders = () => {
 
     setLoading(true);
     try {
-      let query = supabase
-        .from('retailer_manufacturer_orders')
-        .select(`
-          *,
-          profiles!retailer_manufacturer_orders_retailer_id_fkey (
-            full_name,
-            business_name,
-            business_phone
-          ),
-          profiles!retailer_manufacturer_orders_manufacturer_id_fkey (
-            full_name,
-            business_name,
-            business_phone
-          )
-        `)
-        .order('created_at', { ascending: false });
-
-      // Apply filters
-      if (filters?.status) {
-        query = query.eq('status', filters.status as 'pending' | 'paid' | 'processing' | 'fulfilled' | 'cancelled');
+      const response = await manufacturerOrdersService.getMyOrders(1, 100, filters?.status);
+      
+      if (response.success) {
+        setOrders(response.data.orders);
+      } else {
+        throw new Error(response.message || 'Failed to fetch orders');
       }
-      if (filters?.dateFrom) {
-        query = query.gte('created_at', filters.dateFrom);
-      }
-      if (filters?.dateTo) {
-        query = query.lte('created_at', filters.dateTo);
-      }
-      if (filters?.manufacturerId) {
-        query = query.eq('manufacturer_id', filters.manufacturerId);
-      }
-      if (filters?.retailerId) {
-        query = query.eq('retailer_id', filters.retailerId);
-      }
-
-      const { data, error } = await query;
-
-      if (error) {
-        throw new Error(error.message);
-      }
-
-      setOrders((data || []) as any);
     } catch (error) {
       console.error('Error fetching manufacturer orders:', error);
       toast({

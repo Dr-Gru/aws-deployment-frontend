@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useMemo, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -35,7 +35,7 @@ export const Navigation: React.FC = () => {
   const { totalItems } = useCart();
   const { unreadCount } = useNotifications();
   
-  const getRoleBadgeVariant = (role: string) => {
+  const getRoleBadgeVariant = useCallback((role: string) => {
     switch (role) {
       case 'admin': return 'destructive';
       case 'vendor': return 'default';
@@ -44,9 +44,9 @@ export const Navigation: React.FC = () => {
       case 'client': return 'default';
       default: return 'default';
     }
-  };
+  }, []);
 
-  const getInitials = (name?: string) => {
+  const getInitials = useCallback((name?: string) => {
     if (!name) return 'U';
     return name
       .split(' ')
@@ -54,65 +54,69 @@ export const Navigation: React.FC = () => {
       .join('')
       .toUpperCase()
       .slice(0, 2);
-  };
+  }, []);
 
-  const navigationItems = [
-    {
-      name: 'Dashboard',
-      href: '/dashboard',
-      icon: <Home className="h-4 w-4" />
-    },
-    {
-      name: 'Search',
-      href: '/search',
-      icon: <Search className="h-4 w-4" />
-    },
-    {
-      name: 'Live Shopping',
-      href: '/live-shopping',
-      icon: <Zap className="h-4 w-4" />
+  const navigationItems = useMemo(() => {
+    const baseItems = [
+      {
+        name: 'Dashboard',
+        href: '/dashboard',
+        icon: <Home className="h-4 w-4" />
+      },
+      {
+        name: 'Search',
+        href: '/search',
+        icon: <Search className="h-4 w-4" />
+      },
+      {
+        name: 'Live Shopping',
+        href: '/live-shopping',
+        icon: <Zap className="h-4 w-4" />
+      }
+    ];
+
+    // Add role-specific navigation items
+    if (userProfile?.role === 'client') {
+      baseItems.push({
+        name: 'My Services',
+        href: '/services',
+        icon: <Calendar className="h-4 w-4" />
+      });
+    } else if (userProfile?.role === 'vendor') {
+      baseItems.push({
+        name: 'My Services',
+        href: '/vendor/services',
+        icon: <Calendar className="h-4 w-4" />
+      });
+    } else if (userProfile?.role === 'retailer') {
+      baseItems.push({
+        name: 'Products',
+        href: '/retailer/products',
+        icon: <ShoppingBag className="h-4 w-4" />
+      });
+    } else if (userProfile?.role === 'manufacturer') {
+      baseItems.push({
+        name: 'Products',
+        href: '/manufacturer/products',
+        icon: <ShoppingBag className="h-4 w-4" />
+      });
+    } else if (userProfile?.role === 'admin') {
+      baseItems.push({
+        name: 'Management',
+        href: '/admin',
+        icon: <Settings className="h-4 w-4" />
+      });
     }
-  ];
 
-  // Add role-specific navigation items
-  if (userProfile?.role === 'client') {
-    navigationItems.push({
-      name: 'My Services',
-      href: '/services',
-      icon: <Calendar className="h-4 w-4" />
-    });
-  } else if (userProfile?.role === 'vendor') {
-    navigationItems.push({
-      name: 'My Services',
-      href: '/vendor/services',
-      icon: <Calendar className="h-4 w-4" />
-    });
-  } else if (userProfile?.role === 'retailer') {
-    navigationItems.push({
-      name: 'Products',
-      href: '/products',
-      icon: <ShoppingBag className="h-4 w-4" />
-    });
-  } else if (userProfile?.role === 'manufacturer') {
-    navigationItems.push({
-      name: 'Products',
-      href: '/manufacturer/products',
-      icon: <ShoppingBag className="h-4 w-4" />
-    });
-  } else if (userProfile?.role === 'admin') {
-    navigationItems.push({
-      name: 'Management',
-      href: '/admin',
-      icon: <Settings className="h-4 w-4" />
-    });
-  }
+    return baseItems;
+  }, [userProfile?.role]);
 
-  const isActivePath = (path: string) => {
+  const isActivePath = useCallback((path: string) => {
     if (path === '/dashboard') {
       return location.pathname === '/' || location.pathname === '/dashboard';
     }
     return location.pathname.startsWith(path);
-  };
+  }, [location.pathname]);
 
   if (!user) {
     // For non-authenticated users, show simplified navigation  
@@ -237,7 +241,7 @@ export const Navigation: React.FC = () => {
                   <Avatar className="h-8 w-8">
                     <AvatarImage src={user?.user_metadata?.avatar_url} />
                     <AvatarFallback className="text-xs">
-                      {getInitials(user?.user_metadata?.full_name || user?.email)}
+                      {getInitials(user?.fullName || user?.email)}
                     </AvatarFallback>
                   </Avatar>
                 </Button>
@@ -246,7 +250,7 @@ export const Navigation: React.FC = () => {
                 <div className="flex items-center justify-start gap-2 p-2">
                   <div className="flex flex-col space-y-1 leading-none">
                     <p className="font-medium text-sm">
-                      {user?.user_metadata?.full_name || 'User'}
+                      {user?.fullName || 'User'}
                     </p>
                     <p className="w-[200px] truncate text-xs text-muted-foreground">
                       {user?.email}

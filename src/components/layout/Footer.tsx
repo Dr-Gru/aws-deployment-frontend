@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useMemo, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import { DynamicLogo } from '@/components/branding/DynamicLogo';
 import { useCMS } from '@/hooks/useCMS';
@@ -10,18 +10,8 @@ import womenowned from '../../assets/womenowned.webp'
 export const Footer: React.FC = () => {
   const { footerContent, loading } = useCMS();
 
-  if (loading) {
-    return (
-      <footer className="bg-muted border-t">
-        <div className="container mx-auto px-4 py-12">
-          <div className="text-center text-muted-foreground">Loading...</div>
-        </div>
-      </footer>
-    );
-  }
-
-  const renderSection = (sectionKey: string) => {
-    const section = footerContent.find(item => item.section_key === sectionKey);
+  const renderSection = useCallback((sectionKey: string) => {
+    const section = footerContent?.find(item => item.section_key === sectionKey);
     if (!section || !section.is_active) return null;
 
     const content = section.content;
@@ -40,7 +30,7 @@ export const Footer: React.FC = () => {
           <div key={sectionKey}>
             <h3 className="font-semibold text-lg mb-4">{section.title}</h3>
             <ul className="space-y-2">
-              {content?.links?.map((link: any, index: number) => {
+              {content?.links?.map((link: { url: string; text: string }, index: number) => {
                 // Check if link is to a dynamic page (starts with /page/)
                 const isDynamicPage = link.url.startsWith('/page/');
                 const isExternalLink = link.url.startsWith('http');
@@ -91,7 +81,7 @@ export const Footer: React.FC = () => {
 
       case 'social_media': {
         
-        const mappedLinks = (section.content?.links || []).map((l: any) => ({
+        const mappedLinks = (section.content?.links || []).map((l: { name: string; link: string }) => ({
           platform: l.name?.trim().toLowerCase() || "",
           url: l.link,
           text: l.name,
@@ -111,7 +101,17 @@ export const Footer: React.FC = () => {
       default:
         return null;
     }
-  };
+  }, [footerContent]);
+
+  if (loading) {
+    return (
+      <footer className="bg-muted border-t">
+        <div className="container mx-auto px-4 py-12">
+          <div className="text-center text-muted-foreground">Loading...</div>
+        </div>
+      </footer>
+    );
+  }
 
   return (
     <footer className="border-t mt-16" style={{ backgroundColor: 'hsl(var(--footer-bg))' }}>

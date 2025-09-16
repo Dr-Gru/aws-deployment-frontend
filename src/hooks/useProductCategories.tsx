@@ -1,30 +1,10 @@
 import { useState, useEffect } from 'react';
-import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
-
-export interface ProductCategory {
-  id: string;
-  name: string;
-  slug: string;
-  description?: string;
-  image_url?: string;
-  parent_id?: string;
-  level: 1 | 2; // 1=Category, 2=Subcategory
-  position: number;
-  is_active: boolean;
-  created_at: string;
-  updated_at: string;
-}
-
-export interface ProductCategoryFormData {
-  name: string;
-  description?: string;
-  image_url?: string;
-  parent_id?: string | null;
-  level: 1 | 2;
-  position: number;
-  is_active: boolean;
-}
+import { 
+  productCategoryService, 
+  ProductCategory, 
+  ProductCategoryFormData 
+} from '@/services/productCategoryService';
 
 export const useProductCategories = () => {
   const [categories, setCategories] = useState<ProductCategory[]>([]);
@@ -34,14 +14,12 @@ export const useProductCategories = () => {
   const fetchCategories = async () => {
     try {
       setLoading(true);
-      const { data, error } = await supabase
-        .from('product_categories_new')
-        .select('*')
-        .order('level')
-        .order('position');
-
-      if (error) throw error;
-      setCategories((data || []) as ProductCategory[]);
+      const response = await productCategoryService.getActiveCategories();
+      if (response.success && response.data) {
+        setCategories(response.data);
+      } else {
+        throw new Error(response.error || 'Failed to fetch categories');
+      }
     } catch (error) {
       console.error('Error fetching product categories:', error);
       toast({
@@ -56,29 +34,18 @@ export const useProductCategories = () => {
 
   const createCategory = async (categoryData: ProductCategoryFormData): Promise<ProductCategory | null> => {
     try {
-      const slug = categoryData.name.toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '');
+      const response = await productCategoryService.createCategory(categoryData);
       
-      const dataToInsert = {
-        ...categoryData,
-        slug,
-        parent_id: categoryData.parent_id || null
-      };
-      
-      const { data, error } = await supabase
-        .from('product_categories_new')
-        .insert([dataToInsert])
-        .select()
-        .single();
-
-      if (error) throw error;
-
-      await fetchCategories();
-      toast({
-        title: "Success",
-        description: "Product category created successfully",
-      });
-
-      return data as ProductCategory;
+      if (response.success && response.data) {
+        await fetchCategories();
+        toast({
+          title: "Success",
+          description: "Product category created successfully",
+        });
+        return response.data;
+      } else {
+        throw new Error(response.error || 'Failed to create category');
+      }
     } catch (error) {
       console.error('Error creating product category:', error);
       toast({
@@ -92,31 +59,18 @@ export const useProductCategories = () => {
 
   const updateCategory = async (id: string, updates: Partial<ProductCategoryFormData>): Promise<ProductCategory | null> => {
     try {
-      const updateData: any = { ...updates };
-      if (updates.name) {
-        updateData.slug = updates.name.toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '');
+      const response = await productCategoryService.updateCategory(id, updates);
+      
+      if (response.success && response.data) {
+        await fetchCategories();
+        toast({
+          title: "Success",
+          description: "Product category updated successfully",
+        });
+        return response.data;
+      } else {
+        throw new Error(response.error || 'Failed to update category');
       }
-      // Ensure parent_id is null for root categories
-      if (updateData.parent_id === '' || updateData.parent_id === undefined) {
-        updateData.parent_id = null;
-      }
-
-      const { data, error } = await supabase
-        .from('product_categories_new')
-        .update(updateData)
-        .eq('id', id)
-        .select()
-        .single();
-
-      if (error) throw error;
-
-      await fetchCategories();
-      toast({
-        title: "Success",
-        description: "Product category updated successfully",
-      });
-
-      return data as ProductCategory;
     } catch (error) {
       console.error('Error updating product category:', error);
       toast({
@@ -130,20 +84,18 @@ export const useProductCategories = () => {
 
   const deleteCategory = async (id: string): Promise<boolean> => {
     try {
-      const { error } = await supabase
-        .from('product_categories_new')
-        .delete()
-        .eq('id', id);
-
-      if (error) throw error;
-
-      await fetchCategories();
-      toast({
-        title: "Success",
-        description: "Product category deleted successfully",
-      });
-
-      return true;
+      const response = await productCategoryService.deleteCategory(id);
+      
+      if (response.success) {
+        await fetchCategories();
+        toast({
+          title: "Success",
+          description: "Product category deleted successfully",
+        });
+        return true;
+      } else {
+        throw new Error(response.error || 'Failed to delete category');
+      }
     } catch (error) {
       console.error('Error deleting product category:', error);
       toast({
@@ -157,37 +109,124 @@ export const useProductCategories = () => {
 
   const uploadImage = async (file: File, folder: string = 'product-categories'): Promise<string | null> => {
     try {
-      const fileExt = file.name.split('.').pop();
-      const fileName = `${Math.random()}.${fileExt}`;
-      const filePath = `${folder}/${fileName}`;
-
-      const { error: uploadError } = await supabase.storage
-        .from('cms-assets')
-        .upload(filePath, file);
-
-      if (uploadError) throw uploadError;
-
-      const { data } = supabase.storage
-        .from('cms-assets')
-        .getPublicUrl(filePath);
-
-      return data.publicUrl;
+      return await productCategoryService.uploadImage(file, folder);
     } catch (error) {
       console.error('Error uploading image:', error);
+      toast({
+        title: "Error",
+        description: "Failed to upload image",
+        variant: "destructive",
+      });
       return null;
     }
   };
 
   const getCategoriesByLevel = (level: 1 | 2) => {
-    return categories.filter(cat => cat.level === level && cat.is_active);
+    return categories.filter(cat => cat.level === level && cat.isActive);
   };
 
   const getChildCategories = (parentId: string) => {
-    return categories.filter(cat => cat.parent_id === parentId && cat.is_active);
+    return categories.filter(cat => cat.parentId === parentId && cat.isActive);
   };
 
   const getRootCategories = () => {
-    return categories.filter(cat => cat.level === 1 && cat.is_active);
+    return categories.filter(cat => cat.level === 1 && cat.isActive);
+  };
+
+  // Additional service methods
+  const getCategoryById = async (id: string): Promise<ProductCategory | null> => {
+    try {
+      const response = await productCategoryService.getCategoryById(id);
+      if (response.success && response.data) {
+        return response.data;
+      } else {
+        throw new Error(response.error || 'Failed to fetch category');
+      }
+    } catch (error) {
+      console.error('Error fetching category by ID:', error);
+      toast({
+        title: "Error",
+        description: "Failed to fetch category details",
+        variant: "destructive",
+      });
+      return null;
+    }
+  };
+
+  const getCategoryStats = async () => {
+    try {
+      const response = await productCategoryService.getCategoryStats();
+      if (response.success && response.data) {
+        return response.data;
+      } else {
+        throw new Error(response.error || 'Failed to fetch stats');
+      }
+    } catch (error) {
+      console.error('Error fetching category stats:', error);
+      toast({
+        title: "Error",
+        description: "Failed to fetch category statistics",
+        variant: "destructive",
+      });
+      return null;
+    }
+  };
+
+  const fetchCategoriesByLevel = async (level: 1 | 2): Promise<ProductCategory[]> => {
+    try {
+      const response = await productCategoryService.getCategoriesByLevel(level);
+      if (response.success && response.data) {
+        return response.data;
+      } else {
+        throw new Error(response.error || 'Failed to fetch categories by level');
+      }
+    } catch (error) {
+      console.error('Error fetching categories by level:', error);
+      toast({
+        title: "Error",
+        description: "Failed to fetch categories by level",
+        variant: "destructive",
+      });
+      return [];
+    }
+  };
+
+  const fetchChildCategories = async (parentId: string): Promise<ProductCategory[]> => {
+    try {
+      const response = await productCategoryService.getChildCategories(parentId);
+      if (response.success && response.data) {
+        return response.data;
+      } else {
+        throw new Error(response.error || 'Failed to fetch child categories');
+      }
+    } catch (error) {
+      console.error('Error fetching child categories:', error);
+      toast({
+        title: "Error",
+        description: "Failed to fetch child categories",
+        variant: "destructive",
+      });
+      return [];
+    }
+  };
+
+  const fetchRootCategories = async (): Promise<ProductCategory[]> => {
+    try {
+      const response = await productCategoryService.getRootCategories();
+      if (response.success && response.data) {
+        return response.data;
+      } else {
+        throw new Error(response.error || 'Failed to fetch root categories');
+      }
+    } catch (error) {
+      console.error('Error fetching root categories:', error);
+      toast({
+        title: "Error",
+        description: "Failed to fetch root categories",
+        variant: "destructive",
+      });
+      return [];
+    }
   };
 
   useEffect(() => {
@@ -204,6 +243,12 @@ export const useProductCategories = () => {
     getCategoriesByLevel,
     getChildCategories,
     getRootCategories,
-    refetch: fetchCategories
+    refetch: fetchCategories,
+    // Additional service methods
+    getCategoryById,
+    getCategoryStats,
+    fetchCategoriesByLevel,
+    fetchChildCategories,
+    fetchRootCategories,
   };
 };

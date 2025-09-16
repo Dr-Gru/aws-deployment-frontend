@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { supabase } from '@/integrations/supabase/client';
+ import { apiClient } from '@/lib/api';
 import { useAuth } from '@/contexts/AuthContext';
 import { toast } from '@/hooks/use-toast';
 
@@ -46,38 +46,13 @@ export const useStaffAssignments = () => {
   const fetchAssignments = async () => {
     setLoading(true);
     try {
-      const { data, error } = await supabase
-        .from('staff_assignments')
-        .select('*')
-        .order('created_at', { ascending: false });
-
-      if (error) throw error;
-
-      // Fetch user profiles for each assignment
-      const assignmentsWithProfiles: StaffAssignment[] = [];
+      const response = await apiClient.get('/staff-assignments');
       
-      for (const assignment of data || []) {
-        const assignmentWithProfile: StaffAssignment = {
-          ...assignment,
-          role: assignment.role as 'support' | 'business_dev',
-          permissions: (assignment.permissions as any) || {}
-        };
-
-        // Fetch user profile
-        const { data: profileData } = await supabase
-          .from('profiles')
-          .select('full_name, email, role')
-          .eq('id', assignment.user_id)
-          .single();
-        
-        if (profileData) {
-          assignmentWithProfile.user_profile = profileData;
-        }
-
-        assignmentsWithProfiles.push(assignmentWithProfile);
+      if (response.success) {
+        setAssignments(response.data || []);
+      } else {
+        throw new Error(response.message || 'Failed to fetch staff assignments');
       }
-
-      setAssignments(assignmentsWithProfiles);
     } catch (error: any) {
       console.error('Error fetching staff assignments:', error);
       toast({
@@ -93,49 +68,21 @@ export const useStaffAssignments = () => {
   // Create staff assignment
   const createAssignment = async (assignmentData: CreateStaffAssignmentData) => {
     try {
-      const { data, error } = await supabase
-        .from('staff_assignments')
-        .insert([{
-          ...assignmentData,
-          assigned_by: userProfile?.id,
-        }] as any)
-        .select('*')
-        .single();
-
-      if (error) throw error;
-
-      // Fetch user profile for the new assignment
-      const { data: profileData } = await supabase
-        .from('profiles')
-        .select('full_name, email, role')
-        .eq('id', data.user_id)
-        .single();
-
-      const newAssignment: StaffAssignment = {
-        ...data,
-        role: data.role as 'support' | 'business_dev',
-        permissions: (data.permissions as any) || {},
-        user_profile: profileData || undefined
-      };
-
-      setAssignments(prev => [newAssignment, ...prev]);
+      const response = await apiClient.post('/staff-assignments', assignmentData);
       
-      // Log the assignment in audit logs
-      await supabase
-        .from('role_audit_logs')
-        .insert({
-          user_id: data.user_id,
-          action: 'staff_role_assigned',
-          new_data: { role: data.role, permissions: data.permissions },
-          changed_by: userProfile?.id
+      if (response.success) {
+        const newAssignment = response.data;
+        setAssignments(prev => [newAssignment, ...prev]);
+        
+        toast({
+          title: 'Success',
+          description: 'Staff assignment created successfully',
         });
 
-      toast({
-        title: 'Success',
-        description: 'Staff assignment created successfully',
-      });
-
-      return newAssignment;
+        return newAssignment;
+      } else {
+        throw new Error(response.message || 'Failed to create staff assignment');
+      }
     } catch (error: any) {
       console.error('Error creating staff assignment:', error);
       toast({

@@ -60,7 +60,7 @@ const BORDER_RADIUS_PRESETS = [
 ];
 
 export const EnhancedThemeManager = () => {
-  const { themeSettings, updateThemeSetting } = useCMS();
+  const { themeSettings, updateThemeSetting, loading } = useCMS();
   const { currencies, loading: currenciesLoading } = useCurrencies();
   const { updateSetting: updateCMSSetting, getSetting } = useCMSSettings();
   const { refreshCurrency } = useCurrency();
@@ -80,8 +80,9 @@ export const EnhancedThemeManager = () => {
     
     // Handle other settings from cms_theme_settings
     if (changes[key]) return changes[key];
-    const setting = themeSettings.find(s => s.setting_key === key);
-    return setting?.setting_value || '';
+    if (!themeSettings || !Array.isArray(themeSettings)) return '';
+    const setting = themeSettings.find(s => s.settingKey === key);
+    return setting?.settingValue || '';
   };
 
   const updateSetting = async (key: string, value: string) => {
@@ -190,6 +191,44 @@ export const EnhancedThemeManager = () => {
     return `${Math.round(h * 360)}, ${Math.round(s * 100)}%, ${Math.round(l * 100)}%`;
   };
 
+  const hslToHex = (hsl: string): string => {
+    if (hsl.startsWith('#')) return hsl;
+    
+    const match = hsl.match(/(\d+(?:\.\d+)?),\s*(\d+(?:\.\d+)?)%,\s*(\d+(?:\.\d+)?)%/);
+    if (!match) return '#000000';
+    
+    const h = parseFloat(match[1]) / 360;
+    const s = parseFloat(match[2]) / 100;
+    const l = parseFloat(match[3]) / 100;
+    
+    const hue2rgb = (p: number, q: number, t: number) => {
+      if (t < 0) t += 1;
+      if (t > 1) t -= 1;
+      if (t < 1/6) return p + (q - p) * 6 * t;
+      if (t < 1/2) return q;
+      if (t < 2/3) return p + (q - p) * (2/3 - t) * 6;
+      return p;
+    };
+    
+    let r, g, b;
+    if (s === 0) {
+      r = g = b = l;
+    } else {
+      const q = l < 0.5 ? l * (1 + s) : l + s - l * s;
+      const p = 2 * l - q;
+      r = hue2rgb(p, q, h + 1/3);
+      g = hue2rgb(p, q, h);
+      b = hue2rgb(p, q, h - 1/3);
+    }
+    
+    const toHex = (c: number) => {
+      const hex = Math.round(c * 255).toString(16);
+      return hex.length === 1 ? '0' + hex : hex;
+    };
+    
+    return `#${toHex(r)}${toHex(g)}${toHex(b)}`;
+  };
+
   const applyColorPreset = (presetName: string) => {
     const preset = COLOR_PRESETS[presetName as keyof typeof COLOR_PRESETS];
     if (preset) {
@@ -251,29 +290,42 @@ export const EnhancedThemeManager = () => {
 
   const hasUnsavedChanges = Object.keys(changes).length > 0;
 
-  const renderColorPicker = (key: string, label: string, description?: string) => (
-    <div className="space-y-2">
-      <Label htmlFor={key}>{label}</Label>
-      <div className="flex items-center gap-2">
-        <Input
-          id={key}
-          type="color"
-          value={getSettingValue(key).startsWith('#') ? getSettingValue(key) : '#000000'}
-          onChange={(e) => updateSetting(key, e.target.value)}
-          className="w-12 h-10 p-1 border rounded"
-        />
-        <Input
-          value={getSettingValue(key)}
-          onChange={(e) => updateSetting(key, e.target.value)}
-          placeholder="hsl(0, 0%, 0%) or #000000"
-          className="flex-1"
-        />
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center h-64">
+        <div className="animate-pulse text-muted-foreground">Loading theme settings...</div>
       </div>
-      {description && (
-        <p className="text-xs text-muted-foreground">{description}</p>
-      )}
-    </div>
-  );
+    );
+  }
+
+  const renderColorPicker = (key: string, label: string, description?: string) => {
+    const currentValue = getSettingValue(key);
+    const hexValue = currentValue.startsWith('#') ? currentValue : hslToHex(currentValue);
+    
+    return (
+      <div className="space-y-2">
+        <Label htmlFor={key}>{label}</Label>
+        <div className="flex items-center gap-2">
+          <Input
+            id={key}
+            type="color"
+            value={hexValue}
+            onChange={(e) => updateSetting(key, e.target.value)}
+            className="w-12 h-10 p-1 border rounded"
+          />
+          <Input
+            value={currentValue}
+            onChange={(e) => updateSetting(key, e.target.value)}
+            placeholder="hsl(0, 0%, 0%) or #000000"
+            className="flex-1"
+          />
+        </div>
+        {description && (
+          <p className="text-xs text-muted-foreground">{description}</p>
+        )}
+      </div>
+    );
+  };
 
   return (
     <div className="space-y-6">
@@ -480,24 +532,28 @@ export const EnhancedThemeManager = () => {
             </CardHeader>
             <CardContent>
               <div className="grid gap-3 md:grid-cols-3">
-                {themeSettings.map((setting) => (
+                {themeSettings && themeSettings.length > 0 ? themeSettings.map((setting) => (
                   <div key={setting.id} className="flex items-center justify-between p-3 border rounded-lg">
                     <div className="flex-1">
-                      <h4 className="font-medium text-sm">{setting.setting_key.replace(/_/g, ' ')}</h4>
+                      <h4 className="font-medium text-sm">{setting.settingKey.replace(/_/g, ' ')}</h4>
                       <p className="text-xs text-muted-foreground">
-                        {changes[setting.setting_key] || setting.setting_value}
+                        {changes[setting.settingKey] || setting.settingValue}
                       </p>
                     </div>
                     <Badge variant="outline" className="text-xs">
-                      {setting.setting_type}
+                      {setting.settingType}
                     </Badge>
-                    {changes[setting.setting_key] && (
+                    {changes[setting.settingKey] && (
                       <Badge variant="destructive" className="text-xs ml-1">
                         Modified
                       </Badge>
                     )}
                   </div>
-                ))}
+                )) : (
+                  <div className="col-span-3 text-center py-8">
+                    <p className="text-muted-foreground">No theme settings found</p>
+                  </div>
+                )}
               </div>
             </CardContent>
           </Card>

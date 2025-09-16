@@ -9,7 +9,7 @@ import { Badge } from '@/components/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { toast } from '@/hooks/use-toast';
 import { Plus, Edit, Trash2, FileText, File, Upload, ExternalLink } from 'lucide-react';
-import { useCMSPages } from '@/hooks/useCMSPages';
+import { useCMS } from '@/hooks/useCMS';
 
 interface CMSPage {
   id: string;

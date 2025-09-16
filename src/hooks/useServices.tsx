@@ -1,42 +1,8 @@
 import { useState, useCallback, useEffect } from 'react';
-import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { useCurrency } from '@/hooks/useCurrency';
 import { toast } from '@/hooks/use-toast';
-
-export interface Service {
-  id: string;
-  vendor_id: string;
-  name: string;
-  description?: string;
-  duration_minutes: number;
-  price: number;
-  currency: string;
-  category?: string;
-  image_url?: string;
-  category_id?: string | null;
-  subcategory_id?: string | null;
-  actual_service_id?: string | null;
-  is_active: boolean;
-  created_at: string;
-  updated_at: string;
-}
-
-export interface CreateServiceData {
-  name: string;
-  description?: string;
-  duration_minutes: number;
-  price: number;
-  currency?: string;
-  category?: string;
-  image_url?: string;
-  delivery_method?: string;
-  category_id?: string | null;
-  subcategory_id?: string | null;
-  actual_service_id?: string | null;
-  metadata?: any;
-  is_active?: boolean;
-}
+import { servicesService, Service, CreateServiceData, UpdateServiceData } from '@/services/servicesService';
 
 export const useServices = () => {
   const [services, setServices] = useState<Service[]>([]);
@@ -47,32 +13,27 @@ export const useServices = () => {
   const fetchServices = useCallback(async (vendorId?: string) => {
     setLoading(true);
     try {
-      let query = supabase
-        .from('services')
-        .select('*')
-        .order('created_at', { ascending: false });
-
+      let response;
+      
       if (vendorId) {
-        // For vendor management, show all their services (active and inactive)
-        query = query.eq('vendor_id', vendorId);
+        // For vendor management, get user's services (all services, active and inactive)
+        response = await servicesService.getUserServices();
       } else {
         // For public view, only show active services
-        query = query.eq('is_active', true);
+        response = await servicesService.getAllServices(undefined, true);
       }
 
-      const { data, error } = await query;
-
-      if (error) {
-        console.error('Error fetching services:', error);
+      if (!response.success) {
+        console.error('Error fetching services:', response.error);
         toast({
           title: "Error",
-          description: "Failed to fetch services",
+          description: response.error || "Failed to fetch services",
           variant: "destructive",
         });
         return;
       }
 
-      setServices(data || []);
+      setServices(response.data || []);
     } catch (error) {
       console.error('Error fetching services:', error);
       toast({
@@ -96,23 +57,16 @@ export const useServices = () => {
     }
 
     try {
-      const { data, error } = await supabase
-        .from('services')
-        .insert([
-          {
-            ...serviceData,
-            vendor_id: user.id,
-            currency: 'KES', // Force KES currency for services
-          },
-        ])
-        .select()
-        .single();
+      const response = await servicesService.createService({
+        ...serviceData,
+        currency: serviceData.currency || 'KES', // Default to KES currency
+      });
 
-      if (error) {
-        console.error('Error creating service:', error);
+      if (!response.success) {
+        console.error('Error creating service:', response.error);
         toast({
           title: "Error",
-          description: "Failed to create service",
+          description: response.error || "Failed to create service",
           variant: "destructive",
         });
         return null;
@@ -125,7 +79,7 @@ export const useServices = () => {
 
       // Refresh services list
       await fetchServices(user.id);
-      return data;
+      return response.data;
     } catch (error) {
       console.error('Error creating service:', error);
       toast({
@@ -137,19 +91,15 @@ export const useServices = () => {
     }
   };
 
-  const updateService = async (id: string, updates: Partial<CreateServiceData>): Promise<boolean> => {
+  const updateService = async (id: string, updates: UpdateServiceData): Promise<boolean> => {
     try {
-      const { error } = await supabase
-        .from('services')
-        .update(updates)
-        .eq('id', id)
-        .eq('vendor_id', user?.id);
+      const response = await servicesService.updateService(id, updates);
 
-      if (error) {
-        console.error('Error updating service:', error);
+      if (!response.success) {
+        console.error('Error updating service:', response.error);
         toast({
           title: "Error",
-          description: "Failed to update service",
+          description: response.error || "Failed to update service",
           variant: "destructive",
         });
         return false;
@@ -176,17 +126,13 @@ export const useServices = () => {
 
   const deleteService = async (id: string): Promise<boolean> => {
     try {
-      const { error } = await supabase
-        .from('services')
-        .update({ is_active: false })
-        .eq('id', id)
-        .eq('vendor_id', user?.id);
+      const response = await servicesService.deleteService(id);
 
-      if (error) {
-        console.error('Error deleting service:', error);
+      if (!response.success) {
+        console.error('Error deleting service:', response.error);
         toast({
           title: "Error",
-          description: "Failed to delete service",
+          description: response.error || "Failed to delete service",
           variant: "destructive",
         });
         return false;
@@ -223,5 +169,6 @@ export const useServices = () => {
     createService,
     updateService,
     deleteService,
+    getServicesByCategoryId: servicesService.getServicesByCategoryId,
   };
 };

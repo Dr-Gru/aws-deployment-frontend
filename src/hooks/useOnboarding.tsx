@@ -1,37 +1,18 @@
-import { useState, useEffect } from 'react';
-import { supabase } from '@/integrations/supabase/client';
+import { useState, useEffect, useCallback } from 'react';
 import { useToast } from '@/hooks/use-toast';
-
-export interface OnboardingRequirement {
-  id: string;
-  role: 'client' | 'vendor' | 'retailer' | 'admin' | 'manufacturer';
-  label: string;
-  field_type: 'text' | 'textarea' | 'select' | 'file' | 'email' | 'phone' | 'url' | 'rich_text';
-  is_mandatory: boolean;
-  description?: string;
-  placeholder?: string;
-  select_options?: any;
-  position: number;
-  is_active: boolean;
-}
-
-export interface OnboardingSubmission {
-  id: string;
-  user_id: string;
-  requirement_id: string;
-  value?: string;
-  file_url?: string;
-}
-
-export interface OnboardingReview {
-  id: string;
-  user_id: string;
-  admin_id: string;
-  status: string;
-  notes?: string;
-  rejection_reason?: string;
-  created_at: string;
-}
+import { onboardingService } from '@/services/onboardingService';
+import type {
+  OnboardingRequirement,
+  OnboardingSubmission,
+  OnboardingReview
+} from '@/types';
+import type {
+  CreateRequirementData,
+  UpdateRequirementData,
+  SubmitRequirementData,
+  BulkSubmitData,
+  ReviewSubmissionData
+} from '@/services/onboardingService';
 
 export const useOnboarding = () => {
   const [requirements, setRequirements] = useState<OnboardingRequirement[]>([]);
@@ -40,22 +21,22 @@ export const useOnboarding = () => {
   const [loading, setLoading] = useState(false);
   const { toast } = useToast();
 
-  const fetchRequirements = async (role?: 'client' | 'vendor' | 'retailer' | 'admin' | 'manufacturer') => {
+  const fetchRequirements = useCallback(async (role?: 'client' | 'vendor' | 'retailer' | 'admin' | 'manufacturer') => {
     try {
       setLoading(true);
-      let query = supabase
-        .from('onboarding_requirements')
-        .select('*')
-        .eq('is_active', true)
-        .order('position');
-
+      
+      let response;
       if (role) {
-        query = query.eq('role', role);
+        response = await onboardingService.getRequirementsByRole(role);
+      } else {
+        response = await onboardingService.getAllRequirements();
       }
 
-      const { data, error } = await query;
-      if (error) throw error;
-      setRequirements(data || []);
+      if (!response.success) {
+        throw new Error(response.error || 'Failed to fetch requirements');
+      }
+
+      setRequirements(response.data || []);
     } catch (error) {
       console.error('Error fetching requirements:', error);
       toast({
@@ -66,22 +47,24 @@ export const useOnboarding = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [toast]);
 
-  const fetchSubmissions = async (userId?: string) => {
+  const fetchSubmissions = useCallback(async (userId?: string) => {
     try {
       setLoading(true);
-      let query = supabase
-        .from('onboarding_submissions')
-        .select('*');
-
+      
+      let response;
       if (userId) {
-        query = query.eq('user_id', userId);
+        response = await onboardingService.getUserSubmissions(userId);
+      } else {
+        response = await onboardingService.getMySubmissions();
       }
 
-      const { data, error } = await query;
-      if (error) throw error;
-      setSubmissions(data || []);
+      if (!response.success) {
+        throw new Error(response.error || 'Failed to fetch submissions');
+      }
+
+      setSubmissions(response.data || []);
     } catch (error) {
       console.error('Error fetching submissions:', error);
       toast({
@@ -92,24 +75,22 @@ export const useOnboarding = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [toast]);
 
-  const createRequirement = async (requirement: Omit<OnboardingRequirement, 'id'>) => {
+  const createRequirement = async (requirement: CreateRequirementData) => {
     try {
-      const { data, error } = await supabase
-        .from('onboarding_requirements')
-        .insert([requirement])
-        .select()
-        .single();
+      const response = await onboardingService.createRequirement(requirement);
 
-      if (error) throw error;
+      if (!response.success) {
+        throw new Error(response.error || 'Failed to create requirement');
+      }
       
-      setRequirements(prev => [...prev, data]);
+      setRequirements(prev => [...prev, response.data!]);
       toast({
         title: "Success",
         description: "Onboarding requirement created successfully",
       });
-      return data;
+      return response.data;
     } catch (error) {
       console.error('Error creating requirement:', error);
       toast({
@@ -121,23 +102,20 @@ export const useOnboarding = () => {
     }
   };
 
-  const updateRequirement = async (id: string, updates: Partial<OnboardingRequirement>) => {
+  const updateRequirement = async (id: string, updates: UpdateRequirementData) => {
     try {
-      const { data, error } = await supabase
-        .from('onboarding_requirements')
-        .update(updates)
-        .eq('id', id)
-        .select()
-        .single();
+      const response = await onboardingService.updateRequirement(id, updates);
 
-      if (error) throw error;
+      if (!response.success) {
+        throw new Error(response.error || 'Failed to update requirement');
+      }
       
-      setRequirements(prev => prev.map(req => req.id === id ? data : req));
+      setRequirements(prev => prev.map(req => req.id === id ? response.data! : req));
       toast({
         title: "Success",
         description: "Onboarding requirement updated successfully",
       });
-      return data;
+      return response.data;
     } catch (error) {
       console.error('Error updating requirement:', error);
       toast({
@@ -151,12 +129,11 @@ export const useOnboarding = () => {
 
   const deleteRequirement = async (id: string) => {
     try {
-      const { error } = await supabase
-        .from('onboarding_requirements')
-        .delete()
-        .eq('id', id);
+      const response = await onboardingService.deleteRequirement(id);
 
-      if (error) throw error;
+      if (!response.success) {
+        throw new Error(response.error || 'Failed to delete requirement');
+      }
       
       setRequirements(prev => prev.filter(req => req.id !== id));
       toast({
@@ -174,24 +151,20 @@ export const useOnboarding = () => {
     }
   };
 
-  const submitOnboarding = async (submissionData: Omit<OnboardingSubmission, 'id'>[]) => {
+  const submitOnboarding = async (submissionData: SubmitRequirementData[]) => {
     try {
       setLoading(true);
       
-      // Upsert submissions
-      const { error } = await supabase
-        .from('onboarding_submissions')
-        .upsert(submissionData, { onConflict: 'user_id,requirement_id' });
+      const bulkSubmitData: BulkSubmitData = {
+        submissions: submissionData
+      };
 
-      if (error) throw error;
-      
-      // Update user's onboarding status to submitted
-      const { error: statusError } = await supabase
-        .from('profiles')
-        .update({ onboarding_status: 'submitted' })
-        .eq('id', submissionData[0]?.user_id);
+      const response = await onboardingService.bulkSubmitRequirements(bulkSubmitData);
+      console.log('response&&&&&&&&&&&&&&&',response);
 
-      if (statusError) throw statusError;
+      if (!response.success) {
+        throw new Error(response.error || 'Failed to submit onboarding');
+      }
 
       toast({
         title: "Success",
@@ -217,21 +190,25 @@ export const useOnboarding = () => {
     rejectionReason?: string
   ) => {
     try {
-      const { data, error } = await supabase.rpc('update_user_onboarding_status', {
-        target_user_id: userId,
-        new_status: status,
-        admin_notes: notes,
-        rejection_reason: rejectionReason
-      });
+      const reviewData: ReviewSubmissionData = {
+        userId,
+        status,
+        notes,
+        rejectionReason
+      };
 
-      if (error) throw error;
+      const response = await onboardingService.createReview(reviewData);
+
+      if (!response.success) {
+        throw new Error(response.error || 'Failed to review onboarding');
+      }
 
       toast({
         title: "Success",
         description: `Onboarding ${status} successfully`,
       });
       
-      return data;
+      return response.data;
     } catch (error) {
       console.error('Error reviewing onboarding:', error);
       toast({
@@ -243,28 +220,14 @@ export const useOnboarding = () => {
     }
   };
 
-  const uploadFile = async (file: File, folder: string = 'onboarding'): Promise<string> => {
+  const uploadFile = useCallback(async (file: File, folder: string = 'onboarding'): Promise<string> => {
     try {
-      const fileExt = file.name.split('.').pop();
-      const fileName = `${Math.random()}.${fileExt}`;
-      const filePath = `${folder}/${fileName}`;
-
-      const { error: uploadError } = await supabase.storage
-        .from('cms-assets')
-        .upload(filePath, file);
-
-      if (uploadError) throw uploadError;
-
-      const { data } = supabase.storage
-        .from('cms-assets')
-        .getPublicUrl(filePath);
-
-      return data.publicUrl;
+      return await onboardingService.uploadFile(file, folder);
     } catch (error) {
       console.error('Error uploading file:', error);
       throw error;
     }
-  };
+  }, []);
 
   return {
     requirements,

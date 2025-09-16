@@ -11,7 +11,7 @@ export const HeroBannerCarousel: React.FC = () => {
   const [bannerHeight, setBannerHeight] = useState(500);
 
   // Filter active banners and sort by position
-  const activeBanners = banners.filter(banner => banner.is_active).sort((a, b) => a.position - b.position);
+  const activeBanners = banners.filter(banner => banner.isActive).sort((a, b) => a.position - b.position);
 
   useEffect(() => {
     const checkMobile = () => setIsMobile(window.innerWidth < 768);
@@ -25,7 +25,7 @@ export const HeroBannerCarousel: React.FC = () => {
     if (activeBanners.length === 0) return;
     
     const currentBanner = activeBanners[currentIndex];
-    const imageUrl = isMobile && currentBanner.mobile_image_url ? currentBanner.mobile_image_url : currentBanner.image_url;
+    const imageUrl = isMobile && currentBanner.mobileImageUrl ? currentBanner.mobileImageUrl : currentBanner.imageUrl;
     
     const img = new Image();
     img.onload = () => {
@@ -87,7 +87,7 @@ export const HeroBannerCarousel: React.FC = () => {
       {/* Banner Image */}
       <div className="absolute inset-0">
         <img
-          src={isMobile && currentBanner.mobile_image_url ? currentBanner.mobile_image_url : currentBanner.image_url}
+          src={isMobile && currentBanner.mobileImageUrl ? currentBanner.mobileImageUrl : currentBanner.imageUrl}
           alt={currentBanner.title}
           className="w-full h-full object-cover"
         />
@@ -109,27 +109,14 @@ export const HeroBannerCarousel: React.FC = () => {
 
           {/* Action Buttons */}
           <div className="flex flex-col sm:flex-row gap-4">
-            {currentBanner.cta_text && currentBanner.cta_link && (
+            {currentBanner.ctaText && currentBanner.ctaLink && (
               <Button 
                 size="lg" 
                 className="px-8 py-3 bg-white text-black hover:bg-white text-lg font-semibold"
                 asChild
               >
-                <Link to={currentBanner.cta_link}>
-                  {currentBanner.cta_text}
-                </Link>
-              </Button>
-            )}
-            
-            {currentBanner.cta_text_2 && currentBanner.cta_link_2 && (
-              <Button 
-                size="lg" 
-                variant="outline" 
-                className="px-8 py-3 border-white/30 text-black bg-white text-lg backdrop-blur-sm"
-                asChild
-              >
-                <Link to={currentBanner.cta_link_2}>
-                  {currentBanner.cta_text_2}
+                <Link to={currentBanner.ctaLink}>
+                  {currentBanner.ctaText}
                 </Link>
               </Button>
             )}

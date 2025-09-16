@@ -6,7 +6,8 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { useServices, CreateServiceData } from '@/hooks/useServices';
+import { useServices } from '@/hooks/useServices';
+import { Service, CreateServiceData } from '@/services/servicesService';
 import { useStaff } from '@/hooks/useStaff';
 import { useServiceCategories } from '@/hooks/useServiceCategories';
 import { useGlobalCurrency } from '@/hooks/useGlobalCurrency';
@@ -16,11 +17,12 @@ import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Switch } from '@/components/ui/switch';
+import { useAuth } from '@/contexts/AuthContext';
 
 interface ServiceFormModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  service?: any;
+  service?: Service;
   onSuccess?: () => void;
 }
 
@@ -47,6 +49,10 @@ export const ServiceFormModal = ({ open, onOpenChange, service, onSuccess }: Ser
   const [customActualService, setCustomActualService] = useState('');
   const [isDraft, setIsDraft] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+  const [tags, setTags] = useState<string[]>([]);
+  const [tagInput, setTagInput] = useState('');
+  const { user } = useAuth();
+  const vendorId = user?.id;
 
   const form = useForm<CreateServiceData>({
     defaultValues: {
@@ -54,11 +60,12 @@ export const ServiceFormModal = ({ open, onOpenChange, service, onSuccess }: Ser
       category: '',
       description: '',
       price: 0,
-      duration_minutes: 60,
-      image_url: '',
-      category_id: undefined,
-      subcategory_id: undefined,
-      actual_service_id: undefined,
+      durationMinutes: 60,
+      imageUrl: '',
+      categoryId: undefined,
+      subcategoryId: undefined,
+      actualServiceId: undefined,
+      tags: [],
     },
   });
 
@@ -70,20 +77,23 @@ export const ServiceFormModal = ({ open, onOpenChange, service, onSuccess }: Ser
         category: service.category || '',
         description: service.description || '',
         price: service.price || 0,
-        duration_minutes: service.duration_minutes || 60,
-        image_url: service.image_url || '',
-        category_id: service.category_id,
-        subcategory_id: service.subcategory_id,
-        actual_service_id: service.actual_service_id,
+        durationMinutes: service.durationMinutes || 60,
+        imageUrl: service.imageUrl || '',
+        categoryId: service.categoryId,
+        subcategoryId: service.subcategoryId,
+        actualServiceId: service.actualServiceId,
+        tags: service.tags || [],
       });
-      setImageUrl(service.image_url || '');
-      console.log('🔍 EXISTING SERVICE IMAGE:', service.image_url);
-      setSelectedStaff(service.metadata?.assigned_staff || []);
+      setImageUrl(service.imageUrl || '');
       setSelectedDeliveryMethods(service.metadata?.delivery_methods || []);
-      setSelectedCategory(service.category_id || '');
-      setSelectedSubcategory(service.subcategory_id || '');
-      setSelectedActualService(service.actual_service_id || '');
-      setIsDraft(!service.is_active);
+      
+      // Set category first, then subcategory and actual service
+      setSelectedCategory(service.categoryId || '');
+      setSelectedSubcategory(service.subcategoryId || '');
+      setSelectedActualService(service.actualServiceId || '');
+      
+      setTags(service.tags || []);
+      setIsDraft(!service.isActive);
     } else if (!service && open) {
       // Reset form for new service
       form.reset({
@@ -91,11 +101,12 @@ export const ServiceFormModal = ({ open, onOpenChange, service, onSuccess }: Ser
         category: '',
         description: '',
         price: 0,
-        duration_minutes: 60,
-        image_url: '',
-        category_id: undefined,
-        subcategory_id: undefined,
-        actual_service_id: undefined,
+        durationMinutes: 60,
+        imageUrl: '',
+        categoryId: undefined,
+        subcategoryId: undefined,
+        actualServiceId: undefined,
+        tags: [],
       });
       setImageUrl('');
       setSelectedStaff([]);
@@ -106,6 +117,8 @@ export const ServiceFormModal = ({ open, onOpenChange, service, onSuccess }: Ser
       setCustomCategory('');
       setCustomSubcategory('');
       setCustomActualService('');
+      setTags([]);
+      setTagInput('');
       setIsDraft(false);
     }
   }, [service, open, form]);
@@ -113,13 +126,20 @@ export const ServiceFormModal = ({ open, onOpenChange, service, onSuccess }: Ser
   // Fetch staff when modal opens and auto-link based on categories
   useEffect(() => {
     if (open) {
-      fetchStaff();
+      fetchStaff(vendorId);
     }
-  }, [open, fetchStaff]);
+  }, [open, fetchStaff, vendorId]);
 
-  // Auto-link staff based on selected categories
+  // Set staff from service metadata when editing
   useEffect(() => {
-    if (selectedCategory || selectedSubcategory) {
+    if (service && service.metadata?.assigned_staff) {
+      setSelectedStaff(service.metadata.assigned_staff);
+    }
+  }, [service]);
+
+  // Auto-link staff based on selected categories (only for new services)
+  useEffect(() => {
+    if (!service && (selectedCategory || selectedSubcategory)) {
       const matchingStaff: string[] = [];
       
       staff.forEach(member => {
@@ -141,7 +161,7 @@ export const ServiceFormModal = ({ open, onOpenChange, service, onSuccess }: Ser
       
       setSelectedStaff(matchingStaff);
     }
-  }, [selectedCategory, selectedSubcategory, staff, categories]);
+  }, [selectedCategory, selectedSubcategory, staff, categories, service]);
 
   // Handle category selection changes
   const handleCategoryChange = (categoryId: string) => {
@@ -197,19 +217,20 @@ export const ServiceFormModal = ({ open, onOpenChange, service, onSuccess }: Ser
       const serviceData = {
         ...data,
         currency,
-        image_url: imageUrl,
-        delivery_method: selectedDeliveryMethods.join(','),
-        category_id: selectedCategory === 'other' ? null : (selectedCategory || null),
-        subcategory_id: selectedSubcategory === 'other' ? null : (selectedSubcategory || null),
-        actual_service_id: selectedActualService === 'other' ? null : (selectedActualService || null),
+        imageUrl: imageUrl,
+        price: typeof data.price === 'number' ? data.price : parseFloat(data.price),
+        deliveryMethod: selectedDeliveryMethods.join(','),
+        categoryId: selectedCategory === 'other' ? null : (selectedCategory || null),
+        subcategoryId: selectedSubcategory === 'other' ? null : (selectedSubcategory || null),
+        actualServiceId: selectedActualService === 'other' ? null : (selectedActualService || null),
+        tags: tags,
         metadata: {
           assigned_staff: selectedStaff,
           delivery_methods: selectedDeliveryMethods,
           custom_category: selectedCategory === 'other' ? customCategory : null,
           custom_subcategory: selectedSubcategory === 'other' ? customSubcategory : null,
           custom_actual_service: selectedActualService === 'other' ? customActualService : null,
-        },
-        is_active: !isDraft
+        }
       };
 
       console.log('🔧 SERVICE DATA BEING SAVED:', serviceData);
@@ -297,6 +318,26 @@ export const ServiceFormModal = ({ open, onOpenChange, service, onSuccess }: Ser
     setImageUrl('');
   };
 
+  // Tag handling functions
+  const addTag = () => {
+    const trimmedTag = tagInput.trim();
+    if (trimmedTag && !tags.includes(trimmedTag)) {
+      setTags([...tags, trimmedTag]);
+      setTagInput('');
+    }
+  };
+
+  const removeTag = (tagToRemove: string) => {
+    setTags(tags.filter(tag => tag !== tagToRemove));
+  };
+
+  const handleTagKeyPress = (e: React.KeyboardEvent) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      addTag();
+    }
+  };
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
@@ -326,7 +367,7 @@ export const ServiceFormModal = ({ open, onOpenChange, service, onSuccess }: Ser
             {/* Category */}
             <FormField
               control={form.control}
-              name="category_id"
+              name="categoryId"
               rules={{ required: "Category is required" }}
               render={({ field }) => (
                 <FormItem>
@@ -336,7 +377,7 @@ export const ServiceFormModal = ({ open, onOpenChange, service, onSuccess }: Ser
                       field.onChange(value);
                       handleCategoryChange(value);
                     }} 
-                    value={selectedCategory}
+                    value={selectedCategory || field.value}
                   >
                     <FormControl>
                       <SelectTrigger>
@@ -374,7 +415,7 @@ export const ServiceFormModal = ({ open, onOpenChange, service, onSuccess }: Ser
             {/* Subcategory */}
             <FormField
               control={form.control}
-              name="subcategory_id"
+              name="subcategoryId"
               rules={{ required: "Subcategory is required" }}
               render={({ field }) => (
                 <FormItem>
@@ -384,7 +425,7 @@ export const ServiceFormModal = ({ open, onOpenChange, service, onSuccess }: Ser
                       field.onChange(value);
                       handleSubcategoryChange(value);
                     }} 
-                    value={selectedSubcategory}
+                    value={selectedSubcategory || field.value}
                     disabled={!selectedCategory}
                   >
                     <FormControl>
@@ -425,7 +466,7 @@ export const ServiceFormModal = ({ open, onOpenChange, service, onSuccess }: Ser
             {/* Actual Service */}
             <FormField
               control={form.control}
-              name="actual_service_id"
+              name="actualServiceId"
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>Actual Service (Optional)</FormLabel>
@@ -434,7 +475,7 @@ export const ServiceFormModal = ({ open, onOpenChange, service, onSuccess }: Ser
                       field.onChange(value);
                       setSelectedActualService(value);
                     }} 
-                    value={selectedActualService}
+                    value={selectedActualService || field.value}
                     disabled={!selectedSubcategory}
                   >
                     <FormControl>
@@ -504,7 +545,7 @@ export const ServiceFormModal = ({ open, onOpenChange, service, onSuccess }: Ser
                         type="number" 
                         placeholder="0.00" 
                         {...field}
-                        onChange={(e) => field.onChange(parseFloat(e.target.value) || 0)}
+                        // onChange={(e) => field.onChange(parseFloat(e.target.value) || 0)}
                       />
                     </FormControl>
                     <FormMessage />
@@ -515,7 +556,7 @@ export const ServiceFormModal = ({ open, onOpenChange, service, onSuccess }: Ser
               {/* Duration */}
               <FormField
                 control={form.control}
-                name="duration_minutes"
+                name="durationMinutes"
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>Estimated Duration (minutes) *</FormLabel>
@@ -555,6 +596,45 @@ export const ServiceFormModal = ({ open, onOpenChange, service, onSuccess }: Ser
                     </label>
                   </div>
                 ))}
+              </div>
+            </div>
+
+            {/* Tags Input */}
+            <div className="space-y-3">
+              <FormLabel>Tags</FormLabel>
+              <div className="space-y-2">
+                <div className="flex gap-2">
+                  <Input
+                    placeholder="Enter a tag and press Enter"
+                    value={tagInput}
+                    onChange={(e) => setTagInput(e.target.value)}
+                    onKeyPress={handleTagKeyPress}
+                  />
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={addTag}
+                    disabled={!tagInput.trim()}
+                  >
+                    Add
+                  </Button>
+                </div>
+                {tags.length > 0 && (
+                  <div className="flex flex-wrap gap-2">
+                    {tags.map((tag) => (
+                      <Badge key={tag} variant="secondary" className="flex items-center gap-1">
+                        {tag}
+                        <button
+                          type="button"
+                          onClick={() => removeTag(tag)}
+                          className="ml-1 hover:text-destructive"
+                        >
+                          <X className="h-3 w-3" />
+                        </button>
+                      </Badge>
+                    ))}
+                  </div>
+                )}
               </div>
             </div>
 
@@ -634,7 +714,7 @@ export const ServiceFormModal = ({ open, onOpenChange, service, onSuccess }: Ser
             )}
 
             {/* Publish/Draft Toggle */}
-            <div className="flex items-center justify-between p-4 border rounded-lg">
+            {/* <div className="flex items-center justify-between p-4 border rounded-lg">
               <div className="space-y-1">
                 <p className="font-medium">Save as Draft</p>
                 <p className="text-sm text-muted-foreground">
@@ -645,7 +725,7 @@ export const ServiceFormModal = ({ open, onOpenChange, service, onSuccess }: Ser
                 checked={isDraft}
                 onCheckedChange={setIsDraft}
               />
-            </div>
+            </div> */}
 
             {/* Actions */}
             <div className="flex justify-end space-x-3">

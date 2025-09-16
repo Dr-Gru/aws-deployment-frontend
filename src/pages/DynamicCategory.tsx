@@ -15,12 +15,12 @@ import { ServiceCard } from '@/components/services/ServiceCard';
 import { ProductCard } from '@/components/products/ProductCard';
 
 export const DynamicCategory = () => {
-  const { slug } = useParams<{ slug: string }>();
-  const { categoryBanners } = useCMS();
+  const { type, id } = useParams<{ type: string; id: string }>();
+  // const { } = useCMS(); // Not needed for this component
   const { categories: serviceCategories } = useServiceCategories();
   const { categories: productCategories } = useProductCategories();
-  const { services } = useServices();
-  const { products } = useProducts();
+  const { getServicesByCategoryId } = useServices();
+  const { getProductsByCategoryId } = useProducts();
   
   const [loading, setLoading] = useState(true);
   const [categoryInfo, setCategoryInfo] = useState<{
@@ -30,62 +30,95 @@ export const DynamicCategory = () => {
     parentPath: string;
     id: string;
   } | null>(null);
-  const [items, setItems] = useState<any[]>([]);
-  const [filteredItems, setFilteredItems] = useState<any[]>([]);
+  const [items, setItems] = useState<unknown[]>([]);
+  const [filteredItems, setFilteredItems] = useState<unknown[]>([]);
   const [currentPage, setCurrentPage] = useState(1);
   const [hasMore, setHasMore] = useState(true);
   const itemsPerPage = 12;
 
   useEffect(() => {
-    if (!slug) return;
+    if (!type || !id) return;
     
-    // Find the category in service categories
-    const serviceCategory = serviceCategories.find(cat => cat.slug === slug);
-    if (serviceCategory) {
-      const parentPath = serviceCategory.parent_id ? 
-        serviceCategories.find(p => p.id === serviceCategory.parent_id)?.name + ' > ' : '';
+    const fetchCategoryData = async () => {
+      setLoading(true);
       
-      setCategoryInfo({
-        name: serviceCategory.name,
-        type: 'service',
-        level: serviceCategory.level || 1,
-        parentPath,
-        id: serviceCategory.id
-      });
-      
-      // Get services for this service category
-      const categoryServices = services.filter(s => s.category_id === serviceCategory.id);
-      setItems(categoryServices);
-      setFilteredItems(categoryServices);
-      setLoading(false);
-      return;
-    }
+      try {
+        if (type === 'service') {
+          // Find the service category by ID
+          const serviceCategory = serviceCategories.find(cat => cat.id === id);
+          if (serviceCategory) {
+            const parentPath = serviceCategory.parentId ? 
+              serviceCategories.find(p => p.id === serviceCategory.parentId)?.name + ' > ' : '';
+            
+            setCategoryInfo({
+              name: serviceCategory.name,
+              type: 'service',
+              level: serviceCategory.level || 1,
+              parentPath,
+              id: serviceCategory.id
+            });
+            
+            // Get services for this service category using API
+            const response = await getServicesByCategoryId(id);
+            if (response.success && response.data) {
+              setItems(response.data);
+              setFilteredItems(response.data);
+            } else {
+              setItems([]);
+              setFilteredItems([]);
+            }
+          } else {
+            setCategoryInfo(null);
+            setItems([]);
+            setFilteredItems([]);
+          }
+        } else if (type === 'product') {
+          // Find the product category by ID
+          const productCategory = productCategories.find(cat => cat.id === id);
+          if (productCategory) {
+            const parentPath = productCategory.parentId ?
+              productCategories.find(p => p.id === productCategory.parentId)?.name + ' > ' : '';
+            
+            setCategoryInfo({
+              name: productCategory.name,
+              type: 'product',
+              level: productCategory.level || 1,
+              parentPath,
+              id: productCategory.id
+            });
+            
+            // Get products for this category using API
+            const response = await getProductsByCategoryId(id);
+            if (response.success && response.data) {
+              setItems(response.data);
+              setFilteredItems(response.data);
+            } else {
+              setItems([]);
+              setFilteredItems([]);
+            }
+          } else {
+            setCategoryInfo(null);
+            setItems([]);
+            setFilteredItems([]);
+          }
+        } else {
+          // Invalid type
+          setCategoryInfo(null);
+          setItems([]);
+          setFilteredItems([]);
+        }
+      } catch (error) {
+        console.error('Error fetching category data:', error);
+        setCategoryInfo(null);
+        setItems([]);
+        setFilteredItems([]);
+      } finally {
+        setLoading(false);
+      }
+    };
 
-    // Find the category in product categories  
-    const productCategory = productCategories.find(cat => cat.slug === slug);
-    if (productCategory) {
-      const parentPath = productCategory.parent_id ?
-        productCategories.find(p => p.id === productCategory.parent_id)?.name + ' > ' : '';
-      
-      setCategoryInfo({
-        name: productCategory.name,
-        type: 'product',
-        level: productCategory.level || 1,
-        parentPath,
-        id: productCategory.id
-      });
-      
-      // Get products for this category
-      const categoryProducts = products.filter(p => p.category === productCategory.name);
-      setItems(categoryProducts);
-      setFilteredItems(categoryProducts);
-      setLoading(false);
-      return;
-    }
-
-    // Category not found
-    setLoading(false);
-  }, [slug, serviceCategories, productCategories, services, products]);
+    fetchCategoryData();
+  }, [type, id, serviceCategories, productCategories, getServicesByCategoryId, getProductsByCategoryId]);
 
   const handleFiltersChange = (filters: {
     categories: string[];
@@ -98,15 +131,17 @@ export const DynamicCategory = () => {
     let filtered = [...items];
     
     if (filters.priceRange.length === 2) {
-      filtered = filtered.filter(item => 
-        item.price >= filters.priceRange[0] && item.price <= filters.priceRange[1]
-      );
+      filtered = filtered.filter(item => {
+        const itemWithPrice = item as { price?: number };
+        return itemWithPrice.price && itemWithPrice.price >= filters.priceRange[0] && itemWithPrice.price <= filters.priceRange[1];
+      });
     }
     
     if (filters.subcategories.length > 0) {
-      filtered = filtered.filter(item => 
-        filters.subcategories.includes(item.subcategory || item.category)
-      );
+      filtered = filtered.filter(item => {
+        const itemWithCategory = item as { subcategory?: string; category?: string };
+        return filters.subcategories.includes(itemWithCategory.subcategory || itemWithCategory.category || '');
+      });
     }
     
     setFilteredItems(filtered);
@@ -143,7 +178,7 @@ export const DynamicCategory = () => {
   return (
     <div className="min-h-screen bg-background">
       {/* Category Banner */}
-      <CategoryBannerCarousel categorySlug={slug || ''} />
+      <CategoryBannerCarousel categorySlug={id || ''} />
       
       <div className="container mx-auto px-4 py-8">
         <div className="flex flex-col lg:flex-row gap-8">
@@ -194,13 +229,14 @@ export const DynamicCategory = () => {
 
             {/* Items Grid */}
             <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6 mb-8">
-              {displayedItems.map((item, index) => (
-                categoryInfo.type === 'service' ? (
-                  <ServiceCard key={item.id || index} service={item} />
+              {displayedItems.map((item, index) => {
+                const itemWithId = item as { id?: string };
+                return categoryInfo.type === 'service' ? (
+                  <ServiceCard key={itemWithId.id || index} service={item} />
                 ) : (
-                  <ProductCard key={item.id || index} product={item} />
-                )
-              ))}
+                  <ProductCard key={itemWithId.id || index} product={item} />
+                );
+              })}
             </div>
 
             {/* Load More Button */}

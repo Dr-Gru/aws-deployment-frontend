@@ -18,28 +18,28 @@ export const BannerManager = () => {
   const [formData, setFormData] = useState({
     title: '',
     subtitle: '',
-    image_url: '',
-    mobile_image_url: '',
-    cta_text: '',
-    cta_link: '',
-    cta_text_2: '',
-    cta_link_2: '',
+    imageUrl: '',
+    mobileImageUrl: '',
+    ctaText: '',
+    ctaLink: '',
+    secondaryCtaText: '',
+    secondaryCtaLink: '',
     position: 0,
-    is_active: true
+    isActive: true
   });
 
   const resetForm = () => {
     setFormData({
       title: '',
       subtitle: '',
-      image_url: '',
-      mobile_image_url: '',
-      cta_text: '',
-      cta_link: '',
-      cta_text_2: '',
-      cta_link_2: '',
+      imageUrl: '',
+      mobileImageUrl: '',
+      ctaText: '',
+      ctaLink: '',
+      secondaryCtaText: '',
+      secondaryCtaLink: '',
       position: 0,
-      is_active: true
+      isActive: true
     });
     setEditingBanner(null);
   };
@@ -48,14 +48,14 @@ export const BannerManager = () => {
     setFormData({
       title: banner.title,
       subtitle: banner.subtitle || '',
-      image_url: banner.image_url,
-      mobile_image_url: banner.mobile_image_url || '',
-      cta_text: banner.cta_text || '',
-      cta_link: banner.cta_link || '',
-      cta_text_2: banner.cta_text_2 || '',
-      cta_link_2: banner.cta_link_2 || '',
+      imageUrl: banner.imageUrl,
+      mobileImageUrl: banner.mobileImageUrl || '',
+      ctaText: banner.ctaText || '',
+      ctaLink: banner.ctaLink || '',
+      secondaryCtaText: (banner as any).secondaryCtaText || '',
+      secondaryCtaLink: (banner as any).secondaryCtaLink || '',
       position: banner.position,
-      is_active: banner.is_active
+      isActive: banner.isActive
     });
     setEditingBanner(banner);
     setIsDialogOpen(true);
@@ -67,7 +67,7 @@ export const BannerManager = () => {
     if (url) {
       setFormData(prev => ({
         ...prev,
-        [isMobile ? 'mobile_image_url' : 'image_url']: url
+        [isMobile ? 'mobileImageUrl' : 'imageUrl']: url
       }));
     }
     setUploading(false);
@@ -77,7 +77,7 @@ export const BannerManager = () => {
     e.preventDefault();
     
     if (editingBanner) {
-      await updateBanner(editingBanner.id, formData);
+      await updateBanner(editingBanner.id, formData as Partial<CMSBanner>);
     } else {
       await createBanner(formData);
     }
@@ -161,9 +161,9 @@ export const BannerManager = () => {
                       if (file) handleImageUpload(file, false);
                     }}
                   />
-                  {formData.image_url && (
+                  {formData.imageUrl && (
                     <img 
-                      src={formData.image_url} 
+                      src={formData.imageUrl} 
                       alt="Desktop preview" 
                       className="w-full h-20 object-cover rounded border"
                     />
@@ -180,9 +180,9 @@ export const BannerManager = () => {
                       if (file) handleImageUpload(file, true);
                     }}
                   />
-                  {formData.mobile_image_url && (
+                  {formData.mobileImageUrl && (
                     <img 
-                      src={formData.mobile_image_url} 
+                      src={formData.mobileImageUrl} 
                       alt="Mobile preview" 
                       className="w-full h-20 object-cover rounded border"
                     />
@@ -195,8 +195,8 @@ export const BannerManager = () => {
                   <Label htmlFor="cta-text">Primary CTA Text</Label>
                   <Input
                     id="cta-text"
-                    value={formData.cta_text}
-                    onChange={(e) => setFormData(prev => ({ ...prev, cta_text: e.target.value }))}
+                    value={formData.ctaText}
+                    onChange={(e) => setFormData(prev => ({ ...prev, ctaText: e.target.value }))}
                     placeholder="Shop Now"
                   />
                 </div>
@@ -204,30 +204,27 @@ export const BannerManager = () => {
                   <Label htmlFor="cta-link">Primary CTA Link</Label>
                   <Input
                     id="cta-link"
-                    value={formData.cta_link}
-                    onChange={(e) => setFormData(prev => ({ ...prev, cta_link: e.target.value }))}
+                    value={formData.ctaLink}
+                    onChange={(e) => setFormData(prev => ({ ...prev, ctaLink: e.target.value }))}
                     placeholder="/products"
                   />
                 </div>
-              </div>
-
-              <div className="grid gap-4 md:grid-cols-2">
                 <div className="space-y-2">
-                  <Label htmlFor="cta-text-2">Secondary CTA Text</Label>
+                  <Label htmlFor="secondary-cta-text">Secondary CTA Text</Label>
                   <Input
-                    id="cta-text-2"
-                    value={formData.cta_text_2}
-                    onChange={(e) => setFormData(prev => ({ ...prev, cta_text_2: e.target.value }))}
-                    placeholder="Learn More"
+                    id="secondary-cta-text"
+                    value={formData.secondaryCtaText}
+                    onChange={(e) => setFormData(prev => ({ ...prev, secondaryCtaText: e.target.value }))}
+                    placeholder="Book A Service"
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="cta-link-2">Secondary CTA Link</Label>
+                  <Label htmlFor="secondary-cta-link">Secondary CTA Link</Label>
                   <Input
-                    id="cta-link-2"
-                    value={formData.cta_link_2}
-                    onChange={(e) => setFormData(prev => ({ ...prev, cta_link_2: e.target.value }))}
-                    placeholder="/about"
+                    id="secondary-cta-link"
+                    value={formData.secondaryCtaLink}
+                    onChange={(e) => setFormData(prev => ({ ...prev, secondaryCtaLink: e.target.value }))}
+                    placeholder="/services"
                   />
                 </div>
               </div>
@@ -235,8 +232,8 @@ export const BannerManager = () => {
               <div className="flex items-center space-x-2">
                 <Switch
                   id="is-active"
-                  checked={formData.is_active}
-                  onCheckedChange={(checked) => setFormData(prev => ({ ...prev, is_active: checked }))}
+                  checked={formData.isActive}
+                  onCheckedChange={(checked) => setFormData(prev => ({ ...prev, isActive: checked }))}
                 />
                 <Label htmlFor="is-active">Active</Label>
               </div>
@@ -245,7 +242,7 @@ export const BannerManager = () => {
                 <Button type="button" variant="outline" onClick={() => setIsDialogOpen(false)}>
                   Cancel
                 </Button>
-                <Button type="submit" disabled={uploading || !formData.title || !formData.image_url}>
+                <Button type="submit" disabled={uploading || !formData.title || !formData.imageUrl}>
                   {uploading ? 'Uploading...' : editingBanner ? 'Update' : 'Create'}
                 </Button>
               </DialogFooter>
@@ -279,7 +276,7 @@ export const BannerManager = () => {
                   </div>
                   <div className="flex-shrink-0">
                     <img 
-                      src={banner.image_url} 
+                      src={banner.imageUrl} 
                       alt={banner.title}
                       className="w-20 h-12 object-cover rounded border"
                     />
@@ -287,8 +284,8 @@ export const BannerManager = () => {
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2 mb-2">
                       <h3 className="font-semibold truncate">{banner.title}</h3>
-                      <Badge variant={banner.is_active ? "default" : "secondary"}>
-                        {banner.is_active ? 'Active' : 'Inactive'}
+                      <Badge variant={banner.isActive ? "default" : "secondary"}>
+                        {banner.isActive ? 'Active' : 'Inactive'}
                       </Badge>
                       <Badge variant="outline">Position {banner.position}</Badge>
                     </div>
@@ -296,21 +293,21 @@ export const BannerManager = () => {
                       <p className="text-sm text-muted-foreground mb-2">{banner.subtitle}</p>
                     )}
                     <div className="space-y-1">
-                      {banner.cta_text && (
+                      {banner.ctaText && (
                         <div className="flex items-center gap-2 text-sm">
                           <ExternalLink className="h-3 w-3" />
-                          <span>{banner.cta_text}</span>
-                          {banner.cta_link && (
-                            <span className="text-muted-foreground">→ {banner.cta_link}</span>
+                          <span className="font-medium">{banner.ctaText}</span>
+                          {banner.ctaLink && (
+                            <span className="text-muted-foreground">→ {banner.ctaLink}</span>
                           )}
                         </div>
                       )}
-                      {banner.cta_text_2 && (
+                      {(banner as any).secondaryCtaText && (
                         <div className="flex items-center gap-2 text-sm">
                           <ExternalLink className="h-3 w-3" />
-                          <span>{banner.cta_text_2}</span>
-                          {banner.cta_link_2 && (
-                            <span className="text-muted-foreground">→ {banner.cta_link_2}</span>
+                          <span className="font-medium">{(banner as any).secondaryCtaText}</span>
+                          {(banner as any).secondaryCtaLink && (
+                            <span className="text-muted-foreground">→ {(banner as any).secondaryCtaLink}</span>
                           )}
                         </div>
                       )}

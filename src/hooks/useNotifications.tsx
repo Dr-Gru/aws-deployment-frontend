@@ -1,7 +1,8 @@
-import { useState, useCallback, useEffect } from 'react';
+import { useState, useCallback, useEffect, useRef } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { toast } from '@/hooks/use-toast';
+import { Json } from '@/integrations/supabase/types';
 
 export interface Notification {
   id: string;
@@ -11,7 +12,7 @@ export interface Notification {
   type: 'info' | 'success' | 'warning' | 'error';
   read: boolean;
   action_url?: string;
-  metadata?: any;
+  metadata?: Json;
   created_at: string;
   updated_at: string;
 }
@@ -22,7 +23,7 @@ export interface CreateNotificationData {
   message: string;
   type: 'info' | 'success' | 'warning' | 'error';
   action_url?: string;
-  metadata?: any;
+  metadata?: Json;
 }
 
 export const useNotifications = () => {
@@ -30,10 +31,12 @@ export const useNotifications = () => {
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [loading, setLoading] = useState(false);
   const [unreadCount, setUnreadCount] = useState(0);
+  const fetchingRef = useRef(false);
 
   const fetchNotifications = useCallback(async (limit: number = 50) => {
-    if (!user) return;
+    if (!user || fetchingRef.current) return;
     
+    fetchingRef.current = true;
     setLoading(true);
     try {
       const { data, error } = await supabase
@@ -62,6 +65,7 @@ export const useNotifications = () => {
       });
     } finally {
       setLoading(false);
+      fetchingRef.current = false;
     }
   }, [user]);
 
@@ -114,19 +118,20 @@ export const useNotifications = () => {
   const deleteNotification = useCallback(async (notificationId: string) => {
     try {
       // Update local state
-      const deletedNotification = notifications.find(n => n.id === notificationId);
-      setNotifications(prev => prev.filter(n => n.id !== notificationId));
-      
-      if (deletedNotification && !deletedNotification.read) {
-        setUnreadCount(prev => Math.max(0, prev - 1));
-      }
+      setNotifications(prev => {
+        const deletedNotification = prev.find(n => n.id === notificationId);
+        if (deletedNotification && !deletedNotification.read) {
+          setUnreadCount(count => Math.max(0, count - 1));
+        }
+        return prev.filter(n => n.id !== notificationId);
+      });
       
       return true;
     } catch (error) {
       console.error('Error deleting notification:', error);
       return false;
     }
-  }, [notifications]);
+  }, []);
 
 const createNotification = useCallback(async (data: CreateNotificationData) => {
   try {
@@ -285,12 +290,14 @@ const createNotification = useCallback(async (data: CreateNotificationData) => {
 
   // Set up real-time subscription
   useEffect(() => {
+    if (!user) return;
+    
     const unsubscribe = subscribeToNotifications();
-    if (user) {
-      fetchNotifications();
-    }
+    fetchNotifications();
+    
     return unsubscribe;
-  }, [user, subscribeToNotifications, fetchNotifications]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user]);
 
   return {
     notifications,

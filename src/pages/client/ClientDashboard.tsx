@@ -8,7 +8,7 @@ import { WishlistManagement } from '@/components/client/WishlistManagement';
 import { OrderTrackingWidget } from '@/components/orders/OrderTrackingWidget';
 import { ProfileSettings } from '@/components/client/ProfileSettings';
 import TicketSubmission from '@/components/client/TicketSubmission';
-import { ShoppingBag, Calendar, MessageSquare, Heart, User, HelpCircle } from 'lucide-react';
+import { ShoppingBag, Calendar, MessageSquare, Heart, User, HelpCircle, Package } from 'lucide-react';
 
 const ClientDashboard = () => {
   const { userProfile } = useAuth();
@@ -22,7 +22,7 @@ const ClientDashboard = () => {
         </div>
 
         <Tabs defaultValue="orders" className="w-full">
-          <TabsList className="grid w-full grid-cols-6">
+          <TabsList className="grid w-full grid-cols-7">
             <TabsTrigger value="orders" className="flex items-center gap-2">
               <ShoppingBag className="h-4 w-4" />
               <span className="hidden sm:inline">Orders</span>
@@ -42,6 +42,10 @@ const ClientDashboard = () => {
             <TabsTrigger value="wishlist" className="flex items-center gap-2">
               <Heart className="h-4 w-4" />
               <span className="hidden sm:inline">Wishlist</span>
+            </TabsTrigger>
+            <TabsTrigger value="tracking" className="flex items-center gap-2">
+              <Package className="h-4 w-4" />
+              <span className="hidden sm:inline">Tracking</span>
             </TabsTrigger>
             <TabsTrigger value="profile" className="flex items-center gap-2">
               <User className="h-4 w-4" />
@@ -66,8 +70,11 @@ const ClientDashboard = () => {
           </TabsContent>
 
           <TabsContent value="wishlist" className="mt-6">
-        <OrderTrackingWidget />
-        <WishlistManagement />
+            <WishlistManagement />
+          </TabsContent>
+
+          <TabsContent value="tracking" className="mt-6">
+            <OrderTrackingWidget />
           </TabsContent>
 
           <TabsContent value="profile" className="mt-6">

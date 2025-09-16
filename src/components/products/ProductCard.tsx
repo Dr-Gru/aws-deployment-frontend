@@ -4,6 +4,7 @@ import { Package } from 'lucide-react';
 import { Product } from '@/hooks/useProducts';
 import { useGlobalCurrency } from '@/hooks/useGlobalCurrency';
 import { useNavigate } from 'react-router-dom';
+import { LikeButton } from '@/components/ui/LikeButton';
 
 interface ProductCardProps {
   product: Product;
@@ -20,12 +21,19 @@ export const ProductCard = ({ product }: ProductCardProps) => {
   return (
     <Card className="h-full flex flex-col cursor-pointer transition-shadow" onClick={handleClick}>
       {product.image_url && (
-        <div className="aspect-square overflow-hidden rounded-t-lg">
+        <div className="aspect-square overflow-hidden rounded-t-lg relative">
           <img 
             src={product.image_url} 
             alt={product.name}
             className="w-full h-full object-cover transition-transform"
           />
+          <div className="absolute top-2 right-2">
+            <LikeButton 
+              itemId={product.id} 
+              itemType="product" 
+              size="sm"
+            />
+          </div>
         </div>
       )}
       
