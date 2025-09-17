@@ -25,58 +25,73 @@ const AVAILABLE_ROUTES = [
 ];
 
 export const PageBannerManager = () => {
-  const { pageBanners, createPageBanner, uploadImage } = useCMS();
+  const { pageBanners, createPageBanner, deletePageBanner, uploadImage } = useCMS();
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [editingBanner, setEditingBanner] = useState<CMSPageBanner | null>(null);
   const [uploading, setUploading] = useState(false);
   const [formData, setFormData] = useState({
-    page_route: '',
+    pageRoute: '',
     title: '',
     subtitle: '',
-    image_url: '',
-    mobile_image_url: '',
-    is_active: true
+    imageUrl: '',
+    mobileImageUrl: '',
+    isActive: true
   });
 
   const resetForm = () => {
     setFormData({
-      page_route: '',
+      pageRoute: '',
       title: '',
       subtitle: '',
-      image_url: '',
-      mobile_image_url: '',
-      is_active: true
+      imageUrl: '',
+      mobileImageUrl: '',
+      isActive: true
     });
     setEditingBanner(null);
   };
 
   const handleEdit = (banner: CMSPageBanner) => {
     setFormData({
-      page_route: banner.page_route,
+      pageRoute: banner.pageRoute,
       title: banner.title,
       subtitle: banner.subtitle || '',
-      image_url: banner.image_url,
-      mobile_image_url: banner.mobile_image_url || '',
-      is_active: banner.is_active
+      imageUrl: banner.imageUrl,
+      mobileImageUrl: banner.mobileImageUrl || '',
+      isActive: banner.isActive
     });
     setEditingBanner(banner);
     setIsDialogOpen(true);
   };
 
   const handleImageUpload = async (file: File, isMobile = false) => {
+    console.log('📤 Starting image upload:', { file: file.name, isMobile });
     setUploading(true);
-    const url = await uploadImage(file, 'page-banners');
-    if (url) {
-      setFormData(prev => ({
-        ...prev,
-        [isMobile ? 'mobile_image_url' : 'image_url']: url
-      }));
+    try {
+      const url = await uploadImage(file, 'page-banners');
+      console.log('📤 Image upload result:', { url, isMobile });
+      if (url) {
+        setFormData(prev => {
+          const newData = {
+            ...prev,
+            [isMobile ? 'mobileImageUrl' : 'imageUrl']: url
+          };
+          console.log('📤 Updated form data:', newData);
+          return newData;
+        });
+      } else {
+        console.error('📤 No URL returned from upload');
+      }
+    } catch (error) {
+      console.error('📤 Error uploading image:', error);
+    } finally {
+      setUploading(false);
     }
-    setUploading(false);
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    
+    console.log('📝 Page Banner Form Data:', formData);
     
     await createPageBanner(formData);
     
@@ -89,14 +104,20 @@ export const PageBannerManager = () => {
   };
 
   const getUsedRoutes = () => {
-    return pageBanners.map(b => b.page_route);
+    return pageBanners.map(b => b.pageRoute);
   };
 
   const getAvailableRoutes = () => {
     const used = getUsedRoutes();
     return AVAILABLE_ROUTES.filter(route => 
-      !used.includes(route.path) || (editingBanner && editingBanner.page_route === route.path)
+      !used.includes(route.path) || (editingBanner && editingBanner.pageRoute === route.path)
     );
+  };
+
+  const handleDelete = async (bannerId: string) => {
+    if (window.confirm('Are you sure you want to delete this page banner? This action cannot be undone.')) {
+      await deletePageBanner(bannerId);
+    }
   };
 
   return (
@@ -129,8 +150,8 @@ export const PageBannerManager = () => {
                 <div className="space-y-2">
                   <Label htmlFor="page-route">Page Route *</Label>
                   <Select 
-                    value={formData.page_route} 
-                    onValueChange={(value) => setFormData(prev => ({ ...prev, page_route: value }))}
+                    value={formData.pageRoute} 
+                    onValueChange={(value) => setFormData(prev => ({ ...prev, pageRoute: value }))}
                   >
                     <SelectTrigger>
                       <SelectValue placeholder="Select page" />
@@ -178,9 +199,9 @@ export const PageBannerManager = () => {
                       if (file) handleImageUpload(file, false);
                     }}
                   />
-                  {formData.image_url && (
+                  {formData.imageUrl && (
                     <img 
-                      src={formData.image_url} 
+                      src={formData.imageUrl.startsWith('http') ? formData.imageUrl : `http://localhost:3000${formData.imageUrl}`}
                       alt="Desktop preview" 
                       className="w-full h-20 object-cover rounded border"
                     />
@@ -197,9 +218,9 @@ export const PageBannerManager = () => {
                       if (file) handleImageUpload(file, true);
                     }}
                   />
-                  {formData.mobile_image_url && (
+                  {formData.mobileImageUrl && (
                     <img 
-                      src={formData.mobile_image_url} 
+                      src={formData.mobileImageUrl.startsWith('http') ? formData.mobileImageUrl : `http://localhost:3000${formData.mobileImageUrl}`}
                       alt="Mobile preview" 
                       className="w-full h-20 object-cover rounded border"
                     />
@@ -210,8 +231,8 @@ export const PageBannerManager = () => {
               <div className="flex items-center space-x-2">
                 <Switch
                   id="is-active"
-                  checked={formData.is_active}
-                  onCheckedChange={(checked) => setFormData(prev => ({ ...prev, is_active: checked }))}
+                  checked={formData.isActive}
+                  onCheckedChange={(checked) => setFormData(prev => ({ ...prev, isActive: checked }))}
                 />
                 <Label htmlFor="is-active">Active</Label>
               </div>
@@ -220,7 +241,7 @@ export const PageBannerManager = () => {
                 <Button type="button" variant="outline" onClick={() => setIsDialogOpen(false)}>
                   Cancel
                 </Button>
-                <Button type="submit" disabled={uploading || !formData.page_route || !formData.title || !formData.image_url}>
+                <Button type="submit" disabled={uploading || !formData.pageRoute || !formData.title || !formData.imageUrl}>
                   {uploading ? 'Uploading...' : editingBanner ? 'Update' : 'Create'}
                 </Button>
               </DialogFooter>
@@ -251,7 +272,7 @@ export const PageBannerManager = () => {
                 <div className="flex items-start gap-4">
                   <div className="flex-shrink-0">
                     <img 
-                      src={banner.image_url} 
+                      src={banner.imageUrl.startsWith('http') ? banner.imageUrl : `http://localhost:3000${banner.imageUrl}`}
                       alt={banner.title}
                       className="w-20 h-12 object-cover rounded border"
                     />
@@ -259,14 +280,14 @@ export const PageBannerManager = () => {
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2 mb-2">
                       <h3 className="font-semibold truncate">{banner.title}</h3>
-                      <Badge variant={banner.is_active ? "default" : "secondary"}>
-                        {banner.is_active ? 'Active' : 'Inactive'}
+                      <Badge variant={banner.isActive ? "default" : "secondary"}>
+                        {banner.isActive ? 'Active' : 'Inactive'}
                       </Badge>
                     </div>
                     <div className="flex items-center gap-2 mb-2">
                       <Globe className="h-3 w-3" />
-                      <span className="text-sm font-medium">{getRouteDisplayName(banner.page_route)}</span>
-                      <Badge variant="outline">{banner.page_route}</Badge>
+                      <span className="text-sm font-medium">{getRouteDisplayName(banner.pageRoute)}</span>
+                      <Badge variant="outline">{banner.pageRoute}</Badge>
                     </div>
                     {banner.subtitle && (
                       <p className="text-sm text-muted-foreground">{banner.subtitle}</p>
@@ -279,6 +300,14 @@ export const PageBannerManager = () => {
                       onClick={() => handleEdit(banner)}
                     >
                       <Edit className="h-4 w-4" />
+                    </Button>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => handleDelete(banner.id)}
+                      className="text-destructive hover:text-destructive"
+                    >
+                      <Trash2 className="h-4 w-4" />
                     </Button>
                   </div>
                 </div>

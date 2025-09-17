@@ -15,9 +15,9 @@ import { useServiceCategories } from '@/hooks/useServiceCategories';
 import { useProductCategories } from '@/hooks/useProductCategories';
 
 interface CategoryBannerFormData {
-  image_url: string;
-  mobile_image_url?: string;
-  cta_url?: string;
+  imageUrl: string;
+  mobileImageUrl?: string;
+  ctaUrl?: string;
 }
 
 export const CategoryBannerManager = () => {
@@ -27,9 +27,9 @@ export const CategoryBannerManager = () => {
   const [editingBanner, setEditingBanner] = useState<any | null>(null);
   const [uploading, setUploading] = useState(false);
   const [formData, setFormData] = useState<CategoryBannerFormData>({
-    image_url: '',
-    mobile_image_url: '',
-    cta_url: ''
+    imageUrl: '',
+    mobileImageUrl: '',
+    ctaUrl: ''
   });
   const [selectedCategory, setSelectedCategory] = useState('');
 
@@ -44,9 +44,9 @@ export const CategoryBannerManager = () => {
 
   const resetForm = () => {
     setFormData({
-      image_url: '',
-      mobile_image_url: '',
-      cta_url: ''
+      imageUrl: '',
+      mobileImageUrl: '',
+      ctaUrl: ''
     });
     setSelectedCategory('');
     setEditingBanner(null);
@@ -54,9 +54,9 @@ export const CategoryBannerManager = () => {
 
   const handleEdit = (banner: any) => {
     setFormData({
-      image_url: banner.image_url,
-      mobile_image_url: banner.mobile_image_url || '',
-      cta_url: banner.cta_url || ''
+      imageUrl: banner.image_url,
+      mobileImageUrl: banner.mobile_image_url || '',
+      ctaUrl: banner.cta_url || ''
     });
     setSelectedCategory(banner.category_slug);
     setEditingBanner(banner);
@@ -70,7 +70,7 @@ export const CategoryBannerManager = () => {
       if (url) {
         setFormData(prev => ({
           ...prev,
-          [isMobile ? 'mobile_image_url' : 'image_url']: url
+          [isMobile ? 'mobileImageUrl' : 'imageUrl']: url
         }));
         toast({
           title: "Success",
@@ -91,7 +91,7 @@ export const CategoryBannerManager = () => {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     
-    if (!formData.image_url || !selectedCategory) {
+    if (!formData.imageUrl || !selectedCategory) {
       toast({
         title: "Error",
         description: "Desktop image and category are required",
@@ -105,13 +105,13 @@ export const CategoryBannerManager = () => {
       const categoryLabel = categoryInfo?.label || selectedCategory;
       
       const bannerData = {
-        category_slug: selectedCategory,
+        categorySlug: selectedCategory,
         title: `${categoryLabel} Banner`,
-        image_url: formData.image_url,
-        mobile_image_url: formData.mobile_image_url || null,
-        cta_url: formData.cta_url || null,
+        imageUrl: formData.imageUrl,
+        mobileImageUrl: formData.mobileImageUrl || null,
+        ctaUrl: formData.ctaUrl || null,
         position: 0,
-        is_active: true
+        isActive: true
       };
 
       if (editingBanner) {
@@ -214,9 +214,9 @@ export const CategoryBannerManager = () => {
                       if (file) handleImageUpload(file, false);
                     }}
                   />
-                  {formData.image_url && (
+                  {formData.imageUrl && (
                     <img 
-                      src={formData.image_url} 
+                      src={formData.imageUrl} 
                       alt="Desktop preview" 
                       className="w-full h-20 object-cover rounded border"
                     />
@@ -233,9 +233,9 @@ export const CategoryBannerManager = () => {
                       if (file) handleImageUpload(file, true);
                     }}
                   />
-                  {formData.mobile_image_url && (
+                  {formData.mobileImageUrl && (
                     <img 
-                      src={formData.mobile_image_url} 
+                      src={formData.mobileImageUrl} 
                       alt="Mobile preview" 
                       className="w-full h-20 object-cover rounded border"
                     />
@@ -247,8 +247,8 @@ export const CategoryBannerManager = () => {
                 <Label htmlFor="cta-url">Call-to-Action URL</Label>
                 <Input
                   id="cta-url"
-                  value={formData.cta_url}
-                  onChange={(e) => setFormData(prev => ({ ...prev, cta_url: e.target.value }))}
+                  value={formData.ctaUrl}
+                  onChange={(e) => setFormData(prev => ({ ...prev, ctaUrl: e.target.value }))}
                   placeholder="/products"
                 />
               </div>
@@ -257,7 +257,7 @@ export const CategoryBannerManager = () => {
                 <Button type="button" variant="outline" onClick={() => setIsDialogOpen(false)}>
                   Cancel
                 </Button>
-                <Button type="submit" disabled={uploading || !formData.image_url || !selectedCategory}>
+                <Button type="submit" disabled={uploading || !formData.imageUrl || !selectedCategory}>
                   {uploading ? 'Uploading...' : editingBanner ? 'Update' : 'Create'}
                 </Button>
               </DialogFooter>

@@ -13,7 +13,9 @@ export const useUsers = () => {
   const fetchUsers = useCallback(async () => {
     setLoading(true);
     try {
+      console.log('🔄 Fetching users...');
       const response = await usersService.getAllUsers();
+      console.log('📡 Users API response:', response);
 
       if (!response.success) {
         console.error('Error fetching users:', response.error);
@@ -25,6 +27,7 @@ export const useUsers = () => {
         return;
       }
 
+      console.log('👥 Users data:', response.data);
       setUsers(response.data || []);
     } catch (error) {
       console.error('Error fetching users:', error);

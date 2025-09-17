@@ -7,22 +7,11 @@ import { Textarea } from '@/components/ui/textarea';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Badge } from '@/components/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { RichTextEditor } from '@/components/ui/rich-text-editor';
 import { toast } from '@/hooks/use-toast';
 import { Plus, Edit, Trash2, FileText, File, Upload, ExternalLink } from 'lucide-react';
 import { useCMS } from '@/hooks/useCMS';
-
-interface CMSPage {
-  id: string;
-  title: string;
-  slug: string;
-  description?: string;
-  content?: string;
-  content_type: 'text' | 'pdf';
-  pdf_url?: string;
-  is_active: boolean;
-  created_at: string;
-  updated_at: string;
-}
+import { useCMSPages, CMSPage } from '@/hooks/useCMSPages';
 
 export const PagesManager = () => {
   const { pages, loading, createPage, updatePage, deletePage, uploadPDF } = useCMSPages();
@@ -35,9 +24,9 @@ export const PagesManager = () => {
     slug: '',
     description: '',
     content: '',
-    content_type: 'text' as 'text' | 'pdf',
-    pdf_url: '',
-    is_active: true,
+    contentType: 'text' as 'text' | 'pdf',
+    pdfUrl: '',
+    isActive: true,
   });
 
   const resetForm = () => {
@@ -46,9 +35,9 @@ export const PagesManager = () => {
       slug: '',
       description: '',
       content: '',
-      content_type: 'text',
-      pdf_url: '',
-      is_active: true,
+      contentType: 'text',
+      pdfUrl: '',
+      isActive: true,
     });
     setEditingPage(null);
   };
@@ -57,11 +46,11 @@ export const PagesManager = () => {
     setFormData({
       title: page.title,
       slug: page.slug,
-      description: page.description || '',
-      content: page.content || '',
-      content_type: page.content_type,
-      pdf_url: page.pdf_url || '',
-      is_active: page.is_active,
+      description: page.metaDescription || '',
+      content: page.content,
+      contentType: 'text', // Default to text since backend doesn't have content_type
+      pdfUrl: '', // Default to empty since backend doesn't have pdf_url
+      isActive: page.isActive,
     });
     setEditingPage(page);
     setIsDialogOpen(true);
@@ -100,7 +89,7 @@ export const PagesManager = () => {
     setUploading(true);
     try {
       const pdfUrl = await uploadPDF(file);
-      setFormData(prev => ({ ...prev, pdf_url: pdfUrl }));
+      setFormData(prev => ({ ...prev, pdfUrl: pdfUrl }));
       toast({
         title: "PDF uploaded",
         description: "PDF file uploaded successfully",
@@ -129,7 +118,7 @@ export const PagesManager = () => {
       return;
     }
 
-    if (formData.content_type === 'pdf' && !formData.pdf_url) {
+    if (formData.contentType === 'pdf' && !formData.pdfUrl) {
       toast({
         title: "Validation error",
         description: "Please upload a PDF file",
@@ -138,7 +127,7 @@ export const PagesManager = () => {
       return;
     }
 
-    if (formData.content_type === 'text' && !formData.content.trim()) {
+    if (formData.contentType === 'text' && !formData.content.trim()) {
       toast({
         title: "Validation error",
         description: "Content is required for text pages",
@@ -240,10 +229,10 @@ export const PagesManager = () => {
               </div>
 
               <div>
-                <Label htmlFor="content_type">Content Type</Label>
-                <Select 
-                  value={formData.content_type} 
-                  onValueChange={(value: 'text' | 'pdf') => setFormData(prev => ({ ...prev, content_type: value }))}
+                <Label htmlFor="contentType">Content Type</Label>
+                <Select
+                  value={formData.contentType} 
+                  onValueChange={(value: 'text' | 'pdf') => setFormData(prev => ({ ...prev, contentType: value }))}
                 >
                   <SelectTrigger>
                     <SelectValue />
@@ -255,16 +244,14 @@ export const PagesManager = () => {
                 </Select>
               </div>
 
-              {formData.content_type === 'text' ? (
+              {formData.contentType === 'text' ? (
                 <div>
                   <Label htmlFor="content">Page Content</Label>
-                  <Textarea
-                    id="content"
-                    value={formData.content}
-                    onChange={(e) => setFormData(prev => ({ ...prev, content: e.target.value }))}
+                  <RichTextEditor
+                    content={formData.content}
+                    onChange={(content) => setFormData(prev => ({ ...prev, content }))}
                     placeholder="Enter your page content here..."
-                    rows={8}
-                    required
+                    className="mt-2"
                   />
                 </div>
               ) : (
@@ -278,7 +265,7 @@ export const PagesManager = () => {
                       onChange={handlePDFUpload}
                       disabled={uploading}
                     />
-                    {formData.pdf_url && (
+                    {formData.pdfUrl && (
                       <div className="flex items-center gap-2 text-sm text-green-600">
                         <File className="h-4 w-4" />
                         PDF uploaded successfully
@@ -286,7 +273,7 @@ export const PagesManager = () => {
                           type="button"
                           variant="outline"
                           size="sm"
-                          onClick={() => window.open(formData.pdf_url, '_blank')}
+                          onClick={() => window.open(formData.pdfUrl, '_blank')}
                         >
                           <ExternalLink className="h-4 w-4" />
                         </Button>
@@ -300,8 +287,8 @@ export const PagesManager = () => {
                 <label className="flex items-center gap-2">
                   <input
                     type="checkbox"
-                    checked={formData.is_active}
-                    onChange={(e) => setFormData(prev => ({ ...prev, is_active: e.target.checked }))}
+                    checked={formData.isActive}
+                    onChange={(e) => setFormData(prev => ({ ...prev, isActive: e.target.checked }))}
                   />
                   <span className="text-sm">Active</span>
                 </label>
@@ -356,21 +343,12 @@ export const PagesManager = () => {
                     </CardDescription>
                   </div>
                   <div className="flex items-center gap-2">
-                    <Badge variant={page.is_active ? "default" : "secondary"}>
-                      {page.is_active ? 'Active' : 'Inactive'}
+                    <Badge variant={page.isActive ? "default" : "secondary"}>
+                      {page.isActive ? 'Active' : 'Inactive'}
                     </Badge>
                     <Badge variant="outline">
-                      {page.content_type === 'text' ? (
-                        <>
-                          <FileText className="h-3 w-3 mr-1" />
-                          Text
-                        </>
-                      ) : (
-                        <>
-                          <File className="h-3 w-3 mr-1" />
-                          PDF
-                        </>
-                      )}
+                      <FileText className="h-3 w-3 mr-1" />
+                      Text
                     </Badge>
                   </div>
                 </div>
