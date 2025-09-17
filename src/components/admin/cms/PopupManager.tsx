@@ -35,24 +35,24 @@ export const PopupManager = () => {
   const [formData, setFormData] = useState({
     title: '',
     content: '',
-    popup_type: 'announcement' as 'promotion' | 'alert' | 'discount' | 'maintenance' | 'announcement',
-    target_pages: [] as string[],
-    start_date: '',
-    end_date: '',
-    max_displays_per_session: 1,
-    is_active: true
+    popupType: 'announcement' as 'promotion' | 'alert' | 'discount' | 'maintenance' | 'announcement',
+    targetPages: [] as string[],
+    startDate: '',
+    endDate: '',
+    maxDisplaysPerSession: 1,
+    isActive: true
   });
 
   const resetForm = () => {
     setFormData({
       title: '',
       content: '',
-      popup_type: 'announcement' as 'promotion' | 'alert' | 'discount' | 'maintenance' | 'announcement',
-      target_pages: [],
-      start_date: '',
-      end_date: '',
-      max_displays_per_session: 1,
-      is_active: true
+      popupType: 'announcement' as 'promotion' | 'alert' | 'discount' | 'maintenance' | 'announcement',
+      targetPages: [],
+      startDate: '',
+      endDate: '',
+      maxDisplaysPerSession: 1,
+      isActive: true
     });
     setEditingPopup(null);
   };
@@ -61,12 +61,12 @@ export const PopupManager = () => {
     setFormData({
       title: popup.title,
       content: popup.content,
-      popup_type: popup.popup_type,
-      target_pages: popup.target_pages || [],
-      start_date: popup.start_date ? new Date(popup.start_date).toISOString().slice(0, 16) : '',
-      end_date: popup.end_date ? new Date(popup.end_date).toISOString().slice(0, 16) : '',
-      max_displays_per_session: popup.max_displays_per_session,
-      is_active: popup.is_active
+      popupType: popup.popupType,
+      targetPages: popup.targetPages || [],
+      startDate: popup.startDate ? new Date(popup.startDate).toISOString().slice(0, 16) : '',
+      endDate: popup.endDate ? new Date(popup.endDate).toISOString().slice(0, 16) : '',
+      maxDisplaysPerSession: popup.maxDisplaysPerSession,
+      isActive: popup.isActive
     });
     setEditingPopup(popup);
     setIsDialogOpen(true);
@@ -77,8 +77,8 @@ export const PopupManager = () => {
     
     const popupData = {
       ...formData,
-      start_date: formData.start_date ? new Date(formData.start_date).toISOString() : undefined,
-      end_date: formData.end_date ? new Date(formData.end_date).toISOString() : undefined,
+      startDate: formData.startDate ? new Date(formData.startDate).toISOString() : undefined,
+      endDate: formData.endDate ? new Date(formData.endDate).toISOString() : undefined,
     };
     
     if (editingPopup) {
@@ -94,9 +94,9 @@ export const PopupManager = () => {
   const toggleTargetPage = (page: string) => {
     setFormData(prev => ({
       ...prev,
-      target_pages: prev.target_pages.includes(page)
-        ? prev.target_pages.filter(p => p !== page)
-        : [...prev.target_pages, page]
+      targetPages: prev.targetPages.includes(page)
+        ? prev.targetPages.filter(p => p !== page)
+        : [...prev.targetPages, page]
     }));
   };
 
@@ -111,23 +111,23 @@ export const PopupManager = () => {
   };
 
   const isPopupActive = (popup: CMSPopup) => {
-    if (!popup.is_active) return false;
+    if (!popup.isActive) return false;
     
     const now = new Date();
-    if (popup.start_date && new Date(popup.start_date) > now) return false;
-    if (popup.end_date && new Date(popup.end_date) < now) return false;
+    if (popup.startDate && new Date(popup.startDate) > now) return false;
+    if (popup.endDate && new Date(popup.endDate) < now) return false;
     
     return true;
   };
 
   const getPopupStatus = (popup: CMSPopup) => {
-    if (!popup.is_active) return { label: 'Inactive', variant: 'secondary' as const };
+    if (!popup.isActive) return { label: 'Inactive', variant: 'secondary' as const };
     
     const now = new Date();
-    if (popup.start_date && new Date(popup.start_date) > now) {
+    if (popup.startDate && new Date(popup.startDate) > now) {
       return { label: 'Scheduled', variant: 'outline' as const };
     }
-    if (popup.end_date && new Date(popup.end_date) < now) {
+    if (popup.endDate && new Date(popup.endDate) < now) {
       return { label: 'Expired', variant: 'destructive' as const };
     }
     
@@ -175,14 +175,15 @@ export const PopupManager = () => {
                     id="title"
                     value={formData.title}
                     onChange={(e) => setFormData(prev => ({ ...prev, title: e.target.value }))}
+                    placeholder="Enter popup title"
                     required
                   />
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="popup-type">Type *</Label>
                   <Select 
-                    value={formData.popup_type} 
-                    onValueChange={(value: any) => setFormData(prev => ({ ...prev, popup_type: value }))}
+                    value={formData.popupType} 
+                    onValueChange={(value: any) => setFormData(prev => ({ ...prev, popupType: value }))}
                   >
                     <SelectTrigger>
                       <SelectValue />
@@ -217,7 +218,7 @@ export const PopupManager = () => {
                       <input
                         type="checkbox"
                         id={`page-${page.value}`}
-                        checked={formData.target_pages.includes(page.value)}
+                        checked={formData.targetPages.includes(page.value)}
                         onChange={() => toggleTargetPage(page.value)}
                         className="rounded border-gray-300"
                       />
@@ -235,8 +236,8 @@ export const PopupManager = () => {
                   <Input
                     id="start-date"
                     type="datetime-local"
-                    value={formData.start_date}
-                    onChange={(e) => setFormData(prev => ({ ...prev, start_date: e.target.value }))}
+                    value={formData.startDate}
+                    onChange={(e) => setFormData(prev => ({ ...prev, startDate: e.target.value }))}
                   />
                 </div>
                 <div className="space-y-2">
@@ -244,8 +245,8 @@ export const PopupManager = () => {
                   <Input
                     id="end-date"
                     type="datetime-local"
-                    value={formData.end_date}
-                    onChange={(e) => setFormData(prev => ({ ...prev, end_date: e.target.value }))}
+                    value={formData.endDate}
+                    onChange={(e) => setFormData(prev => ({ ...prev, endDate: e.target.value }))}
                   />
                 </div>
                 <div className="space-y-2">
@@ -255,8 +256,8 @@ export const PopupManager = () => {
                     type="number"
                     min="1"
                     max="10"
-                    value={formData.max_displays_per_session}
-                    onChange={(e) => setFormData(prev => ({ ...prev, max_displays_per_session: parseInt(e.target.value) }))}
+                    value={formData.maxDisplaysPerSession}
+                    onChange={(e) => setFormData(prev => ({ ...prev, maxDisplaysPerSession: parseInt(e.target.value) }))}
                   />
                 </div>
               </div>
@@ -264,8 +265,8 @@ export const PopupManager = () => {
               <div className="flex items-center space-x-2">
                 <Switch
                   id="is-active"
-                  checked={formData.is_active}
-                  onCheckedChange={(checked) => setFormData(prev => ({ ...prev, is_active: checked }))}
+                  checked={formData.isActive}
+                  onCheckedChange={(checked) => setFormData(prev => ({ ...prev, isActive: checked }))}
                 />
                 <Label htmlFor="is-active">Active</Label>
               </div>
@@ -306,7 +307,7 @@ export const PopupManager = () => {
                 <CardHeader>
                   <CardTitle className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
-                      <span>{getPopupTypeIcon(popup.popup_type)}</span>
+                      <span>{getPopupTypeIcon(popup.popupType)}</span>
                       {popup.title}
                       <Badge variant={status.variant}>
                         {status.label}
@@ -323,37 +324,37 @@ export const PopupManager = () => {
                       <Button
                         variant="outline"
                         size="sm"
-                        onClick={() => updatePopup(popup.id, { is_active: !popup.is_active })}
+                        onClick={() => updatePopup(popup.id, { isActive: !popup.isActive })}
                       >
-                        <Switch checked={popup.is_active} />
+                        <Switch checked={popup.isActive} />
                       </Button>
                     </div>
                   </CardTitle>
                   <CardDescription>
-                    {getPopupTypeLabel(popup.popup_type)} • Max displays: {popup.max_displays_per_session}
+                    {getPopupTypeLabel(popup.popupType)} • Max displays: {popup.maxDisplaysPerSession}
                   </CardDescription>
                 </CardHeader>
                 <CardContent>
                   <div className="space-y-3">
                     <p className="text-sm">{popup.content}</p>
                     
-                    {popup.target_pages && popup.target_pages.length > 0 && (
+                    {popup.targetPages && popup.targetPages.length > 0 && (
                       <div className="flex items-center gap-2">
                         <Target className="h-4 w-4 text-muted-foreground" />
                         <span className="text-sm text-muted-foreground">
-                          Target pages: {popup.target_pages.join(', ')}
+                          Target pages: {popup.targetPages.join(', ')}
                         </span>
                       </div>
                     )}
                     
-                    {(popup.start_date || popup.end_date) && (
+                    {(popup.startDate || popup.endDate) && (
                       <div className="flex items-center gap-4 text-sm text-muted-foreground">
                         <Calendar className="h-4 w-4" />
-                        {popup.start_date && (
-                          <span>Starts: {new Date(popup.start_date).toLocaleString()}</span>
+                        {popup.startDate && (
+                          <span>Starts: {new Date(popup.startDate).toLocaleString()}</span>
                         )}
-                        {popup.end_date && (
-                          <span>Ends: {new Date(popup.end_date).toLocaleString()}</span>
+                        {popup.endDate && (
+                          <span>Ends: {new Date(popup.endDate).toLocaleString()}</span>
                         )}
                       </div>
                     )}

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -8,7 +8,7 @@ import { Plus, Star, Trash2, Package, Wrench, Store, Building } from 'lucide-rea
 import { useCMS, CMSFeaturedItem } from '@/hooks/useCMS';
 import { useProducts } from '@/hooks/useProducts';
 import { useServices } from '@/hooks/useServices';
-import { supabase } from '@/integrations/supabase/client';
+import { useUsers } from '@/hooks/useUsers';
 
 interface ItemOption {
   id: string;
@@ -20,26 +20,27 @@ export const FeaturedItemsManager = () => {
   const { featuredItems, addFeaturedItem, removeFeaturedItem, loading: cmsLoading } = useCMS();
   const { products } = useProducts();
   const { services } = useServices();
+  const { users, loading: usersLoading, fetchUsers } = useUsers();
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [selectedType, setSelectedType] = useState<string>('');
   const [selectedItem, setSelectedItem] = useState<string>('');
   const [availableItems, setAvailableItems] = useState<ItemOption[]>([]);
-  const [vendors, setVendors] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
 
-  // Fetch vendors/retailers/manufacturers
+  // Fetch users when component mounts
   useEffect(() => {
-    const fetchBusinessUsers = async () => {
-      const { data } = await supabase
-        .from('profiles')
-        .select('id, full_name, business_name, role')
-        .in('role', ['vendor', 'retailer', 'manufacturer']);
-      
-      setVendors(data || []);
-    };
-    
-    fetchBusinessUsers();
-  }, []);
+    fetchUsers();
+  }, [fetchUsers]);
+
+  // Filter business users from the users hook
+  const businessUsers = useMemo(() => {
+    console.log('🔍 All users:', users);
+    const filtered = users.filter(user => 
+      ['vendor', 'retailer', 'manufacturer'].includes(user.role)
+    );
+    console.log('🏢 Business users:', filtered);
+    return filtered;
+  }, [users]);
 
   // Update available items when type changes
   useEffect(() => {
@@ -55,11 +56,11 @@ export const FeaturedItemsManager = () => {
       case 'vendor':
       case 'retailer':
       case 'manufacturer':
-        items = vendors
-          .filter(v => v.role === selectedType)
-          .map(v => ({ 
-            id: v.id, 
-            name: v.business_name || v.full_name, 
+        items = businessUsers
+          .filter(user => user.role === selectedType)
+          .map(user => ({ 
+            id: user.id, 
+            name: user.businessName || user.fullName || 'Unknown', 
             type: selectedType as any 
           }));
         break;
@@ -67,7 +68,7 @@ export const FeaturedItemsManager = () => {
     
     setAvailableItems(items);
     setSelectedItem('');
-  }, [selectedType, products, services, vendors]);
+  }, [selectedType, products, services, businessUsers]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -115,8 +116,8 @@ export const FeaturedItemsManager = () => {
       case 'service':
         return services.find(s => s.id === item.itemId)?.name || 'Unknown Service';
       default:
-        return vendors.find(v => v.id === item.itemId)?.business_name || 
-               vendors.find(v => v.id === item.itemId)?.full_name || 
+        return businessUsers.find(v => v.id === item.itemId)?.businessName || 
+               businessUsers.find(v => v.id === item.itemId)?.fullName || 
                'Unknown Business';
     }
   };
@@ -129,7 +130,7 @@ export const FeaturedItemsManager = () => {
     return acc;
   }, {} as Record<string, CMSFeaturedItem[]>);
 
-  if (loading) {
+  if (loading || usersLoading) {
     return (
       <div className="flex items-center justify-center h-64">
         <div className="animate-pulse text-muted-foreground">Loading featured items...</div>

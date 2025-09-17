@@ -252,6 +252,7 @@ export const useCMS = () => {
   // // Page banner management
   const createPageBanner = async (banner: CreateCMSPageBannerData) => {
     try {
+      console.log('📝 Creating page banner with data:', banner);
       const response = await cmsService.createPageBanner(banner);
 
       if (response.success) {
@@ -279,6 +280,31 @@ export const useCMS = () => {
         variant: "destructive",
       });
       return null;
+    }
+  };
+
+  const deletePageBanner = async (id: string) => {
+    try {
+      const response = await cmsService.deletePageBanner(id);
+
+      if (response.success) {
+        setPageBanners(prev => prev.filter(banner => banner.id !== id));
+        toast({
+          title: "Success",
+          description: "Page banner deleted successfully",
+        });
+        return true;
+      } else {
+        throw new Error(response.error || 'Failed to delete page banner');
+      }
+    } catch (error) {
+      console.error('Error deleting page banner:', error);
+      toast({
+        title: "Error",
+        description: "Failed to delete page banner",
+        variant: "destructive",
+      });
+      return false;
     }
   };
 
@@ -630,6 +656,7 @@ export const useCMS = () => {
     removeFeaturedItem,
     updateFooterContent,
     createPageBanner,
+    deletePageBanner,
     createPopup,
     updatePopup,
     updateThemeSetting,

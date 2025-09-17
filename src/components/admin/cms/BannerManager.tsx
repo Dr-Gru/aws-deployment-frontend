@@ -63,14 +63,19 @@ export const BannerManager = () => {
 
   const handleImageUpload = async (file: File, isMobile = false) => {
     setUploading(true);
-    const url = await uploadImage(file, 'banners');
-    if (url) {
-      setFormData(prev => ({
-        ...prev,
-        [isMobile ? 'mobileImageUrl' : 'imageUrl']: url
-      }));
+    try {
+      const url = await uploadImage(file, 'banners');
+      if (url) {
+        setFormData(prev => ({
+          ...prev,
+          [isMobile ? 'mobileImageUrl' : 'imageUrl']: url
+        }));
+      }
+    } catch (error) {
+      console.error('Error uploading image:', error);
+    } finally {
+      setUploading(false);
     }
-    setUploading(false);
   };
 
   const handleSubmit = async (e: React.FormEvent) => {

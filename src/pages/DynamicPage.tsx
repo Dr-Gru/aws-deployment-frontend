@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useParams, Navigate } from 'react-router-dom';
-import { supabase } from '@/integrations/supabase/client';
+import { cmsService, CMSPage } from '@/services/cmsService';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { FileText, Download, ExternalLink } from 'lucide-react';
@@ -8,16 +8,8 @@ import { MainHeader } from '@/components/layout/MainHeader';
 import { MainNavigation } from '@/components/layout/MainNavigation';
 import { Footer } from '@/components/layout/Footer';
 
-interface DynamicPageData {
-  id: string;
-  title: string;
-  slug: string;
-  description?: string;
-  content?: string;
-  content_type: 'text' | 'pdf';
-  pdf_url?: string;
-  is_active: boolean;
-}
+// Use the CMSPage interface from cmsService
+type DynamicPageData = CMSPage;
 
 export const DynamicPage = () => {
   const { slug } = useParams<{ slug: string }>();
@@ -30,20 +22,19 @@ export const DynamicPage = () => {
       if (!slug) return;
 
       try {
-        const { data, error } = await supabase
-          .from('cms_pages')
-          .select('*')
-          .eq('slug', slug)
-          .eq('is_active', true)
-          .single();
+        const response = await cmsService.getCmsPageBySlug(slug);
 
-        if (error) {
-          console.error('Error fetching page:', error);
+        if (response.success) {
+          // Only show active pages
+          if (response.data.isActive) {
+            setPage(response.data);
+          } else {
+            setNotFound(true);
+          }
+        } else {
+          console.error('Error fetching page:', response.error);
           setNotFound(true);
-          return;
         }
-
-        setPage(data as DynamicPageData);
       } catch (error) {
         console.error('Error fetching page:', error);
         setNotFound(true);
@@ -60,14 +51,32 @@ export const DynamicPage = () => {
       <div className="min-h-screen bg-background">
         <MainHeader />
         <MainNavigation />
-        <div className="container mx-auto px-4 py-16">
-          <div className="animate-pulse space-y-4">
-            <div className="h-8 bg-muted rounded w-1/2" />
-            <div className="h-4 bg-muted rounded w-3/4" />
-            <div className="h-4 bg-muted rounded w-full" />
-            <div className="h-4 bg-muted rounded w-2/3" />
+        
+        {/* Loading Hero Section */}
+        <div className="bg-gradient-to-r from-primary/5 to-secondary/5 border-b">
+          <div className="container mx-auto px-4 py-12">
+            <div className="max-w-4xl mx-auto text-center">
+              <div className="animate-pulse">
+                <div className="h-12 bg-muted rounded w-3/4 mx-auto mb-4" />
+                <div className="h-6 bg-muted rounded w-1/2 mx-auto" />
+              </div>
+            </div>
           </div>
         </div>
+
+        {/* Loading Content */}
+        <div className="container mx-auto px-4 py-12">
+          <div className="max-w-4xl mx-auto">
+            <div className="animate-pulse space-y-4">
+              <div className="h-4 bg-muted rounded w-full" />
+              <div className="h-4 bg-muted rounded w-full" />
+              <div className="h-4 bg-muted rounded w-3/4" />
+              <div className="h-4 bg-muted rounded w-full" />
+              <div className="h-4 bg-muted rounded w-2/3" />
+            </div>
+          </div>
+        </div>
+        
         <Footer />
       </div>
     );
@@ -78,10 +87,49 @@ export const DynamicPage = () => {
       <div className="min-h-screen bg-background">
         <MainHeader />
         <MainNavigation />
-        <div className="container mx-auto px-4 py-16 text-center">
-          <h1 className="text-2xl font-bold mb-4" style={{ color: 'hsl(var(--title-blue))' }}>Page Not Found</h1>
-          <p style={{ color: 'hsl(var(--text-gray))' }}>The page you're looking for doesn't exist.</p>
+        
+        {/* 404 Hero Section */}
+        <div className="bg-gradient-to-r from-red-50 to-orange-50 border-b">
+          <div className="container mx-auto px-4 py-16">
+            <div className="max-w-2xl mx-auto text-center">
+              <h1 className="text-5xl md:text-6xl font-bold mb-6" style={{ color: 'hsl(var(--title-blue))' }}>
+                404
+              </h1>
+              <h2 className="text-2xl md:text-3xl font-semibold mb-4" style={{ color: 'hsl(var(--title-blue))' }}>
+                Page Not Found
+              </h2>
+              <p className="text-lg opacity-80" style={{ color: 'hsl(var(--text-gray))' }}>
+                The page you're looking for doesn't exist or has been moved.
+              </p>
+            </div>
+          </div>
         </div>
+
+        {/* 404 Content */}
+        <div className="container mx-auto px-4 py-12">
+          <div className="max-w-2xl mx-auto text-center">
+            <div className="space-y-6">
+              <p style={{ color: 'hsl(var(--text-gray))' }}>
+                You might want to check the URL or go back to the homepage.
+              </p>
+              <div className="flex justify-center gap-4">
+                <Button 
+                  onClick={() => window.history.back()}
+                  variant="outline"
+                >
+                  Go Back
+                </Button>
+                <Button 
+                  onClick={() => window.location.href = '/'}
+                  variant="default"
+                >
+                  Go Home
+                </Button>
+              </div>
+            </div>
+          </div>
+        </div>
+        
         <Footer />
       </div>
     );
@@ -92,75 +140,51 @@ export const DynamicPage = () => {
       <MainHeader />
       <MainNavigation />
       
-      <div className="container mx-auto px-4 py-8">
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2" style={{ color: 'hsl(var(--title-blue))' }}>
-              {page.content_type === 'text' ? (
-                <FileText className="h-5 w-5" />
-              ) : (
-                <Download className="h-5 w-5" />
-              )}
+      {/* Page Hero Section */}
+      <div className="bg-gradient-to-r from-primary/5 to-secondary/5 border-b">
+        <div className="container mx-auto px-4 py-12">
+          <div className="max-w-4xl mx-auto text-center">
+            <h1 className="text-4xl md:text-5xl font-bold mb-4" style={{ color: 'hsl(var(--title-blue))' }}>
               {page.title}
-            </CardTitle>
-            {page.description && (
-              <CardDescription style={{ color: 'hsl(var(--text-gray))' }}>{page.description}</CardDescription>
+            </h1>
+            {page.metaDescription && (
+              <p className="text-lg md:text-xl opacity-80 max-w-2xl mx-auto" style={{ color: 'hsl(var(--text-gray))' }}>
+                {page.metaDescription}
+              </p>
             )}
-          </CardHeader>
-          <CardContent>
-            {page.content_type === 'text' ? (
-              <div className="prose max-w-none">
-                <div className="whitespace-pre-wrap" style={{ color: 'hsl(var(--text-gray))' }}>
-                  {page.content}
-                </div>
-              </div>
-            ) : page.pdf_url ? (
-              <div className="space-y-4">
-                <div className="flex items-center justify-between">
-                  <p style={{ color: 'hsl(var(--text-gray))' }}>
-                    This page contains a PDF document. You can view it below or download it.
-                  </p>
-                  <div className="flex gap-2">
-                    <Button
-                      variant="outline"
-                      onClick={() => window.open(page.pdf_url, '_blank')}
-                    >
-                      <ExternalLink className="h-4 w-4 mr-2" />
-                      Open in New Tab
-                    </Button>
-                    <Button
-                      variant="default"
-                      onClick={() => {
-                        const link = document.createElement('a');
-                        link.href = page.pdf_url!;
-                        link.download = `${page.title}.pdf`;
-                        link.click();
-                      }}
-                    >
-                      <Download className="h-4 w-4 mr-2" />
-                      Download PDF
-                    </Button>
-                  </div>
-                </div>
-                
-                {/* PDF Viewer */}
-                <div className="w-full h-screen border rounded-lg overflow-hidden">
-                  <iframe
-                    src={page.pdf_url}
-                    className="w-full h-full"
-                    title={page.title}
-                    loading="lazy"
-                  />
-                </div>
-              </div>
-            ) : (
-              <div className="text-center py-8">
-                <FileText className="h-12 w-12 mx-auto mb-4 opacity-50" />
-                <p style={{ color: 'hsl(var(--text-gray))' }}>No content available for this page.</p>
-              </div>
-            )}
-          </CardContent>
-        </Card>
+          </div>
+        </div>
+      </div>
+
+      {/* Main Content */}
+      <div className="container mx-auto px-4 py-12">
+        <div className="max-w-4xl mx-auto">
+          {page.content ? (
+            <article className="prose prose-lg max-w-none">
+              <div 
+                className="leading-relaxed" 
+                style={{ 
+                  color: 'hsl(var(--text-gray))',
+                  fontSize: '1.125rem',
+                  lineHeight: '1.75rem'
+                }}
+                dangerouslySetInnerHTML={{ 
+                  __html: page.content
+                }}
+              />
+            </article>
+          ) : (
+            <div className="text-center py-16">
+              <FileText className="h-16 w-16 mx-auto mb-6 opacity-30" style={{ color: 'hsl(var(--text-gray))' }} />
+              <h3 className="text-xl font-semibold mb-2" style={{ color: 'hsl(var(--title-blue))' }}>
+                No Content Available
+              </h3>
+              <p style={{ color: 'hsl(var(--text-gray))' }}>
+                This page doesn't have any content yet.
+              </p>
+            </div>
+          )}
+        </div>
       </div>
 
       <Footer />

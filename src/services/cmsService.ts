@@ -351,6 +351,7 @@ class CMSService {
   }
 
   async createPageBanner(bannerData: CreateCMSPageBannerData): Promise<ApiResponse<CMSPageBanner>> {
+    console.log('📤 Sending page banner data to backend:', bannerData);
     return apiClient.post<CMSPageBanner>('/cms/page-banners', bannerData);
   }
 
@@ -559,7 +560,14 @@ class CMSService {
       },
     });
 
-    return response.data.url;
+    console.log('🖼️ Upload response:', response);
+
+    // Return the relative URL as-is since backend now accepts them
+    const relativeUrl = response.data.url;
+    
+    console.log('🖼️ Upload URL (relative):', relativeUrl);
+    
+    return relativeUrl;
   }
 }
 
