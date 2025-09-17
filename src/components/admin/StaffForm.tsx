@@ -8,14 +8,15 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Badge } from '@/components/ui/badge';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { useToast } from '@/components/ui/use-toast';
-import { supabase } from '@/integrations/supabase/client';
+import { useStaffAssignments } from '@/hooks/useStaffAssignments';
+import { useAuth } from '@/contexts/AuthContext';
+import { UserSelector } from '@/components/admin/UserSelector';
+import { User as UserType } from '@/services/usersService';
 import { Plus, Users, Shield, Settings } from 'lucide-react';
 
 interface StaffFormData {
-  name: string;
-  email: string;
-  phone: string;
-  role: 'admin' | 'support' | 'business_dev';
+  selectedUser: UserType | null;
+  role: 'support' | 'business_dev';
   permissions: {
     manage_users: boolean;
     manage_products: boolean;
@@ -75,13 +76,20 @@ export const StaffForm = ({ onSuccess }: StaffFormProps) => {
   const [open, setOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [formData, setFormData] = useState<StaffFormData>({
-    name: '',
-    email: '',
-    phone: '',
+    selectedUser: null,
     role: 'support',
     permissions: defaultPermissions,
   });
   const { toast } = useToast();
+  const { createStaffAssignment } = useStaffAssignments();
+  const { user } = useAuth();
+
+  const handleUserSelect = (selectedUser: UserType | null) => {
+    setFormData(prev => ({
+      ...prev,
+      selectedUser,
+    }));
+  };
 
   const handleRoleChange = (role: StaffFormData['role']) => {
     setFormData(prev => ({
@@ -106,40 +114,33 @@ export const StaffForm = ({ onSuccess }: StaffFormProps) => {
     setIsSubmitting(true);
 
     try {
-      // Create staff assignment with simulated user ID
-      const userId = `user_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
-      
-      const { error: assignmentError } = await supabase
-        .from('staff_assignments')
-        .insert({
-          user_id: userId,
-          role: formData.role,
-          permissions: formData.permissions,
-          is_active: true,
-          assigned_by: 'current_admin_id', // This would be auth.uid() in real implementation
-        });
-
-      if (assignmentError) {
-        console.error('Error creating staff assignment:', assignmentError);
-        throw new Error('Failed to create staff assignment');
+      if (!user) {
+        throw new Error('User must be authenticated to create staff assignments');
       }
 
-      toast({
-        title: "Success",
-        description: "Staff member added successfully",
+      if (!formData.selectedUser) {
+        throw new Error('Please select a user to assign as staff');
+      }
+
+      // Create staff assignment using the selected user ID
+      const result = await createStaffAssignment({
+        userId: formData.selectedUser.id,
+        role: formData.role,
+        permissions: formData.permissions, // Send permissions as object
+        isActive: true,
       });
 
-      // Reset form
-      setFormData({
-        name: '',
-        email: '',
-        phone: '',
-        role: 'support',
-        permissions: defaultPermissions,
-      });
+      if (result) {
+        // Reset form
+        setFormData({
+          selectedUser: null,
+          role: 'support',
+          permissions: defaultPermissions,
+        });
 
-      setOpen(false);
-      onSuccess?.();
+        setOpen(false);
+        onSuccess?.();
+      }
 
     } catch (error) {
       console.error('Error adding staff member:', error);
@@ -170,44 +171,39 @@ export const StaffForm = ({ onSuccess }: StaffFormProps) => {
         </DialogHeader>
 
         <form onSubmit={handleSubmit} className="space-y-6">
-          {/* Basic Information */}
+          {/* User Selection */}
           <Card>
             <CardHeader>
-              <CardTitle className="text-lg">Basic Information</CardTitle>
+              <CardTitle className="text-lg">Select User</CardTitle>
+              <CardDescription>
+                Choose an existing user to assign as staff member
+              </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="space-y-2">
-                  <Label htmlFor="name">Full Name *</Label>
-                  <Input
-                    id="name"
-                    value={formData.name}
-                    onChange={(e) => setFormData(prev => ({ ...prev, name: e.target.value }))}
-                    placeholder="Enter full name"
-                    required
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="email">Email Address *</Label>
-                  <Input
-                    id="email"
-                    type="email"
-                    value={formData.email}
-                    onChange={(e) => setFormData(prev => ({ ...prev, email: e.target.value }))}
-                    placeholder="Enter email address"
-                    required
-                  />
-                </div>
-              </div>
               <div className="space-y-2">
-                <Label htmlFor="phone">Phone Number</Label>
-                <Input
-                  id="phone"
-                  value={formData.phone}
-                  onChange={(e) => setFormData(prev => ({ ...prev, phone: e.target.value }))}
-                  placeholder="Enter phone number"
+                <Label>User *</Label>
+                <UserSelector
+                  selectedUser={formData.selectedUser}
+                  onUserSelect={handleUserSelect}
+                  placeholder="Search and select a user..."
                 />
               </div>
+              
+              {formData.selectedUser && (
+                <div className="p-4 bg-muted rounded-lg">
+                  <h4 className="font-medium text-sm mb-2">Selected User:</h4>
+                  <div className="space-y-1 text-sm text-muted-foreground">
+                    <p><strong>Name:</strong> {formData.selectedUser.fullName || 'No name'}</p>
+                    <p><strong>Email:</strong> {formData.selectedUser.email}</p>
+                    {formData.selectedUser.phone && (
+                      <p><strong>Phone:</strong> {formData.selectedUser.phone}</p>
+                    )}
+                    {formData.selectedUser.businessName && (
+                      <p><strong>Business:</strong> {formData.selectedUser.businessName}</p>
+                    )}
+                  </div>
+                </div>
+              )}
             </CardContent>
           </Card>
 
@@ -227,12 +223,6 @@ export const StaffForm = ({ onSuccess }: StaffFormProps) => {
                     <SelectValue placeholder="Select a role" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="admin">
-                      <div className="flex items-center gap-2">
-                        <Shield className="h-4 w-4" />
-                        Administrator
-                      </div>
-                    </SelectItem>
                     <SelectItem value="support">
                       <div className="flex items-center gap-2">
                         <Users className="h-4 w-4" />
@@ -251,13 +241,6 @@ export const StaffForm = ({ onSuccess }: StaffFormProps) => {
 
               {/* Role Descriptions */}
               <div className="space-y-2">
-                {formData.role === 'admin' && (
-                  <div className="p-3 bg-red-50 border border-red-200 rounded-lg">
-                    <p className="text-sm text-red-800">
-                      <strong>Administrator:</strong> Full access to all system features including user management, settings, and analytics.
-                    </p>
-                  </div>
-                )}
                 {formData.role === 'support' && (
                   <div className="p-3 bg-blue-50 border border-blue-200 rounded-lg">
                     <p className="text-sm text-blue-800">

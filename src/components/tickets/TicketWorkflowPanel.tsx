@@ -63,10 +63,10 @@ export const TicketWorkflowPanel = ({ ticket, onTicketUpdate }: TicketWorkflowPa
     changeTicketStatus
   } = useTicketWorkflow();
   
-  const { assignments } = useStaffAssignments();
+  const { staffAssignments } = useStaffAssignments();
 
   const StatusIcon = statusIcons[ticket.status];
-  const availableStaff = assignments.filter(a => a.is_active && (a.role === 'support' || a.role === 'business_dev'));
+  const availableStaff = staffAssignments.filter(a => a.isActive && (a.role === 'support' || a.role === 'business_dev'));
 
   useEffect(() => {
     if (ticket.id) {
@@ -173,7 +173,7 @@ export const TicketWorkflowPanel = ({ ticket, onTicketUpdate }: TicketWorkflowPa
                         <SelectContent>
                           {availableStaff.map((staff) => (
                             <SelectItem key={staff.user_id} value={staff.user_id}>
-                              {staff.user_profile?.full_name || staff.user_profile?.email} 
+                              {staff.user?.fullName || staff.user?.email} 
                               ({staff.role})
                             </SelectItem>
                           ))}
